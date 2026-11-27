@@ -73,6 +73,16 @@ export default function App() {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
 
+  // Question paper solver
+  const [questionText, setQuestionText] = useState("");
+  const [questionSubject, setQuestionSubject] = useState("");
+  const [questionMarks, setQuestionMarks] = useState("5");
+  const [questionFileName, setQuestionFileName] = useState("");
+  const [questionBusy, setQuestionBusy] = useState(false);
+  const [questionStatus, setQuestionStatus] = useState("");
+  const [questionError, setQuestionError] = useState("");
+  const [questionAnswers, setQuestionAnswers] = useState("");
+
   const [active, setActive] = useState("Overview");
   const [mobileNav, setMobileNav] = useState(false);
   const [search, setSearch] = useState("");
@@ -148,7 +158,7 @@ export default function App() {
     { label: "Overview", icon: <FiGrid /> },
     { label: "My notes", icon: <FiBookOpen /> },
     { label: "Recent", icon: <FiClock /> },
-    { label: "Saved", icon: <FiBookmark /> }
+    { label: "Saved", icon: <FiBookmark /> },\n    { label: "Question Solver", icon: <FiFileText /> }
   ];
 
   // Filter notes according to active page
@@ -1652,6 +1662,108 @@ export default function App() {
                   ? "No matching notes found."
                   : "No notes in this collection yet."}
               </div>
+            )}
+          </section>
+        )}
+
+        {/* QUESTION PAPER SOLVER PAGE */}
+        {active === "Question Solver" && (
+          <section className="page-section" style={{ maxWidth: 1050 }}>
+            <div className="section-kicker">EXAM PREPARATION WORKSPACE</div>
+            <h3 style={{ fontSize: 28, fontWeight: 800, marginBottom: 8 }}>Question Paper Solver</h3>
+            <p style={{ color: "#64748b", marginBottom: 24 }}>
+              Add your questions, choose marks per answer, and generate structured exam-ready solutions.
+            </p>
+
+            <div className="settings-card" style={{ padding: 24 }}>
+              <div className="settings-card-heading">
+                <div className="settings-icon"><FiFileText /></div>
+                <div>
+                  <h4>Upload or paste questions</h4>
+                  <p>Supported file formats: TXT, Markdown and CSV (maximum 2 MB).</p>
+                </div>
+              </div>
+
+              <label className="settings-label" htmlFor="question-paper-file">QUESTION FILE</label>
+              <input
+                id="question-paper-file"
+                className="settings-input"
+                type="file"
+                accept=".txt,.md,.csv,text/plain,text/markdown,text/csv"
+                onChange={handleQuestionFile}
+                disabled={questionBusy}
+              />
+              {questionFileName && <small className="settings-hint">Loaded: {questionFileName}</small>}
+
+              <label className="settings-label" htmlFor="question-paper-text" style={{ marginTop: 20 }}>QUESTION LIST</label>
+              <textarea
+                id="question-paper-text"
+                className="settings-input"
+                value={questionText}
+                onChange={(event) => setQuestionText(event.target.value)}
+                placeholder={"Paste your questions here...\n\nQ1. Explain the OSI model.\nQ2. Differentiate TCP and UDP."}
+                rows={12}
+                style={{ minHeight: 240, resize: "vertical", fontFamily: "inherit" }}
+                disabled={questionBusy}
+              />
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 16, marginTop: 18 }}>
+                <div>
+                  <label className="settings-label" htmlFor="question-subject">SUBJECT (OPTIONAL)</label>
+                  <input
+                    id="question-subject"
+                    className="settings-input"
+                    value={questionSubject}
+                    onChange={(event) => setQuestionSubject(event.target.value)}
+                    placeholder="e.g. Computer Networks"
+                    maxLength={120}
+                    disabled={questionBusy}
+                  />
+                </div>
+                <div>
+                  <label className="settings-label" htmlFor="question-marks">MARKS PER ANSWER</label>
+                  <select
+                    id="question-marks"
+                    className="settings-input"
+                    value={questionMarks}
+                    onChange={(event) => setQuestionMarks(event.target.value)}
+                    disabled={questionBusy}
+                  >
+                    {[1,2,3,4,5,6,8,10,12,15,20].map((mark) => (
+                      <option key={mark} value={mark}>{mark} marks</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", marginTop: 22 }}>
+                <button className="generate-button" onClick={generateAnswers} disabled={questionBusy || !questionText.trim()}>
+                  {questionBusy ? <><span className="spinner-border spinner-border-sm" /> Generating answers...</> : <>Generate all answers <FiArrowUpRight /></>}
+                </button>
+                <span style={{ color: "#64748b", fontSize: 12 }}>Language: {language === "hinglish" ? "Hinglish" : language === "hindi" ? "Hindi" : "English"}</span>
+              </div>
+
+              {questionBusy && <div className="generation-status" role="status"><span className="spinner-border spinner-border-sm" /> {questionStatus}</div>}
+              {questionError && <div className="error-message" role="alert">{questionError}</div>}
+              {!questionBusy && questionStatus && !questionError && <div className="generation-status success-status"><FiCheckCircle /> {questionStatus}</div>}
+            </div>
+
+            {questionAnswers && (
+              <section className="result-card" style={{ marginTop: 24 }}>
+                <div className="result-toolbar">
+                  <div>
+                    <div className="section-kicker">YOUR GENERATED SOLUTIONS</div>
+                    <h3>All answers are ready</h3>
+                  </div>
+                  <div className="d-flex gap-2 flex-wrap">
+                    <button className="download-button" onClick={downloadQuestionAnswers}> <FiDownload /> Markdown </button>
+                    <button className="download-button" onClick={downloadQuestionAnswersPdf}> <FiDownload /> PDF </button>
+                  </div>
+                </div>
+                <article className="markdown-output">
+                  <ReactMarkdown>{questionAnswers}</ReactMarkdown>
+                </article>
+              </section>
             )}
           </section>
         )}
