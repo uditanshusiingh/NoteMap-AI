@@ -330,36 +330,80 @@ export default function App() {
     }
   }
 
-  // Question Solver: load a supported text question file
+  // Question Solver: load text files or extract selectable text from a PDF
   async function handleQuestionFile(event) {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const allowedExtensions = /\.(txt|md|csv)$/i;
-    if (!allowedExtensions.test(file.name)) {
-      setQuestionError("Please upload a .txt, .md or .csv file. PDF support is not available yet.");
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    const allowedTextFile = /\.(txt|md|csv)$/i.test(file.name);
+
+    if (!isPdf && !allowedTextFile) {
+      setQuestionError("Please upload a PDF, .txt, .md or .csv file.");
       event.target.value = "";
       return;
     }
 
-    if (file.size > 2 * 1024 * 1024) {
-      setQuestionError("File size must be 2 MB or less.");
+    const maxSize = isPdf ? 10 * 1024 * 1024 : 2 * 1024 * 1024;
+    if (file.size > maxSize) {
+      setQuestionError(isPdf ? "PDF size must be 10 MB or less." : "Text file size must be 2 MB or less.");
       event.target.value = "";
       return;
     }
+
+    setQuestionError("");
+    setQuestionStatus(isPdf ? "Reading PDF pages..." : "Reading question file...");
 
     try {
-      const text = await file.text();
-      if (!text.trim()) {
-        throw new Error("The selected file is empty.");
+      let extractedText = "";
+
+      if (isPdf) {
+        // Load PDF.js from jsDelivr so no server-side upload or PDF package is required.
+        const pdfjs = await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc =
+          "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs";
+
+        const pdfData = await file.arrayBuffer();
+        const pdf = await pdfjs.getDocument({ data: pdfData }).promise;
+
+        if (pdf.numPages > 50) {
+          throw new Error("This PDF has more than 50 pages. Please split it into smaller files.");
+        }
+
+        const pageTexts = [];
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+          setQuestionStatus(`Extracting text from PDF page ${pageNumber} of ${pdf.numPages}...`);
+          const page = await pdf.getPage(pageNumber);
+          const content = await page.getTextContent();
+          const pageText = content.items
+            .map((item) => (typeof item.str === "string" ? item.str : ""))
+            .filter(Boolean)
+            .join(" ");
+          pageTexts.push(`--- Page ${pageNumber} ---\n${pageText}`);
+        }
+
+        extractedText = pageTexts.join("\n\n").trim();
+        if (!extractedText) {
+          throw new Error("No selectable text was found. This may be a scanned/image-only PDF; OCR is not supported yet.");
+        }
+        if (extractedText.length > 30000) {
+          throw new Error("Extracted PDF text exceeds 30,000 characters. Please split the PDF into smaller parts.");
+        }
+      } else {
+        extractedText = (await file.text()).trim();
+        if (!extractedText) {
+          throw new Error("The selected file is empty.");
+        }
       }
-      setQuestionText(text);
+
+      setQuestionText(extractedText);
       setQuestionFileName(file.name);
-      setQuestionError("");
       setQuestionAnswers("");
-      setQuestionStatus("Question file loaded. Review the text and generate answers.");
+      setQuestionStatus("File text extracted. Review the questions and generate answers.");
     } catch (error) {
-      setQuestionError(error.message || "Could not read this file.");
+      console.error("Question file extraction failed:", error);
+      setQuestionError(error.message || "Could not read this file. Please try another file.");
+      setQuestionStatus("");
     }
   }
 
@@ -1840,7 +1884,7 @@ export default function App() {
                 <div className="settings-icon"><FiFileText /></div>
                 <div>
                   <h4>Upload or paste questions</h4>
-                  <p>Supported file formats: TXT, Markdown and CSV (maximum 2 MB).</p>
+                  <p>Supported formats: PDF (up to 10 MB), TXT, Markdown and CSV (text files up to 2 MB). Scanned PDFs need OCR, which is not supported yet.</p>
                 </div>
               </div>
 
@@ -1849,7 +1893,7 @@ export default function App() {
                 id="question-paper-file"
                 className="settings-input"
                 type="file"
-                accept=".txt,.md,.csv,text/plain,text/markdown,text/csv"
+                accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv"
                 onChange={handleQuestionFile}
                 disabled={questionBusy}
               />
