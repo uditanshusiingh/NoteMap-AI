@@ -1,0 +1,16 @@
+{
+  "projectId": "prj_UzxtuSJBeCqHugUfXQLuWBiEnWrQ",
+  "orgId": "team_f66ICDbAiw6T9DZwwHaiYCSq",
+  "projectName": "notemap-ai",
+  "settings": {
+    "createdAt": 1795803345971,
+    "framework": "vite",
+    "devCommand": null,
+    "installCommand": null,
+    "buildCommand": null,
+    "outputDirectory": null,
+    "rootDirectory": null,
+    "directoryListing": false,
+    "nodeVersion": "26.x"
+  }
+}

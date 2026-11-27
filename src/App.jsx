@@ -1,0 +1,1870 @@
+
+import html2pdf from "html2pdf.js";
+import { createRoot } from "react-dom/client";
+import "@fontsource/noto-sans-devanagari/400.css";
+import "@fontsource/noto-sans-devanagari/700.css";
+import { useEffect, useMemo, useState } from "react";
+import ReactMarkdown from "react-markdown";
+
+import {
+  FiBookOpen,
+  FiGrid,
+  FiClock,
+  FiBookmark,
+  FiSettings,
+  FiSearch,
+  FiBell,
+  FiYoutube,
+  FiFileText,
+  FiZap,
+  FiDownload,
+  FiArrowUpRight,
+  FiCheckCircle,
+  FiMenu,
+  FiX
+} from "react-icons/fi";
+
+const starterNotes = [
+  {
+    title: "Dynamic Programming — Introduction",
+    subject: "DSA · C++",
+    date: "Today",
+    tag: "Interview prep",
+    color: "violet"
+  },
+  {
+    title: "React Hooks: useEffect & useMemo",
+    subject: "Frontend development",
+    date: "Yesterday",
+    tag: "Concept notes",
+    color: "blue"
+  },
+  {
+    title: "OSI Model & Network Layers",
+    subject: "Computer Networks",
+    date: "Nov 22",
+    tag: "University",
+    color: "orange"
+  }
+];
+
+export default function App() {
+  const [url, setUrl] = useState("");
+  const [transcript, setTranscript] = useState("");
+  const [mode, setMode] = useState("detailed");
+
+  const [language, setLanguage] = useState(() => {
+    try {
+      const savedSettings = localStorage.getItem("notemap-settings");
+
+      if (savedSettings) {
+        const parsedSettings = JSON.parse(savedSettings);
+        return parsedSettings.defaultLanguage || "hinglish";
+      }
+    } catch (error) {
+      console.error("Failed to load default language:", error);
+    }
+
+    return "hinglish";
+  });
+
+  const [busy, setBusy] = useState(false);
+  const [generationStatus, setGenerationStatus] = useState("");
+  const [result, setResult] = useState("");
+  const [error, setError] = useState("");
+
+  const [active, setActive] = useState("Overview");
+  const [mobileNav, setMobileNav] = useState(false);
+  const [search, setSearch] = useState("");
+  const [showTranscript, setShowTranscript] = useState(false);
+
+  // Notes management
+  const [notes, setNotes] = useState(() =>
+    starterNotes.map((note, index) => ({
+      ...note,
+      id: `starter-${index}`,
+      content: "",
+      saved: false,
+      collection: "Uncategorized",
+      createdAt: Date.now() - index * 1000
+    }))
+  );
+
+  // Collections management
+  const [collections, setCollections] = useState([
+    { id: 1, name: "DSA", color: "violet" },
+    { id: 2, name: "Web Development", color: "blue" },
+    { id: 3, name: "University", color: "orange" }
+  ]);
+
+  const [newCollectionName, setNewCollectionName] = useState("");
+  const [selectedCollection, setSelectedCollection] = useState("All");
+
+  // Settings
+  const [settings, setSettings] = useState(() => {
+    try {
+      const savedSettings = localStorage.getItem("notemap-settings");
+
+      return savedSettings
+        ? {
+            theme: "light",
+            notifications: true,
+            defaultLanguage: "hinglish",
+            profileName: "Uditanshu Kumar",
+            ...JSON.parse(savedSettings)
+          }
+        : {
+            theme: "light",
+            notifications: true,
+            defaultLanguage: "hinglish",
+            profileName: "Uditanshu Kumar"
+          };
+    } catch (error) {
+      console.error("Failed to load settings:", error);
+
+      return {
+        theme: "light",
+        notifications: true,
+        defaultLanguage: "hinglish",
+        profileName: "Uditanshu Kumar"
+      };
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("notemap-settings", JSON.stringify(settings));
+    } catch (error) {
+      console.error("Failed to save settings:", error);
+    }
+  }, [settings]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", settings.theme);
+  }, [settings.theme]);
+
+  // Sidebar navigation
+  const nav = [
+    { label: "Overview", icon: <FiGrid /> },
+    { label: "My notes", icon: <FiBookOpen /> },
+    { label: "Recent", icon: <FiClock /> },
+    { label: "Saved", icon: <FiBookmark /> }
+  ];
+
+  // Filter notes according to active page
+  const filtered = useMemo(() => {
+    let filteredNotes = [...notes];
+
+    if (active === "My notes") {
+      filteredNotes.sort((a, b) => b.createdAt - a.createdAt);
+    } else if (active === "Recent") {
+      filteredNotes.sort((a, b) => b.createdAt - a.createdAt);
+    } else if (active === "Saved") {
+      filteredNotes = filteredNotes
+        .filter((note) => note.saved)
+        .sort((a, b) => b.createdAt - a.createdAt);
+    } else if (active === "Collections") {
+      if (selectedCollection !== "All") {
+        filteredNotes = filteredNotes.filter(
+          (note) => note.collection === selectedCollection
+        );
+      }
+
+      filteredNotes.sort((a, b) => b.createdAt - a.createdAt);
+    } else {
+      filteredNotes.sort((a, b) => b.createdAt - a.createdAt);
+      filteredNotes = filteredNotes.slice(0, 3);
+    }
+
+    return filteredNotes.filter((note) =>
+      `${note.title} ${note.subject} ${note.tag}`
+        .toLowerCase()
+        .includes(search.toLowerCase())
+    );
+  }, [notes, search, active, selectedCollection]);
+
+  // Navigation helper
+  function navigateTo(page) {
+    setActive(page);
+    setMobileNav(false);
+
+    if (page === "Collections") {
+      setSelectedCollection("All");
+    }
+  }
+
+  // AI Notes Generation
+  async function generate() {
+    if (busy) return;
+
+    setError("");
+    setResult("");
+    setGenerationStatus("");
+
+    if (!url.trim() && !transcript.trim()) {
+      setError("Paste a YouTube link or add a transcript to continue.");
+      return;
+    }
+
+    if (
+      url.trim() &&
+      !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(url.trim())
+    ) {
+      setError("Please enter a valid YouTube URL.");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, 120000);
+
+    setBusy(true);
+
+    setGenerationStatus(
+      transcript.trim() ? "Sending transcript to AI..." : ""
+    );
+
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          url: url.trim(),
+          transcript: transcript.trim(),
+          mode,
+          language
+        })
+      });
+
+      const responseText = await response.text();
+
+      let data;
+
+      try {
+        data = responseText ? JSON.parse(responseText) : null;
+      } catch (parseError) {
+        console.error("Invalid API response:", {
+          status: response.status,
+          statusText: response.statusText,
+          response: responseText
+        });
+
+        throw new Error(
+          `Server returned an invalid response (HTTP ${response.status}). Check terminal logs.`
+        );
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data?.error ||
+            `Could not generate notes. Server returned HTTP ${response.status}.`
+        );
+      }
+
+      if (!data || !data.notes) {
+        throw new Error(
+          "Server returned an empty response. Check backend terminal logs."
+        );
+      }
+
+      setResult(data.notes);
+
+      const newNote = {
+        id: `note-${Date.now()}`,
+        title: url.trim()
+          ? `Notes: ${
+              url.trim().split("v=")[1]?.split("&")[0] ||
+              "YouTube Lecture"
+            }`
+          : "My Generated Study Notes",
+        subject:
+          mode === "interview"
+            ? "Interview Preparation"
+            : mode === "revision"
+            ? "Quick Revision"
+            : "Detailed Study Notes",
+        date: "Just now",
+        tag:
+          mode === "interview"
+            ? "Interview prep"
+            : mode === "revision"
+            ? "Quick revision"
+            : "Concept notes",
+        color: "violet",
+        content: data.notes,
+        saved: false,
+        collection: "Uncategorized",
+        createdAt: Date.now()
+      };
+
+      setNotes((previous) => [newNote, ...previous]);
+      setActive("My notes");
+      setGenerationStatus("Your notes are ready!");
+    } catch (error) {
+      if (error.name === "AbortError") {
+        setError(
+          "Generation is taking longer than expected. Please try a shorter video."
+        );
+      } else {
+        setError(error.message || "Something went wrong.");
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      setBusy(false);
+    }
+  }
+
+  // PDF Download
+  async function downloadPdf() {
+    if (!result) return;
+
+    const container = document.createElement("div");
+
+    container.style.width = "794px";
+    container.style.padding = "42px";
+    container.style.boxSizing = "border-box";
+    container.style.background = "#ffffff";
+    container.style.color = "#263244";
+    container.style.fontFamily =
+      "'Noto Sans Devanagari', 'Arial', sans-serif";
+    container.style.fontSize = "14px";
+    container.style.lineHeight = "1.8";
+    container.style.overflowWrap = "break-word";
+
+    document.body.appendChild(container);
+
+    const root = createRoot(container);
+
+    try {
+      root.render(
+        <div
+          className="pdf-document"
+          style={{
+            fontFamily:
+              "'Noto Sans Devanagari', 'Arial', sans-serif",
+            color: "#263244",
+            background: "#ffffff"
+          }}
+        >
+          <div
+            style={{
+              borderBottom: "3px solid #635bdb",
+              paddingBottom: "20px",
+              marginBottom: "28px"
+            }}
+          >
+            <div
+              style={{
+                color: "#635bdb",
+                fontSize: "12px",
+                fontWeight: 800,
+                letterSpacing: "2px",
+                marginBottom: "8px"
+              }}
+            >
+              NOTEMAP AI · YOUR LEARNING COMPANION
+            </div>
+
+            <h1
+              style={{
+                fontSize: "30px",
+                lineHeight: 1.35,
+                fontWeight: 800,
+                color: "#18243a",
+                margin: "0 0 10px"
+              }}
+            >
+              📚 Your Study Notes
+            </h1>
+
+            <p
+              style={{
+                color: "#64748b",
+                fontSize: "12px",
+                margin: 0
+              }}
+            >
+              Learn better. Revise smarter. Achieve more.
+            </p>
+          </div>
+
+          <ReactMarkdown
+            components={{
+              h1: ({ children }) => (
+                <h1
+                  style={{
+                    fontSize: "25px",
+                    fontWeight: 800,
+                    color: "#18243a",
+                    marginTop: "30px",
+                    marginBottom: "16px",
+                    paddingBottom: "10px",
+                    borderBottom: "2px solid #635bdb",
+                    lineHeight: 1.4,
+                    pageBreakAfter: "avoid"
+                  }}
+                >
+                  {children}
+                </h1>
+              ),
+
+              h2: ({ children }) => (
+                <h2
+                  style={{
+                    fontSize: "21px",
+                    fontWeight: 800,
+                    color: "#4338a8",
+                    background: "#f1f0ff",
+                    padding: "12px 15px",
+                    borderLeft: "5px solid #635bdb",
+                    borderRadius: "5px",
+                    marginTop: "28px",
+                    marginBottom: "15px",
+                    lineHeight: 1.5,
+                    pageBreakAfter: "avoid"
+                  }}
+                >
+                  {children}
+                </h2>
+              ),
+
+              h3: ({ children }) => (
+                <h3
+                  style={{
+                    fontSize: "17px",
+                    fontWeight: 750,
+                    color: "#176b83",
+                    marginTop: "22px",
+                    marginBottom: "10px",
+                    pageBreakAfter: "avoid"
+                  }}
+                >
+                  ✦ {children}
+                </h3>
+              ),
+
+              h4: ({ children }) => (
+                <h4
+                  style={{
+                    fontSize: "15px",
+                    fontWeight: 750,
+                    color: "#334155",
+                    marginTop: "16px",
+                    marginBottom: "8px",
+                    pageBreakAfter: "avoid"
+                  }}
+                >
+                  {children}
+                </h4>
+              ),
+
+              p: ({ children }) => (
+                <p
+                  style={{
+                    fontSize: "13px",
+                    lineHeight: 1.85,
+                    color: "#374151",
+                    marginBottom: "13px"
+                  }}
+                >
+                  {children}
+                </p>
+              ),
+
+              strong: ({ children }) => (
+                <strong
+                  style={{
+                    color: "#24205f",
+                    fontWeight: 800
+                  }}
+                >
+                  {children}
+                </strong>
+              ),
+
+              ul: ({ children }) => (
+                <ul
+                  style={{
+                    paddingLeft: "23px",
+                    marginTop: "8px",
+                    marginBottom: "16px"
+                  }}
+                >
+                  {children}
+                </ul>
+              ),
+
+              ol: ({ children }) => (
+                <ol
+                  style={{
+                    paddingLeft: "25px",
+                    marginTop: "8px",
+                    marginBottom: "16px"
+                  }}
+                >
+                  {children}
+                </ol>
+              ),
+
+              li: ({ children }) => (
+                <li
+                  style={{
+                    fontSize: "13px",
+                    lineHeight: 1.8,
+                    color: "#374151",
+                    paddingLeft: "4px",
+                    marginBottom: "7px"
+                  }}
+                >
+                  {children}
+                </li>
+              ),
+
+              blockquote: ({ children }) => (
+                <blockquote
+                  style={{
+                    margin: "18px 0",
+                    padding: "15px 18px",
+                    background: "#eff6ff",
+                    borderLeft: "5px solid #3b82f6",
+                    borderRadius: "5px",
+                    color: "#1e40af",
+                    pageBreakInside: "avoid"
+                  }}
+                >
+                  💡 <strong>Key Insight</strong>
+                  <div>{children}</div>
+                </blockquote>
+              ),
+
+              table: ({ children }) => (
+                <div
+                  style={{
+                    width: "100%",
+                    margin: "18px 0",
+                    overflowWrap: "anywhere"
+                  }}
+                >
+                  <table
+                    style={{
+                      width: "100%",
+                      borderCollapse: "collapse",
+                      fontSize: "11px",
+                      lineHeight: 1.6,
+                      tableLayout: "fixed"
+                    }}
+                  >
+                    {children}
+                  </table>
+                </div>
+              ),
+
+              thead: ({ children }) => (
+                <thead
+                  style={{
+                    background: "#e9e7ff",
+                    color: "#312e81"
+                  }}
+                >
+                  {children}
+                </thead>
+              ),
+
+              th: ({ children }) => (
+                <th
+                  style={{
+                    border: "1px solid #d6d3f0",
+                    padding: "10px 8px",
+                    textAlign: "left",
+                    fontWeight: 800
+                  }}
+                >
+                  {children}
+                </th>
+              ),
+
+              td: ({ children }) => (
+                <td
+                  style={{
+                    border: "1px solid #e2e8f0",
+                    padding: "9px 8px",
+                    verticalAlign: "top",
+                    color: "#374151"
+                  }}
+                >
+                  {children}
+                </td>
+              ),
+
+              pre: ({ children }) => (
+                <pre
+                  style={{
+                    background: "#172033",
+                    color: "#e2e8f0",
+                    padding: "16px",
+                    borderRadius: "8px",
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere",
+                    fontSize: "11px",
+                    lineHeight: 1.7,
+                    margin: "15px 0",
+                    pageBreakInside: "avoid"
+                  }}
+                >
+                  {children}
+                </pre>
+              ),
+
+              code: ({ children, className }) => (
+                <code
+                  style={{
+                    fontFamily: "monospace",
+                    fontSize: "0.92em",
+                    background: className ? "transparent" : "#f1f5f9",
+                    color: className ? "inherit" : "#7c3aed",
+                    padding: className ? 0 : "2px 5px",
+                    borderRadius: "4px",
+                    overflowWrap: "anywhere"
+                  }}
+                >
+                  {children}
+                </code>
+              ),
+
+              hr: () => (
+                <hr
+                  style={{
+                    border: 0,
+                    borderTop: "1px solid #e2e8f0",
+                    margin: "25px 0"
+                  }}
+                />
+              ),
+
+              a: ({ children }) => (
+                <span style={{ color: "#4f46e5" }}>
+                  {children}
+                </span>
+              )
+            }}
+          >
+            {result}
+          </ReactMarkdown>
+
+          <div
+            style={{
+              marginTop: "35px",
+              paddingTop: "15px",
+              borderTop: "2px solid #635bdb",
+              textAlign: "center",
+              color: "#64748b",
+              fontSize: "11px",
+              fontWeight: 700
+            }}
+          >
+            ✨ Created with NoteMap AI · Learn Without Limits
+          </div>
+        </div>
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, 700));
+
+      await document.fonts.ready;
+      await document.fonts.load('16px "Noto Sans Devanagari"');
+
+      const options = {
+        margin: [12, 10, 16, 10],
+        filename: "notemap-study-notes.pdf",
+        image: {
+          type: "jpeg",
+          quality: 0.98
+        },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+          windowWidth: 794
+        },
+        jsPDF: {
+          unit: "mm",
+          format: "a4",
+          orientation: "portrait",
+          compress: true
+        },
+        pagebreak: {
+          mode: ["css", "legacy"],
+          avoid: ["h1", "h2", "h3", "h4", "blockquote", "pre", "tr"]
+        }
+      };
+
+      const worker = html2pdf()
+        .set(options)
+        .from(container)
+        .toPdf();
+
+      const pdf = await worker.get("pdf");
+      const totalPages = pdf.internal.getNumberOfPages();
+
+      for (let page = 1; page <= totalPages; page++) {
+        pdf.setPage(page);
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+
+        pdf.setGState(new pdf.GState({ opacity: 0.10 }));
+        pdf.setTextColor(210, 215, 230);
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(55);
+
+        pdf.text("NoteMap AI", pageWidth / 2, pageHeight / 2, {
+          align: "center",
+          angle: 35,
+          renderingMode: "fill"
+        });
+
+        pdf.setGState(new pdf.GState({ opacity: 1 }));
+
+        pdf.setTextColor(120, 130, 145);
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8);
+
+        pdf.text("NoteMap AI", 12, pageHeight - 6);
+
+        pdf.text(
+          `Page ${page} of ${totalPages}`,
+          pageWidth - 12,
+          pageHeight - 6,
+          { align: "right" }
+        );
+      }
+
+      await worker.save();
+    } catch (error) {
+      console.error("PDF generation failed:", error);
+      alert("PDF generate nahi ho payi. Please try again.");
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  }
+
+  // Markdown Download
+  function downloadTxt() {
+    if (!result) return;
+
+    const utf8Content = "\uFEFF" + result;
+
+    const blob = new Blob([utf8Content], {
+      type: "text/markdown;charset=utf-8"
+    });
+
+    const a = document.createElement("a");
+    const objectUrl = URL.createObjectURL(blob);
+
+    a.href = objectUrl;
+    a.download = "notemap-study-notes.md";
+
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => {
+      URL.revokeObjectURL(objectUrl);
+    }, 1000);
+  }
+
+  // Bookmark toggle
+  function toggleSaved(noteId) {
+    setNotes((previous) =>
+      previous.map((note) =>
+        note.id === noteId
+          ? { ...note, saved: !note.saved }
+          : note
+      )
+    );
+  }
+
+  // Change note collection
+  function changeNoteCollection(noteId, collectionName) {
+    setNotes((previous) =>
+      previous.map((note) =>
+        note.id === noteId
+          ? { ...note, collection: collectionName }
+          : note
+      )
+    );
+  }
+
+  // Reusable note card
+  function renderNoteCard(note) {
+    return (
+      <div className="note-card" key={note.id}>
+        <div className={`note-icon ${note.color}`}>
+          <FiFileText />
+        </div>
+
+        <div className="note-card-top">
+          <span>{note.subject}</span>
+
+          <button
+            className="note-save-button"
+            title={note.saved ? "Remove from saved" : "Save note"}
+            aria-label={note.saved ? "Remove from saved" : "Save note"}
+            onClick={() => toggleSaved(note.id)}
+          >
+            <FiBookmark
+              fill={note.saved ? "currentColor" : "none"}
+            />
+          </button>
+        </div>
+
+        <h4>{note.title}</h4>
+
+        <select
+          className="note-collection-select"
+          value={note.collection || "Uncategorized"}
+          onChange={(e) =>
+            changeNoteCollection(note.id, e.target.value)
+          }
+        >
+          <option value="Uncategorized">Uncategorized</option>
+
+          {collections.map((collection) => (
+            <option key={collection.id} value={collection.name}>
+              {collection.name}
+            </option>
+          ))}
+        </select>
+
+        <div className="note-card-footer">
+          <span>{note.date}</span>
+          <span className="note-tag">{note.tag}</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Page headings
+  const pageInfo = {
+    "My notes": {
+      kicker: "YOUR COMPLETE LIBRARY",
+      title: "My notes",
+      description: "Manage and organize all your generated study notes."
+    },
+    Recent: {
+      kicker: "YOUR LATEST ACTIVITY",
+      title: "Recently added notes",
+      description: "Your newest study notes, sorted by creation time."
+    },
+    Saved: {
+      kicker: "YOUR BOOKMARKED NOTES",
+      title: "Saved notes",
+      description: "All the notes you have bookmarked for quick access."
+    }
+  };
+
+  return (
+    <div
+      className={`app-shell ${
+        settings.theme === "dark" ? "dark-theme" : ""
+      }`}
+    >
+      {/* Sidebar */}
+      <aside
+        className={`sidebar ${
+          mobileNav ? "sidebar-open" : ""
+        }`}
+      >
+        <div className="brand">
+          <div className="brand-mark">
+            <FiBookOpen />
+          </div>
+
+          <span>
+            NoteMap<span className="brand-ai"> AI</span>
+          </span>
+
+          <button
+            className="mobile-close"
+            onClick={() => setMobileNav(false)}
+          >
+            <FiX />
+          </button>
+        </div>
+
+        <div className="workspace-label">WORKSPACE</div>
+
+        <nav>
+          {nav.map((item) => (
+            <button
+              key={item.label}
+              className={`nav-link ${
+                active === item.label ? "active" : ""
+              }`}
+              onClick={() => navigateTo(item.label)}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+
+              {item.label === "My notes" && (
+                <small>{notes.length}</small>
+              )}
+
+              {item.label === "Saved" && notes.some((n) => n.saved) && (
+                <small>{notes.filter((n) => n.saved).length}</small>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-divider" />
+
+        <div className="workspace-label">YOUR SPACE</div>
+
+        <button
+          className={`nav-link ${
+            active === "Collections" ? "active" : ""
+          }`}
+          onClick={() => navigateTo("Collections")}
+        >
+          <FiBookmark />
+          <span>Collections</span>
+        </button>
+
+        <button
+          className={`nav-link ${
+            active === "Settings" ? "active" : ""
+          }`}
+          onClick={() => navigateTo("Settings")}
+        >
+          <FiSettings />
+          <span>Settings</span>
+        </button>
+
+        <div className="sidebar-bottom">
+          <div className="upgrade-card">
+            <div className="upgrade-icon">
+              <FiZap />
+            </div>
+
+            <strong>Study without limits</strong>
+
+            <p>
+              Unlock more AI notes and smarter revision.
+            </p>
+
+            <button
+              onClick={() =>
+                alert("Plans will be available in a future release.")
+              }
+            >
+              Explore Pro <FiArrowUpRight />
+            </button>
+          </div>
+
+          <div className="profile">
+            <div className="avatar">
+              {(settings.profileName.trim() || "U")
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((part) => part[0]?.toUpperCase())
+                .join("")}
+            </div>
+
+            <div>
+              <strong>{settings.profileName || "Your name"}</strong>
+              <small>Free workspace</small>
+            </div>
+
+            <span className="profile-dots">•••</span>
+          </div>
+        </div>
+      </aside>
+
+      {mobileNav && (
+        <div
+          className="sidebar-backdrop"
+          onClick={() => setMobileNav(false)}
+        />
+      )}
+
+      {/* Main Area */}
+      <main className="main-area">
+        {/* Topbar */}
+        <header className="topbar">
+          <button
+            className="mobile-menu"
+            onClick={() => setMobileNav(true)}
+          >
+            <FiMenu />
+          </button>
+
+          <div className="breadcrumb">
+            Workspace <span>/</span> <strong>{active}</strong>
+          </div>
+
+          <div className="top-actions">
+            <div className="search-box">
+              <FiSearch />
+
+              <input
+                placeholder="Search your notes..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <button className="icon-button notification">
+              <FiBell />
+              <i />
+            </button>
+
+            <div className="top-avatar">
+              {(settings.profileName.trim() || "U")
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((part) => part[0]?.toUpperCase())
+                .join("")}
+            </div>
+          </div>
+        </header>
+
+        {/* OVERVIEW PAGE */}
+        {active === "Overview" && (
+          <>
+            <section className="welcome-row">
+              <div>
+                <div className="eyebrow">
+                  <span className="eyebrow-dot" />
+                  YOUR PERSONAL AI STUDY SPACE
+                </div>
+
+                <h1>
+                  Make learning <span>stick.</span>
+                </h1>
+
+                <p>
+                  Turn what you watch into notes you'll actually
+                  want to revisit.
+                </p>
+              </div>
+
+              <div className="date-pill">
+                <FiClock />
+                Your learning workspace
+              </div>
+            </section>
+
+            {/* Hero */}
+            <section className="hero-card">
+              <div className="hero-copy">
+                <div className="hero-chip">
+                  <FiZap /> AI-POWERED NOTE MAKER
+                </div>
+
+                <h2>
+                  From video to
+                  <br />
+                  <em>“I get it.”</em>
+                </h2>
+
+                <p>
+                  Drop in a YouTube lecture. Get structured notes,
+                  key takeaways and revision-ready content in minutes.
+                </p>
+
+                <div className="hero-points">
+                  <span>
+                    <FiCheckCircle /> Clear explanations
+                  </span>
+
+                  <span>
+                    <FiCheckCircle /> Built for revision
+                  </span>
+                </div>
+              </div>
+
+              <div className="hero-art">
+                <div className="orbit orbit-one" />
+                <div className="orbit orbit-two" />
+
+                <div className="floating-note note-back">
+                  <span className="mini-line" />
+                  <span className="mini-line short" />
+                  <span className="mini-line" />
+                  <span className="mini-line tiny" />
+                </div>
+
+                <div className="floating-note note-front">
+                  <div className="note-head">
+                    <span>✦</span> YOUR NOTES
+                  </div>
+
+                  <div className="note-title">
+                    The big picture
+                  </div>
+
+                  <div className="mini-line" />
+                  <div className="mini-line short" />
+
+                  <div className="note-highlight">
+                    Key concept unlocked
+                  </div>
+
+                  <div className="mini-line" />
+                  <div className="mini-line tiny" />
+                </div>
+
+                <div className="sparkle sparkle-a">✳</div>
+                <div className="sparkle sparkle-b">✦</div>
+              </div>
+            </section>
+
+            {/* Generator */}
+            <section className="generator-card">
+              <div className="section-heading">
+                <div>
+                  <div className="section-kicker">
+                    START CREATING
+                  </div>
+
+                  <h3>Generate your study notes</h3>
+
+                  <p>
+                    One lecture at a time. A clearer understanding
+                    every time.
+                  </p>
+                </div>
+
+                <div className="step-count">
+                  <span>01</span> / 02
+                </div>
+              </div>
+
+              <label className="field-label">
+                YOUTUBE VIDEO LINK
+              </label>
+
+              <div className="url-input">
+                <div className="youtube-icon">
+                  <FiYoutube />
+                </div>
+
+                <input
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="Paste a YouTube video URL here..."
+                  disabled={busy}
+                />
+
+                <span className="input-hint">YouTube</span>
+              </div>
+
+              <div className="transcript-toggle">
+                <button
+                  onClick={() => setShowTranscript(!showTranscript)}
+                  disabled={busy}
+                >
+                  {showTranscript
+                    ? "− Hide transcript"
+                    : "+ Add transcript manually"}
+                </button>
+
+                <span>
+                  Use this if captions aren't available
+                </span>
+              </div>
+
+              {showTranscript && (
+                <textarea
+                  className="transcript-area"
+                  value={transcript}
+                  onChange={(e) => setTranscript(e.target.value)}
+                  placeholder="Paste the video transcript here..."
+                  rows={5}
+                  disabled={busy}
+                />
+              )}
+
+              <div className="generator-bottom">
+                <div>
+                  <label className="field-label">NOTE STYLE</label>
+
+                  <div className="mode-switch">
+                    {[
+                      ["detailed", "Detailed notes"],
+                      ["revision", "Quick revision"],
+                      ["interview", "Interview prep"]
+                    ].map(([value, label]) => (
+                      <button
+                        key={value}
+                        className={mode === value ? "selected" : ""}
+                        onClick={() => setMode(value)}
+                        disabled={busy}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="generator-actions">
+                  <div className="language-selector">
+                    <label htmlFor="notes-language">
+                      NOTES LANGUAGE
+                    </label>
+
+                    <select
+                      id="notes-language"
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value)}
+                      disabled={busy}
+                    >
+                      <option value="hindi">Hindi (हिन्दी)</option>
+                      <option value="english">English</option>
+                      <option value="hinglish">Hinglish</option>
+                    </select>
+                  </div>
+
+                  <button
+                    className="generate-button"
+                    onClick={generate}
+                    disabled={busy}
+                  >
+                    {busy ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm" />
+                        Creating...
+                      </>
+                    ) : (
+                      <>
+                        Generate notes <FiArrowUpRight />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {busy && generationStatus && (
+                <div
+                  className="generation-status"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className="spinner-border spinner-border-sm" />
+                  {generationStatus}
+                </div>
+              )}
+
+              {error && (
+                <div className="error-message" role="alert">
+                  {error}
+                </div>
+              )}
+
+              {!busy && generationStatus && !error && (
+                <div className="generation-status success-status">
+                  <FiCheckCircle />
+                  {generationStatus}
+                </div>
+              )}
+            </section>
+
+            {/* Generated Results */}
+            {result && (
+              <section className="result-card">
+                <div className="result-toolbar">
+                  <div>
+                    <div className="section-kicker">
+                      YOUR AI-GENERATED NOTES
+                    </div>
+
+                    <h3>Study notes are ready</h3>
+                  </div>
+
+                  <div className="d-flex gap-2">
+                    <button
+                      className="download-button"
+                      onClick={downloadTxt}
+                    >
+                      <FiDownload /> Markdown
+                    </button>
+
+                    <button
+                      className="download-button"
+                      onClick={downloadPdf}
+                    >
+                      <FiDownload /> PDF
+                    </button>
+                  </div>
+                </div>
+
+                <article className="markdown-output">
+                  <ReactMarkdown>{result}</ReactMarkdown>
+                </article>
+              </section>
+            )}
+
+            {/* Overview Recent Notes */}
+            <section className="notes-section">
+              <div className="section-heading notes-heading">
+                <div>
+                  <div className="section-kicker">
+                    PICK UP WHERE YOU LEFT OFF
+                  </div>
+
+                  <h3>Your recent notes</h3>
+                  <p>Continue learning from your latest notes.</p>
+                </div>
+
+                <button
+                  className="text-link"
+                  onClick={() => navigateTo("My notes")}
+                >
+                  View all notes <FiArrowUpRight />
+                </button>
+              </div>
+
+              <div className="notes-grid">
+                {filtered.map(renderNoteCard)}
+              </div>
+
+              {filtered.length === 0 && (
+                <div className="empty-state">
+                  {search
+                    ? "No matching notes found."
+                    : "No notes available yet. Generate your first study notes!"}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        {/* MY NOTES PAGE */}
+        {active === "My notes" && (
+          <section className="notes-section page-section">
+            <div className="section-heading notes-heading">
+              <div>
+                <div className="section-kicker">
+                  {pageInfo["My notes"].kicker}
+                </div>
+
+                <h3>{pageInfo["My notes"].title}</h3>
+                <p>{pageInfo["My notes"].description}</p>
+              </div>
+
+              <button
+                className="text-link"
+                onClick={() => navigateTo("Overview")}
+              >
+                Create new notes <FiArrowUpRight />
+              </button>
+            </div>
+
+            <div className="notes-grid">
+              {filtered.map(renderNoteCard)}
+            </div>
+
+            {filtered.length === 0 && (
+              <div className="empty-state">
+                {search
+                  ? "No matching notes found."
+                  : "Your notes library is empty. Generate your first study notes!"}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* RECENT PAGE */}
+        {active === "Recent" && (
+          <section className="notes-section page-section">
+            <div className="section-heading notes-heading">
+              <div>
+                <div className="section-kicker">
+                  {pageInfo.Recent.kicker}
+                </div>
+
+                <h3>{pageInfo.Recent.title}</h3>
+                <p>{pageInfo.Recent.description}</p>
+              </div>
+
+              <button
+                className="text-link"
+                onClick={() => navigateTo("My notes")}
+              >
+                All notes <FiArrowUpRight />
+              </button>
+            </div>
+
+            <div className="notes-grid">
+              {filtered.map(renderNoteCard)}
+            </div>
+
+            {filtered.length === 0 && (
+              <div className="empty-state">
+                {search
+                  ? "No matching notes found."
+                  : "No recent notes available."}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* SAVED PAGE */}
+        {active === "Saved" && (
+          <section className="notes-section page-section">
+            <div className="section-heading notes-heading">
+              <div>
+                <div className="section-kicker">
+                  {pageInfo.Saved.kicker}
+                </div>
+
+                <h3>{pageInfo.Saved.title}</h3>
+                <p>{pageInfo.Saved.description}</p>
+              </div>
+
+              <span className="date-pill">
+                <FiBookmark />
+                {notes.filter((note) => note.saved).length} saved
+              </span>
+            </div>
+
+            <div className="notes-grid">
+              {filtered.map(renderNoteCard)}
+            </div>
+
+            {filtered.length === 0 && (
+              <div className="empty-state">
+                {search
+                  ? "No matching saved notes found."
+                  : "No saved notes yet. Bookmark a note to find it here."}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* COLLECTIONS PAGE */}
+        {active === "Collections" && (
+          <section className="notes-section page-section">
+            <div className="section-heading">
+              <div>
+                <div className="section-kicker">
+                  ORGANIZE YOUR LEARNING
+                </div>
+
+                <h3>Your collections</h3>
+                <p>Group related study notes in one place.</p>
+              </div>
+            </div>
+
+            {/* Create Collection */}
+            <form
+              className="collection-create"
+              onSubmit={(e) => {
+                e.preventDefault();
+
+                const name = newCollectionName.trim();
+
+                if (!name) return;
+
+                const alreadyExists = collections.some(
+                  (collection) =>
+                    collection.name.toLowerCase() === name.toLowerCase()
+                );
+
+                if (alreadyExists) {
+                  alert("This collection already exists.");
+                  return;
+                }
+
+                setCollections((previous) => [
+                  ...previous,
+                  {
+                    id: Date.now(),
+                    name,
+                    color: "violet"
+                  }
+                ]);
+
+                setNewCollectionName("");
+              }}
+            >
+              <input
+                type="text"
+                value={newCollectionName}
+                onChange={(e) => setNewCollectionName(e.target.value)}
+                placeholder="Enter collection name..."
+                maxLength={40}
+              />
+
+              <button
+                type="submit"
+                disabled={!newCollectionName.trim()}
+              >
+                + Create collection
+              </button>
+            </form>
+
+            {/* Collection Filters */}
+            <div className="collection-grid">
+              <button
+                className={`collection-card ${
+                  selectedCollection === "All" ? "selected" : ""
+                }`}
+                onClick={() => setSelectedCollection("All")}
+              >
+                <div className="collection-card-icon violet">
+                  <FiGrid />
+                </div>
+
+                <strong>All notes</strong>
+                <span>{notes.length} notes</span>
+              </button>
+
+              <button
+                className={`collection-card ${
+                  selectedCollection === "Uncategorized"
+                    ? "selected"
+                    : ""
+                }`}
+                onClick={() => setSelectedCollection("Uncategorized")}
+              >
+                <div className="collection-card-icon orange">
+                  <FiFileText />
+                </div>
+
+                <strong>Uncategorized</strong>
+
+                <span>
+                  {
+                    notes.filter(
+                      (note) => note.collection === "Uncategorized"
+                    ).length
+                  } notes
+                </span>
+              </button>
+
+              {collections.map((collection) => (
+                <div
+                  className={`collection-card ${
+                    selectedCollection === collection.name
+                      ? "selected"
+                      : ""
+                  }`}
+                  key={collection.id}
+                >
+                  <button
+                    className="collection-select"
+                    onClick={() =>
+                      setSelectedCollection(collection.name)
+                    }
+                  >
+                    <div
+                      className={`collection-card-icon ${collection.color}`}
+                    >
+                      <FiBookmark />
+                    </div>
+
+                    <strong>{collection.name}</strong>
+
+                    <span>
+                      {
+                        notes.filter(
+                          (note) => note.collection === collection.name
+                        ).length
+                      } notes
+                    </span>
+                  </button>
+
+                  <button
+                    className="collection-delete"
+                    title={`Delete ${collection.name}`}
+                    aria-label={`Delete ${collection.name}`}
+                    onClick={() => {
+                      const confirmed = window.confirm(
+                        `Delete "${collection.name}"? Its notes will move to Uncategorized.`
+                      );
+
+                      if (!confirmed) return;
+
+                      setNotes((previous) =>
+                        previous.map((note) =>
+                          note.collection === collection.name
+                            ? {
+                                ...note,
+                                collection: "Uncategorized"
+                              }
+                            : note
+                        )
+                      );
+
+                      setCollections((previous) =>
+                        previous.filter(
+                          (item) => item.id !== collection.id
+                        )
+                      );
+
+                      if (selectedCollection === collection.name) {
+                        setSelectedCollection("All");
+                      }
+                    }}
+                  >
+                    <FiX />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Selected Collection Notes */}
+            <div className="section-heading notes-heading">
+              <div>
+                <div className="section-kicker">
+                  {selectedCollection === "All"
+                    ? "YOUR COMPLETE LIBRARY"
+                    : `COLLECTION · ${selectedCollection.toUpperCase()}`}
+                </div>
+
+                <h3>
+                  {selectedCollection === "All"
+                    ? "All notes"
+                    : selectedCollection}
+                </h3>
+
+                <p>
+                  Browse and manage notes in this collection.
+                </p>
+              </div>
+            </div>
+
+            <div className="notes-grid">
+              {filtered.map(renderNoteCard)}
+            </div>
+
+            {filtered.length === 0 && (
+              <div className="empty-state">
+                {search
+                  ? "No matching notes found."
+                  : "No notes in this collection yet."}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* SETTINGS PAGE */}
+        {active === "Settings" && (
+          <section className="settings-page page-section">
+            <div className="section-kicker">
+              PERSONALIZE YOUR WORKSPACE
+            </div>
+
+            <h3>Settings</h3>
+
+            <p className="settings-description">
+              Manage your profile and customize your NoteMap AI experience.
+            </p>
+
+            {/* Profile */}
+            <div className="settings-card">
+              <div className="settings-card-heading">
+                <div className="settings-icon">
+                  <FiBookOpen />
+                </div>
+
+                <div>
+                  <h4>Profile</h4>
+                  <p>Manage your workspace identity.</p>
+                </div>
+              </div>
+
+              <label className="settings-label">
+                DISPLAY NAME
+              </label>
+
+              <input
+                className="settings-input"
+                value={settings.profileName}
+                maxLength={50}
+                onChange={(e) =>
+                  setSettings((previous) => ({
+                    ...previous,
+                    profileName: e.target.value
+                  }))
+                }
+                placeholder="Enter your name"
+              />
+
+              <div className="settings-profile-preview">
+                <div className="avatar">
+                  {(settings.profileName.trim() || "U")
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((part) => part[0]?.toUpperCase())
+                    .join("")}
+                </div>
+
+                <div>
+                  <strong>
+                    {settings.profileName.trim() || "Your name"}
+                  </strong>
+
+                  <small>Free workspace</small>
+                </div>
+              </div>
+            </div>
+
+            {/* Appearance */}
+            <div className="settings-card">
+              <div className="settings-card-heading">
+                <div className="settings-icon">
+                  <FiGrid />
+                </div>
+
+                <div>
+                  <h4>Appearance</h4>
+                  <p>Choose how your workspace looks.</p>
+                </div>
+              </div>
+
+              <div className="settings-options">
+                <button
+                  className={`theme-option ${
+                    settings.theme === "light" ? "selected" : ""
+                  }`}
+                  onClick={() =>
+                    setSettings((previous) => ({
+                      ...previous,
+                      theme: "light"
+                    }))
+                  }
+                >
+                  <span className="theme-preview light-preview">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+
+                  <strong>Light mode</strong>
+                  <small>Bright and clean</small>
+                </button>
+
+                <button
+                  className={`theme-option ${
+                    settings.theme === "dark" ? "selected" : ""
+                  }`}
+                  onClick={() =>
+                    setSettings((previous) => ({
+                      ...previous,
+                      theme: "dark"
+                    }))
+                  }
+                >
+                  <span className="theme-preview dark-preview">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+
+                  <strong>Dark mode</strong>
+                  <small>Easy on the eyes</small>
+                </button>
+              </div>
+            </div>
+
+            {/* Language */}
+            <div className="settings-card">
+              <div className="settings-card-heading">
+                <div className="settings-icon">
+                  <FiBookOpen />
+                </div>
+
+                <div>
+                  <h4>Default notes language</h4>
+                  <p>
+                    Choose the language used for new AI-generated notes.
+                  </p>
+                </div>
+              </div>
+
+              <select
+                className="settings-input"
+                value={settings.defaultLanguage}
+                onChange={(e) => {
+                  const selectedLanguage = e.target.value;
+
+                  setSettings((previous) => ({
+                    ...previous,
+                    defaultLanguage: selectedLanguage
+                  }));
+
+                  setLanguage(selectedLanguage);
+                }}
+              >
+                <option value="hinglish">Hinglish</option>
+                <option value="hindi">Hindi (हिन्दी)</option>
+                <option value="english">English</option>
+              </select>
+
+              <small className="settings-hint">
+                This preference automatically updates the generator's
+                language selection.
+              </small>
+            </div>
+
+            {/* Notifications */}
+            <div className="settings-card settings-row-card">
+              <div className="settings-card-heading">
+                <div className="settings-icon">
+                  <FiBell />
+                </div>
+
+                <div>
+                  <h4>Notifications</h4>
+                  <p>
+                    Enable or disable app notification preferences.
+                  </p>
+                </div>
+              </div>
+
+              <label className="settings-toggle">
+                <input
+                  type="checkbox"
+                  checked={settings.notifications}
+                  onChange={(e) =>
+                    setSettings((previous) => ({
+                      ...previous,
+                      notifications: e.target.checked
+                    }))
+                  }
+                />
+
+                <span />
+              </label>
+            </div>
+
+            <div className="settings-footer">
+              <FiCheckCircle />
+              Your preferences are applied to the current workspace.
+            </div>
+          </section>
+        )}
+
+        {/* Footer */}
+        <footer className="footer">
+          <span>© 2026 NoteMap AI</span>
+
+          <span>
+            Made for curious minds <b>✦</b>
+          </span>
+
+          <span>Learn a little. Remember a lot.</span>
+        </footer>
+      </main>
+    </div>
+  );
+}
