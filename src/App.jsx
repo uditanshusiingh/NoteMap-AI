@@ -330,6 +330,165 @@ export default function App() {
     }
   }
 
+  // Question Solver: load a supported text question file
+  async function handleQuestionFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const allowedExtensions = /\.(txt|md|csv)$/i;
+    if (!allowedExtensions.test(file.name)) {
+      setQuestionError("Please upload a .txt, .md or .csv file. PDF support is not available yet.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setQuestionError("File size must be 2 MB or less.");
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      if (!text.trim()) {
+        throw new Error("The selected file is empty.");
+      }
+      setQuestionText(text);
+      setQuestionFileName(file.name);
+      setQuestionError("");
+      setQuestionAnswers("");
+      setQuestionStatus("Question file loaded. Review the text and generate answers.");
+    } catch (error) {
+      setQuestionError(error.message || "Could not read this file.");
+    }
+  }
+
+  // Generate answers for all supplied questions
+  async function generateAnswers() {
+    if (questionBusy) return;
+
+    const questions = questionText.trim();
+    if (questions.length < 10) {
+      setQuestionError("Please paste or upload a complete question list.");
+      return;
+    }
+
+    setQuestionBusy(true);
+    setQuestionError("");
+    setQuestionStatus("Preparing your questions...");
+    setQuestionAnswers("");
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 180000);
+
+    try {
+      setQuestionStatus("Generating answers for all questions...");
+      const response = await fetch("/api/answer-questions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          questions,
+          marksPerAnswer: Number(questionMarks),
+          language,
+          subject: questionSubject.trim()
+        })
+      });
+
+      const responseText = await response.text();
+      let data;
+      try {
+        data = responseText ? JSON.parse(responseText) : null;
+      } catch {
+        throw new Error(`Server returned an invalid response (HTTP ${response.status}). Check the Vercel terminal.`);
+      }
+
+      if (!response.ok) {
+        throw new Error(data?.error || `Could not generate answers (HTTP ${response.status}).`);
+      }
+      if (!data?.answers) {
+        throw new Error("The server returned an empty answer. Please try again.");
+      }
+
+      setQuestionAnswers(data.answers);
+      setQuestionStatus(`Answers generated successfully using ${data.provider || "AI"}.`);
+    } catch (error) {
+      setQuestionError(
+        error.name === "AbortError"
+          ? "Generation timed out. Try fewer questions or split the paper into smaller parts."
+          : error.message || "Could not generate answers. Please try again."
+      );
+      setQuestionStatus("");
+    } finally {
+      clearTimeout(timeoutId);
+      setQuestionBusy(false);
+    }
+  }
+
+  // Download generated answers as a Markdown file
+  function downloadQuestionAnswers() {
+    if (!questionAnswers) return;
+    const blob = new Blob([questionAnswers], { type: "text/markdown;charset=utf-8" });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = "notemap-question-answers.md";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(objectUrl);
+  }
+
+  // Download generated answers as PDF
+  async function downloadQuestionAnswersPdf() {
+    if (!questionAnswers) return;
+
+    const container = document.createElement("div");
+    container.style.width = "794px";
+    container.style.padding = "40px";
+    container.style.boxSizing = "border-box";
+    container.style.background = "#ffffff";
+    container.style.color = "#263244";
+    container.style.fontFamily = "'Noto Sans Devanagari', Arial, sans-serif";
+    container.style.fontSize = "13px";
+    container.style.lineHeight = "1.8";
+    document.body.appendChild(container);
+
+    const root = createRoot(container);
+    try {
+      root.render(
+        <div>
+          <h1 style={{ color: "#4338a8", borderBottom: "2px solid #635bdb", paddingBottom: 12 }}>
+            NoteMap AI — Question Paper Answers
+          </h1>
+          <p style={{ color: "#64748b" }}>
+            {questionSubject.trim() || "Study Solutions"} · {questionMarks} marks per answer
+          </p>
+          <ReactMarkdown>{questionAnswers}</ReactMarkdown>
+        </div>
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await html2pdf()
+        .set({
+          margin: 10,
+          filename: "notemap-question-answers.pdf",
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          pagebreak: { mode: ["css", "legacy"] }
+        })
+        .from(container)
+        .save();
+    } catch (error) {
+      console.error("Question Solver PDF export failed:", error);
+      setQuestionError("Could not create the PDF. Please try downloading the Markdown file.");
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  }
+
   // PDF Download
   async function downloadPdf() {
     if (!result) return;
