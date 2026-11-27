@@ -3,7 +3,7 @@ import html2pdf from "html2pdf.js";
 import { createRoot } from "react-dom/client";
 import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/700.css";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useId } from "react";
 import ReactMarkdown from "react-markdown";
 
 import {
@@ -47,6 +47,72 @@ const starterNotes = [
     color: "orange"
   }
 ];
+
+function MermaidDiagram({ chart }) {
+  const generatedId = useId();
+  const containerId = `mermaid-${generatedId.replace(/:/g, "")}`;
+  const [svg, setSvg] = useState("");
+  const [renderError, setRenderError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function renderDiagram() {
+      try {
+        setRenderError("");
+        const mermaidModule = await import(
+          /* @vite-ignore */ "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+        );
+        const mermaid = mermaidModule.default;
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: "strict",
+          theme: "default",
+          flowchart: { htmlLabels: false, curve: "basis" }
+        });
+        const result = await mermaid.render(containerId, chart);
+        if (!cancelled) setSvg(result.svg);
+      } catch (error) {
+        console.error("Mermaid diagram rendering failed:", error);
+        if (!cancelled) {
+          setRenderError("Diagram could not be rendered. Check your internet connection or the diagram syntax.");
+        }
+      }
+    }
+
+    renderDiagram();
+    return () => { cancelled = true; };
+  }, [chart, containerId]);
+
+  if (renderError) {
+    return <div className="diagram-error" role="status">{renderError}<pre>{chart}</pre></div>;
+  }
+
+  return (
+    <div className="mermaid-diagram" aria-label="Generated diagram">
+      {svg ? <div dangerouslySetInnerHTML={{ __html: svg }} /> : <div className="diagram-loading">Rendering diagram...</div>}
+    </div>
+  );
+}
+
+function MarkdownWithDiagrams({ children }) {
+  return (
+    <ReactMarkdown
+      components={{
+        code({ className, children: codeChildren, ...props }) {
+          const match = /language-(\\w+)/.exec(className || "");
+          const code = String(codeChildren).replace(/\\n$/, "");
+          if (match?.[1]?.toLowerCase() === "mermaid") {
+            return <MermaidDiagram chart={code} />;
+          }
+          return <code className={className} {...props}>{codeChildren}</code>;
+        }
+      }}
+    >
+      {children}
+    </ReactMarkdown>
+  );
+}
 
 export default function App() {
   const [url, setUrl] = useState("");
@@ -508,7 +574,7 @@ export default function App() {
           <p style={{ color: "#64748b" }}>
             {questionSubject.trim() || "Study Solutions"} · {questionMarks} marks per answer
           </p>
-          <ReactMarkdown>{questionAnswers}</ReactMarkdown>
+          <MarkdownWithDiagrams>{questionAnswers}</MarkdownWithDiagrams>
         </div>
       );
 
