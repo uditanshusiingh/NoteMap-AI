@@ -158,7 +158,8 @@ export default function App() {
     { label: "Overview", icon: <FiGrid /> },
     { label: "My notes", icon: <FiBookOpen /> },
     { label: "Recent", icon: <FiClock /> },
-    { label: "Saved", icon: <FiBookmark /> },\n    { label: "Question Solver", icon: <FiFileText /> }
+    { label: "Saved", icon: <FiBookmark /> },
+    { label: "Question Solver", icon: <FiFileText /> }
   ];
 
   // Filter notes according to active page
