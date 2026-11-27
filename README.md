@@ -3,42 +3,63 @@
 AI-powered study notes from YouTube lectures or pasted transcripts.
 
 ## Stack
-- React + Vite + Bootstrap 5
+
+- React 19 + Vite 7
+- Bootstrap 5 + custom CSS
 - Vercel serverless API functions
-- Google Gen AI SDK (`@google/genai`)
-- MongoDB Atlas + Mongoose models (persistence endpoints are the next implementation milestone)
+- Groq API through the OpenAI-compatible JavaScript SDK
 - YouTube transcript extraction
-- Markdown and basic PDF export
+- Markdown rendering and TXT/PDF export
+- MongoDB + Mongoose connection helper and User/Note schemas
 
 ## Run locally
-1. Install Node.js 20+ (Node 22 recommended).
-2. `npm install`
-3. Copy `.env.example` to `.env.local` and add `GEMINI_API_KEY`.
-4. `npm run dev` starts the Vite frontend.
-5. To test `/api/*` routes locally, use `npx vercel dev` after `npm i -g vercel`, then open the local URL printed by Vercel.
 
-## Deploy to Vercel
-1. Push this folder to a GitHub repository.
-2. Import the repository in Vercel.
-3. Framework preset: Vite. Build command: `npm run build`. Output directory: `dist`.
-4. Add `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in Project Settings → Environment Variables.
-5. Deploy. Test `/api/health`.
+1. Install Node.js 20 or newer.
+2. Install dependencies:
+   `npm install`
+3. Copy `.env.example` to `.env.local` and set `GROQ_API_KEY`.
+4. Start the Vite frontend:
+   `npm run dev`
+5. To run the Vercel API routes locally, install the Vercel CLI and run:
+   `npx vercel dev`
+
+The Vite development server alone does not execute the `api/` serverless functions.
 
 ## Environment variables
-- `GEMINI_API_KEY` — required; create in Google AI Studio. Never expose this in `VITE_*` variables.
-- `GEMINI_MODEL` — optional; defaults to `gemini-3.8-flash`.
-- `MONGODB_URI` — required when database-backed accounts/notes endpoints are added.
-- `JWT_SECRET` — required when authentication endpoints are added.
 
-## Current starter scope
-Implemented: modern responsive dashboard, URL validation, optional pasted transcript, YouTube caption retrieval attempt, three note styles, Gemini-powered Markdown generation, Markdown download, health endpoint.
+- `GROQ_API_KEY` — required by `/api/generate`. Keep it server-side; never use a `VITE_` prefix.
+- `GROQ_MODEL` — optional; defaults to `openai/gpt-oss-120b`.
+- `MONGODB_URI` — required by `/api/health` for the MongoDB ping check.
 
-Not yet implemented: signup/login UI and API, saving generated notes to MongoDB, collections, billing, rate limiting and admin controls. The starter includes database connection and User/Note schemas as the foundation for those milestones.
+Never commit `.env.local` or any file containing real API keys.
+
+## Current implementation
+
+Implemented:
+- Responsive dashboard and note-generation interface
+- YouTube URL validation and optional pasted transcript
+- YouTube caption retrieval attempt
+- Detailed, revision, and interview note styles
+- Hindi, English, and Hinglish output selection
+- Groq-powered Markdown generation with transcript chunking
+- Markdown rendering, TXT download, and PDF export
+- MongoDB connection helper, health endpoint, and User/Note schemas
+
+Not yet implemented:
+- Signup/login and server-side authentication
+- Persisting generated notes and collections to MongoDB
+- Cross-device note sync
+- Server-side rate limiting, quotas, and abuse protection
+- Billing, admin controls, and automated tests
+
+Notes and collections currently live in browser memory and are not persisted across a page refresh. Settings are stored in localStorage.
 
 ## Production checklist
-- Add authentication and authorize every note read/write by the verified user ID.
-- Add per-user/IP rate limits and request size limits before exposing public AI generation.
-- Add usage quotas, cost monitoring and abuse protection.
-- Add transcript chunking for long videos and robust caption-provider fallback.
-- Validate generated content and render Markdown safely.
-- Add PDF generation, automated tests, error monitoring and privacy/retention controls.
+
+Before making the public generation endpoint broadly available:
+- Add authentication and authorize every note read/write by verified user ID.
+- Add per-user/IP rate limits and request-size limits.
+- Add usage quotas, cost monitoring, and abuse protection.
+- Validate and constrain all request fields on the server.
+- Add robust transcript-provider fallback and tests.
+- Add error monitoring and privacy/retention controls.

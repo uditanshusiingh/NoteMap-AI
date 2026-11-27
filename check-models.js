@@ -1,51 +1,43 @@
-
 import dotenv from "dotenv";
+import OpenAI from "openai";
 import { resolve } from "node:path";
-import { GoogleGenAI } from "@google/genai";
 
-// Load environment variables from project root
 dotenv.config({
   path: resolve(process.cwd(), ".env.local"),
   override: true
 });
 
-const apiKey = process.env.GEMINI_API_KEY;
-
-// Force API-key authentication instead of Vertex AI credentials
-delete process.env.GOOGLE_GENAI_USE_VERTEXAI;
-delete process.env.GOOGLE_CLOUD_PROJECT;
-delete process.env.GOOGLE_CLOUD_LOCATION;
+const apiKey = process.env.GROQ_API_KEY;
 
 if (!apiKey) {
-  console.error("GEMINI_API_KEY not found in .env.local");
+  console.error("GROQ_API_KEY not found in .env.local");
   process.exit(1);
 }
 
-console.log("API key loaded:", true);
-console.log("API key length:", apiKey.length);
-
-const ai = new GoogleGenAI({
+const client = new OpenAI({
   apiKey,
-  vertexai: false
+  baseURL: "https://api.groq.com/openai/v1"
 });
 
 async function checkModels() {
   try {
-    console.log("\nChecking available Gemini models...\n");
+    console.log("Checking available Groq models...");
 
-    const models = await ai.models.list();
+    const response = await client.models.list();
 
-    for await (const model of models) {
-      if (model.supportedActions?.includes("generateContent")) {
-        console.log(model.name);
-      }
+    for (const model of response.data || []) {
+      console.log(model.id);
     }
 
-    console.log("\nModel listing completed.");
-
+    console.log("Model listing completed.");
   } catch (error) {
-    console.error("\nModel listing failed:");
-    console.error(error.message);
+    console.error("Model listing failed:", error.message);
+
+    if (error.status) {
+      console.error("HTTP status:", error.status);
+    }
+
+    process.exitCode = 1;
   }
 }
 
