@@ -2031,7 +2031,7 @@ export default function App() {
                   </div>
                 </div>
                 <article className="markdown-output">
-                  <ReactMarkdown>{questionAnswers}</ReactMarkdown>
+                  <MarkdownWithDiagrams>{questionAnswers}</MarkdownWithDiagrams>
                 </article>
               </section>
             )}
