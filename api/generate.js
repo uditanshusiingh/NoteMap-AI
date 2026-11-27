@@ -1,5 +1,5 @@
 
-import OpenAI from "openai";
+import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
 import { YoutubeTranscript } from "youtube-transcript";
 
 // ------------------------------------------
@@ -205,184 +205,8 @@ follow the same English language preference.
 
 
 // ------------------------------------------
-// 4. Groq Client and Rate-Limit Pacing
-// ------------------------------------------
+// Multi-provider routing is implemented in lib/ai-provider.js.
 
-let lastGroqRequestAt = 0;
-
-async function waitForGroq(minIntervalMs = 32000) {
-  const elapsed = Date.now() - lastGroqRequestAt;
-  const remaining = minIntervalMs - elapsed;
-
-  if (remaining > 0) {
-    console.log(
-      `[PERFORMANCE] Waiting ${(remaining / 1000).toFixed(1)} seconds for Groq rate limits`
-    );
-
-    await sleep(remaining);
-  }
-
-  lastGroqRequestAt = Date.now();
-}
-
-// ------------------------------------------
-// 5. Groq Request with Retry
-// ------------------------------------------
-
-
-async function callGroq(
-  client,
-  model,
-  prompt,
-  {
-    maxOutputTokens = 1800,
-    reasoningEffort = "low",
-    minIntervalMs = 32000
-  } = {}
-) {
-  const maxAttempts = 3;
-
-  // Primary model ke baad fallback models
-  const fallbackModels = [
-    model,
-    "openai/gpt-oss-20b",
-    "qwen/qwen3.8-27b"
-  ];
-
-  // Duplicate models remove karo
-  const modelsToTry = [...new Set(fallbackModels)];
-
-  let lastError = null;
-
-  for (const currentModel of modelsToTry) {
-    console.log(
-      `[PERFORMANCE] Trying Groq model: ${currentModel}`
-    );
-
-    let modelRateLimited = false;
-
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      await waitForGroq(minIntervalMs);
-
-      try {
-        const response = await client.responses.create({
-          model: currentModel,
-          reasoning: {
-            effort: reasoningEffort
-          },
-          max_output_tokens: maxOutputTokens,
-          input: prompt
-        });
-
-        console.log(
-          "[PERFORMANCE] Groq response status:",
-          response.status
-        );
-
-        if (response.status === "incomplete") {
-          const reason = response.incomplete_details?.reason;
-
-          console.error(
-            "[PERFORMANCE] Incomplete Groq response:",
-            {
-              model: currentModel,
-              reason,
-              maxOutputTokens,
-              usage: response.usage
-            }
-          );
-
-          if (
-            reason === "max_output_tokens" &&
-            attempt < maxAttempts
-          ) {
-            maxOutputTokens = Math.min(
-              maxOutputTokens * 2,
-              12000
-            );
-
-            continue;
-          }
-
-          throw new Error(
-            `Groq output incomplete. Reason: ${reason || "Unknown"}`
-          );
-        }
-
-        if (response.status !== "completed") {
-          throw new Error(
-            `Groq generation did not complete. Status: ${response.status}`
-          );
-        }
-
-        const output = response.output_text;
-
-        if (!output || !output.trim()) {
-          throw new Error("Groq returned an empty response.");
-        }
-
-        console.log(
-          `[PERFORMANCE] Successful model: ${currentModel}`
-        );
-
-        console.log(
-          "[PERFORMANCE] Groq output tokens:",
-          response.usage?.output_tokens
-        );
-
-        return output;
-
-      } catch (error) {
-        lastError = error;
-
-        const status = Number(error.status);
-
-        // Rate limit: immediately next model try karo
-        if (status === 429) {
-          modelRateLimited = true;
-
-          console.warn(
-            `[PERFORMANCE] ${currentModel} rate limit reached. Switching model...`
-          );
-
-          break;
-        }
-
-        const temporaryError =
-          [408, 409, 500, 502, 503, 504].includes(status) ||
-          error.name === "APIConnectionTimeoutError" ||
-          error.name === "APIConnectionError";
-
-        if (!temporaryError || attempt === maxAttempts) {
-          throw error;
-        }
-
-        const delay = 35000 * attempt;
-
-        console.log(
-          `[PERFORMANCE] Temporary error on ${currentModel}. Retry ${attempt}/${maxAttempts} after ${delay / 1000}s`
-        );
-
-        await sleep(delay);
-      }
-    }
-
-    if (modelRateLimited) {
-      continue;
-    }
-  }
-
-  console.error(
-    "[PERFORMANCE] All configured Groq models failed."
-  );
-
-  throw lastError || new Error(
-    "All Groq models are currently unavailable. Please try again later."
-  );
-}
-
-
-// ------------------------------------------
 // 6. Markdown Cleanup
 // ------------------------------------------
 
@@ -404,13 +228,13 @@ function cleanMarkdownOutput(content) {
 // ------------------------------------------
 
 async function generateChunkNotes(
-  client,
-  model,
+  aiContext,
   chunks,
   style,
   language
 ) {
   const summaries = [];
+  const providersUsed = new Set();
 
   const languageInstruction =
     getLanguageInstruction(language);
@@ -559,18 +383,13 @@ Return the notes strictly in the selected language.
 `;
 
 
-    const rawSectionNotes = await callGroq(
-      client,
-      model,
-      prompt,
-      {
-        maxOutputTokens: 1800,
-        reasoningEffort: "low"
-      }
-    );
+    const generated = await generateWithFallback(aiContext, prompt, {
+      maxOutputTokens: 1800
+    });
+    providersUsed.add(generated.provider + " / " + generated.model);
 
     const sectionNotes =
-      cleanMarkdownOutput(rawSectionNotes);
+      cleanMarkdownOutput(generated.text);
 
     if (!sectionNotes) {
       throw new Error(
@@ -585,7 +404,7 @@ Return the notes strictly in the selected language.
     );
   }
 
-  return summaries;
+  return { summaries, providersUsed: [...providersUsed] };
 }
 
 // ------------------------------------------
@@ -666,28 +485,22 @@ export default async function handler(req, res) {
     );
 
     // ------------------------------------------
-    // 11. Groq Configuration
+    // ------------------------------------------
+    // 11. Multi-provider AI Configuration
     // ------------------------------------------
 
-    const apiKey = process.env.GROQ_API_KEY;
+    const aiContext = createAIContext();
 
-    const model =
-      process.env.GROQ_MODEL ||
-      "openai/gpt-oss-120b";
-
-    if (!apiKey) {
+    if (!aiContext.providers.length) {
       return res.status(500).json({
-        error:
-          "GROQ_API_KEY is missing. Add it to your environment variables."
+        error: "No AI provider API keys are configured. Add at least one provider key in Vercel Environment Variables."
       });
     }
 
-    const client = new OpenAI({
-      apiKey,
-      baseURL: "https://api.groq.com/openai/v1",
-      timeout: 120000,
-      maxRetries: 0
-    });
+    console.log(
+      "[AI] Available providers:",
+      aiContext.providers.map((provider) => provider.name).join(", ")
+    );
 
     let transcript = String(
       suppliedTranscript
@@ -823,12 +636,12 @@ interviews without inventing information.
     );
 
     console.log(
-      "[PERFORMANCE] Groq generation started"
+      "[PERFORMANCE] Multi-provider AI generation started"
     );
 
     console.log(
-      "[PERFORMANCE] Model:",
-      model
+      "[AI] Provider order:",
+      aiContext.providers.map((provider) => provider.name).join(" -> ")
     );
 
     console.log(
@@ -852,20 +665,21 @@ interviews without inventing information.
     // 16. Generate and Combine Notes
     // ------------------------------------------
 
-    const sectionNotes = await generateChunkNotes(
-      client,
-      model,
+    const generationResult = await generateChunkNotes(
+      aiContext,
       chunks,
       selectedStyle,
       selectedLanguage
     );
+
+    const sectionNotes = generationResult.summaries;
 
     const notes = combineSectionNotes(
       sectionNotes
     );
 
     console.log(
-      `[PERFORMANCE] Total Groq generation completed in ${
+      `[PERFORMANCE] Total multi-provider generation completed in ${
         ((Date.now() - generationStart) / 1000).toFixed(2)
       } seconds`
     );
@@ -883,7 +697,7 @@ interviews without inventing information.
       notes,
       mode: selectedMode,
       language: selectedLanguage,
-      model,
+      providersUsed: generationResult.providersUsed,
       transcriptCharacters: transcript.length,
       transcriptSections: chunks.length
     });
@@ -894,27 +708,22 @@ interviews without inventing information.
       error
     );
 
-    if (error.status === 429) {
-      return res.status(429).json({
-        error:
-          "Groq free-tier rate limit reached. Please wait before generating notes again."
+    if (error.status === 429 || error.status === 503) {
+      return res.status(503).json({
+        error: "All configured AI providers are currently rate-limited or unavailable. Please add another provider key or try again later."
       });
     }
 
-    if (
-      error.status === 401 ||
-      error.status === 403
-    ) {
-      return res.status(error.status).json({
-        error:
-          "Groq authentication failed. Check your GROQ_API_KEY."
+    if (error.status === 401 || error.status === 403) {
+      return res.status(502).json({
+        error: "Configured AI providers rejected their API credentials. Check the provider keys in Vercel Environment Variables."
       });
     }
 
     if (error.status === 413) {
       return res.status(413).json({
         error:
-          "The request exceeded Groq's token limit. Try a shorter transcript."
+          "The request exceeded an AI provider's token limit. Try a shorter transcript."
       });
     }
 
