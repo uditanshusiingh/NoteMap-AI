@@ -610,7 +610,7 @@ export default function App() {
               td: ({ children }) => <td style={{ border: "1px solid #e2e8f0", padding: "9px 8px", verticalAlign: "top", color: "#374151" }}>{children}</td>,
               pre: ({ children }) => <pre style={{ background: "#172033", color: "#e2e8f0", padding: 16, borderRadius: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 11, lineHeight: 1.7, margin: "15px 0", pageBreakInside: "avoid" }}>{children}</pre>,
               code: ({ children, className }) => <code style={{ fontFamily: "monospace", fontSize: "0.92em", background: className ? "transparent" : "#f1f5f9", color: className ? "inherit" : "#7c3aed", padding: className ? 0 : "2px 5px", borderRadius: 4, overflowWrap: "anywhere" }}>{children}</code>,
-              hr: () => <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "25px 0" } />,
+              hr: () => <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "25px 0" }} />,
               a: ({ children }) => <span style={{ color: "#4f46e5" }}>{children}</span>
             }}
           >
