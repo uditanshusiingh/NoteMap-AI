@@ -564,8 +564,8 @@ export default function App() {
 
     const container = document.createElement("div");
     container.className = "pdf-document";
-    container.style.width = "794px";
-    container.style.padding = "42px";
+    container.style.width = "718px";
+    container.style.padding = "0px";
     container.style.boxSizing = "border-box";
     container.style.background = "#ffffff";
     container.style.color = "#263244";
@@ -734,7 +734,7 @@ export default function App() {
           useCORS: true,
           backgroundColor: "#ffffff",
           logging: false,
-          windowWidth: 794
+          windowWidth: 718
         },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
         pagebreak: {
@@ -786,8 +786,8 @@ export default function App() {
 
     const container = document.createElement("div");
 
-    container.style.width = "718px";
-    container.style.padding = "0px";
+    container.style.width = "794px";
+    container.style.padding = "42px";
     container.style.boxSizing = "border-box";
     container.style.background = "#ffffff";
     container.style.color = "#263244";
@@ -1150,7 +1150,7 @@ export default function App() {
           useCORS: true,
           backgroundColor: "#ffffff",
           logging: false,
-          windowWidth: 718
+          windowWidth: 794
         },
         jsPDF: {
           unit: "mm",
