@@ -620,6 +620,28 @@ export default function App() {
             .question-pdf-content img, .question-pdf-content pre {
               max-width: 100% !important;
             }
+            /* Keep short content blocks together instead of slicing them at page edges. */
+            .question-pdf-content p,
+            .question-pdf-content li,
+            .question-pdf-content blockquote,
+            .question-pdf-content pre,
+            .question-pdf-content tr {
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
+            }
+            /* Keep each heading attached to the content that follows it. */
+            .question-pdf-content h1,
+            .question-pdf-content h2,
+            .question-pdf-content h3,
+            .question-pdf-content h4 {
+              page-break-after: avoid !important;
+              break-after: avoid-page !important;
+            }
+            .question-pdf-content ul,
+            .question-pdf-content ol {
+              orphans: 3;
+              widows: 3;
+            }
           `}</style>
           <div className="question-pdf-content">
             <ReactMarkdown
@@ -672,7 +694,7 @@ export default function App() {
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
         pagebreak: {
           mode: ["css", "legacy"],
-          avoid: ["h1", "h2", "h3", "h4", "blockquote", "pre", "tr"]
+          avoid: ["h1", "h2", "h3", "h4", "p", "li", "blockquote", "pre", "tr"]
         }
       };
 
