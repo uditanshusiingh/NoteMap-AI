@@ -592,30 +592,61 @@ export default function App() {
             </p>
           </div>
 
-          <ReactMarkdown
-            components={{
-              h1: ({ children }) => <h1 style={{ fontSize: 25, fontWeight: 800, color: "#18243a", marginTop: 30, marginBottom: 16, paddingBottom: 10, borderBottom: "2px solid #635bdb", lineHeight: 1.4, pageBreakAfter: "avoid" }}>{children}</h1>,
-              h2: ({ children }) => <h2 style={{ fontSize: 21, fontWeight: 800, color: "#4338a8", background: "#f1f0ff", padding: "12px 15px", borderLeft: "5px solid #635bdb", borderRadius: 5, marginTop: 28, marginBottom: 15, lineHeight: 1.5, pageBreakAfter: "avoid" }}>{children}</h2>,
-              h3: ({ children }) => <h3 style={{ fontSize: 17, fontWeight: 750, color: "#176b83", marginTop: 22, marginBottom: 10, pageBreakAfter: "avoid" }}>✦ {children}</h3>,
-              h4: ({ children }) => <h4 style={{ fontSize: 15, fontWeight: 750, color: "#334155", marginTop: 16, marginBottom: 8, pageBreakAfter: "avoid" }}>{children}</h4>,
-              p: ({ children }) => <p style={{ fontSize: 13, lineHeight: 1.85, color: "#374151", marginBottom: 13 }}>{children}</p>,
-              strong: ({ children }) => <strong style={{ color: "#24205f", fontWeight: 800 }}>{children}</strong>,
-              ul: ({ children }) => <ul style={{ paddingLeft: 23, marginTop: 8, marginBottom: 16 }}>{children}</ul>,
-              ol: ({ children }) => <ol style={{ paddingLeft: 25, marginTop: 8, marginBottom: 16 }}>{children}</ol>,
-              li: ({ children }) => <li style={{ fontSize: 13, lineHeight: 1.8, color: "#374151", paddingLeft: 4, marginBottom: 7 }}>{children}</li>,
-              blockquote: ({ children }) => <blockquote style={{ margin: "18px 0", padding: "15px 18px", background: "#eff6ff", borderLeft: "5px solid #3b82f6", borderRadius: 5, color: "#1e40af", pageBreakInside: "avoid" }}>💡 <strong>Key Insight</strong><div>{children}</div></blockquote>,
-              table: ({ children }) => <div style={{ width: "100%", margin: "18px 0", overflowWrap: "anywhere" }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, lineHeight: 1.6, tableLayout: "fixed" }}>{children}</table></div>,
-              thead: ({ children }) => <thead style={{ background: "#e9e7ff", color: "#312e81" }}>{children}</thead>,
-              th: ({ children }) => <th style={{ border: "1px solid #d6d3f0", padding: "10px 8px", textAlign: "left", fontWeight: 800 }}>{children}</th>,
-              td: ({ children }) => <td style={{ border: "1px solid #e2e8f0", padding: "9px 8px", verticalAlign: "top", color: "#374151" }}>{children}</td>,
-              pre: ({ children }) => <pre style={{ background: "#172033", color: "#e2e8f0", padding: 16, borderRadius: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 11, lineHeight: 1.7, margin: "15px 0", pageBreakInside: "avoid" }}>{children}</pre>,
-              code: ({ children, className }) => <code style={{ fontFamily: "monospace", fontSize: "0.92em", background: className ? "transparent" : "#f1f5f9", color: className ? "inherit" : "#7c3aed", padding: className ? 0 : "2px 5px", borderRadius: 4, overflowWrap: "anywhere" }}>{children}</code>,
-              hr: () => <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "25px 0" }} />,
-              a: ({ children }) => <span style={{ color: "#4f46e5" }}>{children}</span>
-            }}
-          >
-            {questionAnswers}
-          </ReactMarkdown>
+          <style>{`
+            .question-pdf-content h1, .question-pdf-content h2,
+            .question-pdf-content h3, .question-pdf-content h4 {
+              display: block !important;
+              width: 100% !important;
+              box-sizing: border-box !important;
+              page-break-after: avoid !important;
+              break-after: avoid-page !important;
+              white-space: normal !important;
+              overflow-wrap: anywhere !important;
+            }
+            .question-pdf-content table {
+              width: 100% !important;
+              max-width: 100% !important;
+              table-layout: fixed !important;
+              border-collapse: collapse !important;
+            }
+            .question-pdf-content th, .question-pdf-content td {
+              min-width: 0 !important;
+              max-width: 0 !important;
+              box-sizing: border-box !important;
+              white-space: normal !important;
+              overflow-wrap: anywhere !important;
+              word-break: break-word !important;
+            }
+            .question-pdf-content img, .question-pdf-content pre {
+              max-width: 100% !important;
+            }
+          `}</style>
+          <div className="question-pdf-content">
+            <ReactMarkdown
+              components={{
+                h1: ({ children }) => <h1 style={{ display: "block", width: "100%", boxSizing: "border-box", fontSize: 24, fontWeight: 800, color: "#18243a", background: "#f8f7ff", margin: "30px 0 16px", padding: "0 0 11px", borderBottom: "3px solid #635bdb", lineHeight: 1.4, pageBreakAfter: "avoid" }}>{children}</h1>,
+                h2: ({ children }) => <h2 style={{ display: "block", width: "100%", boxSizing: "border-box", fontSize: 20, fontWeight: 800, color: "#4338a8", background: "#f1f0ff", padding: "11px 14px", borderLeft: "5px solid #635bdb", borderRadius: 5, margin: "26px 0 14px", lineHeight: 1.45, pageBreakAfter: "avoid" }}>{children}</h2>,
+                h3: ({ children }) => <h3 style={{ display: "block", width: "100%", boxSizing: "border-box", fontSize: 16, fontWeight: 800, color: "#176b83", background: "#eff9fb", padding: "8px 11px", borderLeft: "3px solid #2694a8", borderRadius: 4, margin: "20px 0 10px", lineHeight: 1.45, pageBreakAfter: "avoid" }}>✦ {children}</h3>,
+                h4: ({ children }) => <h4 style={{ display: "block", width: "100%", boxSizing: "border-box", fontSize: 14, fontWeight: 800, color: "#334155", margin: "16px 0 8px", paddingBottom: 5, borderBottom: "1px solid #dbe3ee", lineHeight: 1.45, pageBreakAfter: "avoid" }}>{children}</h4>,
+                p: ({ children }) => <p style={{ fontSize: 12, lineHeight: 1.75, color: "#374151", margin: "0 0 11px", overflowWrap: "anywhere" }}>{children}</p>,
+                strong: ({ children }) => <strong style={{ color: "#24205f", fontWeight: 800 }}>{children}</strong>,
+                ul: ({ children }) => <ul style={{ paddingLeft: 22, margin: "7px 0 14px" }}>{children}</ul>,
+                ol: ({ children }) => <ol style={{ paddingLeft: 24, margin: "7px 0 14px" }}>{children}</ol>,
+                li: ({ children }) => <li style={{ fontSize: 12, lineHeight: 1.7, color: "#374151", paddingLeft: 3, marginBottom: 6, overflowWrap: "anywhere" }}>{children}</li>,
+                blockquote: ({ children }) => <blockquote style={{ margin: "16px 0", padding: "13px 16px", background: "#eff6ff", borderLeft: "5px solid #3b82f6", borderRadius: 5, color: "#1e40af", pageBreakInside: "avoid" }}>💡 <strong>Key Insight</strong><div>{children}</div></blockquote>,
+                table: ({ children }) => <div style={{ display: "block", width: "100%", maxWidth: "100%", boxSizing: "border-box", margin: "16px 0", overflow: "hidden" }}><table style={{ display: "table", width: "100%", maxWidth: "100%", boxSizing: "border-box", borderCollapse: "collapse", fontSize: 9, lineHeight: 1.45, tableLayout: "fixed" }}>{children}</table></div>,
+                thead: ({ children }) => <thead style={{ background: "#e9e7ff", color: "#312e81" }}>{children}</thead>,
+                th: ({ children }) => <th style={{ width: "auto", maxWidth: 0, border: "1px solid #d6d3f0", padding: "6px 5px", textAlign: "left", verticalAlign: "top", fontWeight: 800, whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{children}</th>,
+                td: ({ children }) => <td style={{ width: "auto", maxWidth: 0, border: "1px solid #e2e8f0", padding: "6px 5px", verticalAlign: "top", color: "#374151", whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{children}</td>,
+                pre: ({ children }) => <pre style={{ maxWidth: "100%", boxSizing: "border-box", background: "#172033", color: "#e2e8f0", padding: 14, borderRadius: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 10, lineHeight: 1.6, margin: "14px 0", pageBreakInside: "avoid" }}>{children}</pre>,
+                code: ({ children, className }) => <code style={{ fontFamily: "monospace", fontSize: "0.9em", background: className ? "transparent" : "#f1f5f9", color: className ? "inherit" : "#7c3aed", padding: className ? 0 : "2px 4px", borderRadius: 4, overflowWrap: "anywhere" }}>{children}</code>,
+                hr: () => <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "22px 0" }} />,
+                a: ({ children }) => <span style={{ color: "#4f46e5" }}>{children}</span>
+              }}
+            >
+              {questionAnswers}
+            </ReactMarkdown>
+          </div>
 
           <div style={{ marginTop: 35, paddingTop: 15, borderTop: "2px solid #635bdb", textAlign: "center", color: "#64748b", fontSize: 11, fontWeight: 700 }}>
             ✨ Created with NoteMap AI · Learn Without Limits
