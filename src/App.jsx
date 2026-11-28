@@ -564,8 +564,8 @@ export default function App() {
 
     const container = document.createElement("div");
     container.className = "pdf-document";
-    container.style.width = "794px";
-    container.style.padding = "42px";
+    container.style.width = "718px";
+    container.style.padding = "0px";
     container.style.boxSizing = "border-box";
     container.style.background = "#ffffff";
     container.style.color = "#263244";
@@ -593,54 +593,99 @@ export default function App() {
           </div>
 
           <style>{`
-            .question-pdf-content h1, .question-pdf-content h2,
-            .question-pdf-content h3, .question-pdf-content h4 {
-              display: block !important;
-              width: 100% !important;
-              box-sizing: border-box !important;
-              page-break-after: avoid !important;
-              break-after: avoid-page !important;
-              white-space: normal !important;
-              overflow-wrap: anywhere !important;
+            .question-pdf-content {
+              width: 100%;
+              max-width: 100%;
+              color: #263244;
+              font-size: 12px;
+              line-height: 1.65;
+              overflow-wrap: anywhere;
             }
-            .question-pdf-content table {
-              width: 100% !important;
-              max-width: 100% !important;
-              table-layout: fixed !important;
-              border-collapse: collapse !important;
+            .question-pdf-content * {
+              box-sizing: border-box;
+              max-width: 100%;
             }
-            .question-pdf-content th, .question-pdf-content td {
-              min-width: 0 !important;
-              max-width: 0 !important;
-              box-sizing: border-box !important;
-              white-space: normal !important;
-              overflow-wrap: anywhere !important;
-              word-break: break-word !important;
-            }
-            .question-pdf-content img, .question-pdf-content pre {
-              max-width: 100% !important;
-            }
-            /* Keep short content blocks together instead of slicing them at page edges. */
-            .question-pdf-content p,
-            .question-pdf-content li,
-            .question-pdf-content blockquote,
-            .question-pdf-content pre,
-            .question-pdf-content tr {
-              page-break-inside: avoid !important;
-              break-inside: avoid-page !important;
-            }
-            /* Keep each heading attached to the content that follows it. */
             .question-pdf-content h1,
             .question-pdf-content h2,
             .question-pdf-content h3,
             .question-pdf-content h4 {
+              display: block !important;
+              width: 100% !important;
+              white-space: normal !important;
+              overflow-wrap: anywhere !important;
               page-break-after: avoid !important;
               break-after: avoid-page !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
+            }
+            .question-pdf-content h1 { margin: 24px 0 12px !important; }
+            .question-pdf-content h2 { margin: 20px 0 10px !important; }
+            .question-pdf-content h3 { margin: 16px 0 8px !important; }
+            .question-pdf-content h4 { margin: 14px 0 7px !important; }
+            .question-pdf-content p {
+              margin: 0 0 9px !important;
+              orphans: 3;
+              widows: 3;
             }
             .question-pdf-content ul,
             .question-pdf-content ol {
-              orphans: 3;
-              widows: 3;
+              margin: 6px 0 11px !important;
+              padding-left: 20px !important;
+            }
+            .question-pdf-content li {
+              margin: 0 0 5px !important;
+              orphans: 2;
+              widows: 2;
+            }
+            .question-pdf-content table {
+              display: table !important;
+              width: 100% !important;
+              max-width: 100% !important;
+              table-layout: fixed !important;
+              border-collapse: collapse !important;
+              margin: 12px 0 !important;
+              page-break-inside: auto;
+              break-inside: auto;
+            }
+            .question-pdf-content thead {
+              display: table-header-group;
+            }
+            .question-pdf-content tr {
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
+            }
+            .question-pdf-content th,
+            .question-pdf-content td {
+              min-width: 0 !important;
+              max-width: 100% !important;
+              padding: 5px 6px !important;
+              white-space: normal !important;
+              overflow-wrap: anywhere !important;
+              word-break: normal !important;
+              vertical-align: top !important;
+            }
+            .question-pdf-content blockquote {
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
+              margin: 12px 0 !important;
+            }
+            .question-pdf-content pre {
+              max-width: 100% !important;
+              white-space: pre-wrap !important;
+              overflow-wrap: anywhere !important;
+              word-break: break-word !important;
+              font-size: 9px !important;
+              line-height: 1.5 !important;
+              page-break-inside: auto;
+              break-inside: auto;
+            }
+            .question-pdf-content img {
+              max-width: 100% !important;
+              height: auto !important;
+            }
+            .question-pdf-content hr {
+              page-break-after: auto;
+              break-after: auto;
             }
           `}</style>
           <div className="question-pdf-content">
@@ -656,10 +701,10 @@ export default function App() {
                 ol: ({ children }) => <ol style={{ paddingLeft: 24, margin: "7px 0 14px" }}>{children}</ol>,
                 li: ({ children }) => <li style={{ fontSize: 12, lineHeight: 1.7, color: "#374151", paddingLeft: 3, marginBottom: 6, overflowWrap: "anywhere" }}>{children}</li>,
                 blockquote: ({ children }) => <blockquote style={{ margin: "16px 0", padding: "13px 16px", background: "#eff6ff", borderLeft: "5px solid #3b82f6", borderRadius: 5, color: "#1e40af", pageBreakInside: "avoid" }}>💡 <strong>Key Insight</strong><div>{children}</div></blockquote>,
-                table: ({ children }) => <div style={{ display: "block", width: "100%", maxWidth: "100%", boxSizing: "border-box", margin: "16px 0", overflow: "hidden" }}><table style={{ display: "table", width: "100%", maxWidth: "100%", boxSizing: "border-box", borderCollapse: "collapse", fontSize: 9, lineHeight: 1.45, tableLayout: "fixed" }}>{children}</table></div>,
+                table: ({ children }) => <div style={{ display: "block", width: "100%", maxWidth: "100%", boxSizing: "border-box", margin: "16px 0", overflow: "visible" }}><table style={{ display: "table", width: "100%", maxWidth: "100%", boxSizing: "border-box", borderCollapse: "collapse", fontSize: 9, lineHeight: 1.45, tableLayout: "fixed" }}>{children}</table></div>,
                 thead: ({ children }) => <thead style={{ background: "#e9e7ff", color: "#312e81" }}>{children}</thead>,
-                th: ({ children }) => <th style={{ width: "auto", maxWidth: 0, border: "1px solid #d6d3f0", padding: "6px 5px", textAlign: "left", verticalAlign: "top", fontWeight: 800, whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{children}</th>,
-                td: ({ children }) => <td style={{ width: "auto", maxWidth: 0, border: "1px solid #e2e8f0", padding: "6px 5px", verticalAlign: "top", color: "#374151", whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{children}</td>,
+                th: ({ children }) => <th style={{ width: "auto", maxWidth: "100%", border: "1px solid #d6d3f0", padding: "6px 5px", textAlign: "left", verticalAlign: "top", fontWeight: 800, whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{children}</th>,
+                td: ({ children }) => <td style={{ width: "auto", maxWidth: "100%", border: "1px solid #e2e8f0", padding: "6px 5px", verticalAlign: "top", color: "#374151", whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{children}</td>,
                 pre: ({ children }) => <pre style={{ maxWidth: "100%", boxSizing: "border-box", background: "#172033", color: "#e2e8f0", padding: 14, borderRadius: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 10, lineHeight: 1.6, margin: "14px 0", pageBreakInside: "avoid" }}>{children}</pre>,
                 code: ({ children, className }) => <code style={{ fontFamily: "monospace", fontSize: "0.9em", background: className ? "transparent" : "#f1f5f9", color: className ? "inherit" : "#7c3aed", padding: className ? 0 : "2px 4px", borderRadius: 4, overflowWrap: "anywhere" }}>{children}</code>,
                 hr: () => <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "22px 0" }} />,
@@ -689,12 +734,12 @@ export default function App() {
           useCORS: true,
           backgroundColor: "#ffffff",
           logging: false,
-          windowWidth: 794
+          windowWidth: 718
         },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
         pagebreak: {
           mode: ["css", "legacy"],
-          avoid: ["h1", "h2", "h3", "h4", "p", "li", "blockquote", "pre", "tr"]
+          avoid: ["h1", "h2", "h3", "h4", "blockquote", "tr"]
         }
       };
 
@@ -741,8 +786,8 @@ export default function App() {
 
     const container = document.createElement("div");
 
-    container.style.width = "794px";
-    container.style.padding = "42px";
+    container.style.width = "718px";
+    container.style.padding = "0px";
     container.style.boxSizing = "border-box";
     container.style.background = "#ffffff";
     container.style.color = "#263244";
@@ -1105,7 +1150,7 @@ export default function App() {
           useCORS: true,
           backgroundColor: "#ffffff",
           logging: false,
-          windowWidth: 794
+          windowWidth: 718
         },
         jsPDF: {
           unit: "mm",
