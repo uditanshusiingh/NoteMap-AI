@@ -558,50 +558,124 @@ export default function App() {
     URL.revokeObjectURL(objectUrl);
   }
 
-  // Download generated answers as PDF
+  // Download Question Solver answers using the same polished PDF layout as Study Notes
   async function downloadQuestionAnswersPdf() {
     if (!questionAnswers) return;
 
     const container = document.createElement("div");
+    container.className = "pdf-document";
     container.style.width = "794px";
-    container.style.padding = "40px";
+    container.style.padding = "42px";
     container.style.boxSizing = "border-box";
     container.style.background = "#ffffff";
     container.style.color = "#263244";
     container.style.fontFamily = "'Noto Sans Devanagari', Arial, sans-serif";
-    container.style.fontSize = "13px";
+    container.style.fontSize = "14px";
     container.style.lineHeight = "1.8";
+    container.style.overflowWrap = "break-word";
     document.body.appendChild(container);
 
     const root = createRoot(container);
+
     try {
       root.render(
-        <div>
-          <h1 style={{ color: "#4338a8", borderBottom: "2px solid #635bdb", paddingBottom: 12 }}>
-            NoteMap AI — Question Paper Answers
-          </h1>
-          <p style={{ color: "#64748b" }}>
-            {questionSubject.trim() || "Study Solutions"} · {questionMarks} marks per answer
-          </p>
-          <MarkdownWithDiagrams>{questionAnswers}</MarkdownWithDiagrams>
+        <div style={{ fontFamily: "'Noto Sans Devanagari', Arial, sans-serif", color: "#263244", background: "#ffffff" }}>
+          <div style={{ borderBottom: "3px solid #635bdb", paddingBottom: 20, marginBottom: 28 }}>
+            <div style={{ color: "#635bdb", fontSize: 12, fontWeight: 800, letterSpacing: 2, marginBottom: 8 }}>
+              NOTEMAP AI · EXAM PREPARATION WORKSPACE
+            </div>
+            <h1 style={{ fontSize: 30, lineHeight: 1.35, fontWeight: 800, color: "#18243a", margin: "0 0 10px" }}>
+              Question Paper Solutions
+            </h1>
+            <p style={{ color: "#64748b", fontSize: 12, margin: 0 }}>
+              {questionSubject.trim() || "Study Solutions"} · {questionMarks} marks per answer
+            </p>
+          </div>
+
+          <ReactMarkdown
+            components={{
+              h1: ({ children }) => <h1 style={{ fontSize: 25, fontWeight: 800, color: "#18243a", marginTop: 30, marginBottom: 16, paddingBottom: 10, borderBottom: "2px solid #635bdb", lineHeight: 1.4, pageBreakAfter: "avoid" }}>{children}</h1>,
+              h2: ({ children }) => <h2 style={{ fontSize: 21, fontWeight: 800, color: "#4338a8", background: "#f1f0ff", padding: "12px 15px", borderLeft: "5px solid #635bdb", borderRadius: 5, marginTop: 28, marginBottom: 15, lineHeight: 1.5, pageBreakAfter: "avoid" }}>{children}</h2>,
+              h3: ({ children }) => <h3 style={{ fontSize: 17, fontWeight: 750, color: "#176b83", marginTop: 22, marginBottom: 10, pageBreakAfter: "avoid" }}>✦ {children}</h3>,
+              h4: ({ children }) => <h4 style={{ fontSize: 15, fontWeight: 750, color: "#334155", marginTop: 16, marginBottom: 8, pageBreakAfter: "avoid" }}>{children}</h4>,
+              p: ({ children }) => <p style={{ fontSize: 13, lineHeight: 1.85, color: "#374151", marginBottom: 13 }}>{children}</p>,
+              strong: ({ children }) => <strong style={{ color: "#24205f", fontWeight: 800 }}>{children}</strong>,
+              ul: ({ children }) => <ul style={{ paddingLeft: 23, marginTop: 8, marginBottom: 16 }}>{children}</ul>,
+              ol: ({ children }) => <ol style={{ paddingLeft: 25, marginTop: 8, marginBottom: 16 }}>{children}</ol>,
+              li: ({ children }) => <li style={{ fontSize: 13, lineHeight: 1.8, color: "#374151", paddingLeft: 4, marginBottom: 7 }}>{children}</li>,
+              blockquote: ({ children }) => <blockquote style={{ margin: "18px 0", padding: "15px 18px", background: "#eff6ff", borderLeft: "5px solid #3b82f6", borderRadius: 5, color: "#1e40af", pageBreakInside: "avoid" }}>💡 <strong>Key Insight</strong><div>{children}</div></blockquote>,
+              table: ({ children }) => <div style={{ width: "100%", margin: "18px 0", overflowWrap: "anywhere" }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, lineHeight: 1.6, tableLayout: "fixed" }}>{children}</table></div>,
+              thead: ({ children }) => <thead style={{ background: "#e9e7ff", color: "#312e81" }}>{children}</thead>,
+              th: ({ children }) => <th style={{ border: "1px solid #d6d3f0", padding: "10px 8px", textAlign: "left", fontWeight: 800 }}>{children}</th>,
+              td: ({ children }) => <td style={{ border: "1px solid #e2e8f0", padding: "9px 8px", verticalAlign: "top", color: "#374151" }}>{children}</td>,
+              pre: ({ children }) => <pre style={{ background: "#172033", color: "#e2e8f0", padding: 16, borderRadius: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 11, lineHeight: 1.7, margin: "15px 0", pageBreakInside: "avoid" }}>{children}</pre>,
+              code: ({ children, className }) => <code style={{ fontFamily: "monospace", fontSize: "0.92em", background: className ? "transparent" : "#f1f5f9", color: className ? "inherit" : "#7c3aed", padding: className ? 0 : "2px 5px", borderRadius: 4, overflowWrap: "anywhere" }}>{children}</code>,
+              hr: () => <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "25px 0" } />,
+              a: ({ children }) => <span style={{ color: "#4f46e5" }}>{children}</span>
+            }}
+          >
+            {questionAnswers}
+          </ReactMarkdown>
+
+          <div style={{ marginTop: 35, paddingTop: 15, borderTop: "2px solid #635bdb", textAlign: "center", color: "#64748b", fontSize: 11, fontWeight: 700 }}>
+            ✨ Created with NoteMap AI · Learn Without Limits
+          </div>
         </div>
       );
 
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await html2pdf()
-        .set({
-          margin: 10,
-          filename: "notemap-question-answers.pdf",
-          image: { type: "jpeg", quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-          pagebreak: { mode: ["css", "legacy"] }
-        })
-        .from(container)
-        .save();
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await document.fonts.ready;
+      await document.fonts.load('16px "Noto Sans Devanagari"');
+
+      const options = {
+        margin: [12, 10, 16, 10],
+        filename: "notemap-question-paper-solutions.pdf",
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+          windowWidth: 794
+        },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
+        pagebreak: {
+          mode: ["css", "legacy"],
+          avoid: ["h1", "h2", "h3", "h4", "blockquote", "pre", "tr"]
+        }
+      };
+
+      const worker = html2pdf().set(options).from(container).toPdf();
+      const pdf = await worker.get("pdf");
+      const totalPages = pdf.internal.getNumberOfPages();
+
+      for (let page = 1; page <= totalPages; page += 1) {
+        pdf.setPage(page);
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+
+        pdf.setGState(new pdf.GState({ opacity: 0.10 }));
+        pdf.setTextColor(210, 215, 230);
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(55);
+        pdf.text("NoteMap AI", pageWidth / 2, pageHeight / 2, {
+          align: "center",
+          angle: 35,
+          renderingMode: "fill"
+        });
+        pdf.setGState(new pdf.GState({ opacity: 1 }));
+
+        pdf.setTextColor(120, 130, 145);
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8);
+        pdf.text("NoteMap AI", 12, pageHeight - 6);
+        pdf.text(`Page ${page} of ${totalPages}`, pageWidth - 12, pageHeight - 6, { align: "right" });
+      }
+
+      await worker.save();
     } catch (error) {
       console.error("Question Solver PDF export failed:", error);
-      setQuestionError("Could not create the PDF. Please try downloading the Markdown file.");
+      setQuestionError("Could not create the PDF. Please try again.");
     } finally {
       root.unmount();
       container.remove();
