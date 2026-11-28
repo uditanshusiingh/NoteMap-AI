@@ -54,12 +54,20 @@ function MermaidDiagram({ chart }) {
   const [svg, setSvg] = useState("");
   const [renderError, setRenderError] = useState("");
 
+  // AI responses sometimes flatten Mermaid code fences into one line.
+  // Restore statement breaks where multiple spaces indicate collapsed newlines.
+  const normalizedChart = String(chart || "")
+    .trim()
+    .replace(/\\r\\n?/g, "\\n")
+    .replace(/ {2,}/g, "\\n");
+
   useEffect(() => {
     let cancelled = false;
 
     async function renderDiagram() {
       try {
         setRenderError("");
+        setSvg("");
         const mermaidModule = await import(
           /* @vite-ignore */ "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
         );
@@ -70,22 +78,23 @@ function MermaidDiagram({ chart }) {
           theme: "default",
           flowchart: { htmlLabels: false, curve: "basis" }
         });
-        const result = await mermaid.render(containerId, chart);
+        const result = await mermaid.render(containerId, normalizedChart);
         if (!cancelled) setSvg(result.svg);
       } catch (error) {
         console.error("Mermaid diagram rendering failed:", error);
         if (!cancelled) {
-          setRenderError("Diagram could not be rendered. Check your internet connection or the diagram syntax.");
+          const reason = error?.message ? ` Details: ${error.message}` : "";
+          setRenderError("Diagram could not be rendered. Check your internet connection or the diagram syntax." + reason);
         }
       }
     }
 
     renderDiagram();
     return () => { cancelled = true; };
-  }, [chart, containerId]);
+  }, [normalizedChart, containerId]);
 
   if (renderError) {
-    return <div className="diagram-error" role="status">{renderError}<pre>{chart}</pre></div>;
+    return <div className="diagram-error" role="status">{renderError}<pre>{normalizedChart}</pre></div>;
   }
 
   return (
