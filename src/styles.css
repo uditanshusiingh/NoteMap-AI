@@ -4609,3 +4609,45 @@ select:focus-visible {
 .dark-theme .quiz-performance-list article{border-color:#3a3e52}
 .dark-theme .quiz-performance-empty{background:#191d2e}
 @media(max-width:700px){.quiz-performance-form{grid-template-columns:repeat(2,minmax(0,1fr))}.quiz-performance-form .quiz-missed-field{grid-column:span 2}.quiz-performance-form button{grid-column:span 2}.quiz-performance-list{grid-template-columns:1fr}.quiz-performance-heading{flex-direction:column}}
+
+
+/* Question Solver self-check feedback */
+.question-understanding-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color, #e7e9f1);
+  border-radius: 12px;
+  background: var(--surface-muted, #f8f9fc);
+  color: var(--text-secondary, #647084);
+  font-size: 13px;
+}
+.question-understanding-check > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.question-understanding-check button {
+  border: 1px solid var(--border-color, #dfe3ed);
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--surface, #fff);
+  color: var(--text-primary, #283449);
+  font: inherit;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.question-understanding-check button.selected {
+  border-color: #6b63df;
+  background: rgba(107, 99, 223, .12);
+  color: #5149c7;
+}
+.question-understanding-check button.selected.needs-practice {
+  border-color: #d69b42;
+  background: rgba(214, 155, 66, .13);
+  color: #9a6519;
+}
+.question-understanding-check small { flex-basis: 100%; color: var(--text-muted, #7b8494); }
+@media (max-width: 600px) {
+  .question-understanding-check { align-items: flex-start; flex-direction: column; }
+}
