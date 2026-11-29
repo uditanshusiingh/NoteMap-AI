@@ -605,7 +605,7 @@ export default function App() {
     setQuestionAnswers("");
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 180000);
+    const timeoutId = setTimeout(() => controller.abort(), 300000);
 
     try {
       setQuestionStatus("Generating answers for all questions...");
