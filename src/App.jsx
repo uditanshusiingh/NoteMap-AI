@@ -2119,51 +2119,62 @@ export default function App() {
 
         {/* QUESTION PAPER SOLVER PAGE */}
         {active === "Question Solver" && (
-          <section className="page-section" style={{ maxWidth: 1050 }}>
-            <div className="section-kicker">EXAM PREPARATION WORKSPACE</div>
-            <h3 style={{ fontSize: 28, fontWeight: 800, marginBottom: 8 }}>Question Paper Solver</h3>
-            <p style={{ color: "#64748b", marginBottom: 24 }}>
-              Add your questions, choose marks per answer, and generate structured exam-ready solutions.
-            </p>
+          <section className="question-solver-page">
+            <div className="question-page-heading">
+              <div>
+                <div className="section-kicker">EXAM PREPARATION WORKSPACE</div>
+                <h1>Question Paper Solver</h1>
+                <p>Turn your question paper into clear, structured, exam-ready answers.</p>
+              </div>
+              <div className="question-page-badge"><FiZap /> AI-POWERED SOLUTIONS</div>
+            </div>
 
-            <div className="settings-card" style={{ padding: 24 }}>
-              <div className="settings-card-heading">
-                <div className="settings-icon"><FiFileText /></div>
+            <div className="question-workspace-card">
+              <div className="question-card-heading">
+                <div className="question-card-icon"><FiFileText /></div>
                 <div>
-                  <h4>Upload or paste questions</h4>
-                  <p>Supported formats: PDF (up to 10 MB), TXT, Markdown and CSV (text files up to 2 MB). Scanned PDFs need OCR, which is not supported yet.</p>
+                  <h2>Prepare your question paper</h2>
+                  <p>Upload a file or paste your questions below. You can edit the extracted text before generating answers.</p>
                 </div>
               </div>
 
-              <label className="settings-label" htmlFor="question-paper-file">QUESTION FILE</label>
-              <input
-                id="question-paper-file"
-                className="settings-input"
-                type="file"
-                accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv"
-                onChange={handleQuestionFile}
-                disabled={questionBusy}
-              />
-              {questionFileName && <small className="settings-hint">Loaded: {questionFileName}</small>}
+              <div className="question-upload-section">
+                <label className="question-field-label" htmlFor="question-paper-file">UPLOAD QUESTION FILE <span>OPTIONAL</span></label>
+                <input
+                  id="question-paper-file"
+                  className="settings-input question-file-input"
+                  type="file"
+                  accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv"
+                  onChange={handleQuestionFile}
+                  disabled={questionBusy}
+                />
+                <p className="question-field-help">PDF up to 10 MB · TXT, MD or CSV up to 2 MB. Scanned PDFs are not supported yet.</p>
+                {questionFileName && <div className="question-file-loaded"><FiCheckCircle /> Loaded: {questionFileName}</div>}
+              </div>
 
-              <label className="settings-label" htmlFor="question-paper-text" style={{ marginTop: 20 }}>QUESTION LIST</label>
-              <textarea
-                id="question-paper-text"
-                className="settings-input"
-                value={questionText}
-                onChange={(event) => setQuestionText(event.target.value)}
-                placeholder={"Paste your questions here...\n\nQ1. Explain the OSI model.\nQ2. Differentiate TCP and UDP."}
-                rows={12}
-                style={{ minHeight: 240, resize: "vertical", fontFamily: "inherit" }}
-                disabled={questionBusy}
-              />
+              <div className="question-text-section">
+                <div className="question-label-row">
+                  <label className="question-field-label" htmlFor="question-paper-text">YOUR QUESTIONS</label>
+                  <span>{questionText.length.toLocaleString()} characters</span>
+                </div>
+                <textarea
+                  id="question-paper-text"
+                  className="settings-input question-textarea"
+                  value={questionText}
+                  onChange={(event) => setQuestionText(event.target.value)}
+                  placeholder={"Paste your questions here...\n\nQ1. Explain the OSI model.\nQ2. Differentiate TCP and UDP."}
+                  rows={8}
+                  disabled={questionBusy}
+                />
+                <p className="question-field-help">Tip: Keep question numbers and instructions in the text for well-organized answers.</p>
+              </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 16, marginTop: 18 }}>
-                <div>
-                  <label className="settings-label" htmlFor="question-subject">SUBJECT (OPTIONAL)</label>
+              <div className="question-options-grid">
+                <div className="question-option-field">
+                  <label className="question-field-label" htmlFor="question-subject">SUBJECT <span>OPTIONAL</span></label>
                   <input
                     id="question-subject"
-                    className="settings-input"
+                    className="settings-input question-control"
                     value={questionSubject}
                     onChange={(event) => setQuestionSubject(event.target.value)}
                     placeholder="e.g. Computer Networks"
@@ -2171,11 +2182,11 @@ export default function App() {
                     disabled={questionBusy}
                   />
                 </div>
-                <div>
-                  <label className="settings-label" htmlFor="question-marks">MARKS PER ANSWER</label>
+                <div className="question-option-field">
+                  <label className="question-field-label" htmlFor="question-marks">MARKS PER ANSWER</label>
                   <select
                     id="question-marks"
-                    className="settings-input"
+                    className="settings-input question-control"
                     value={questionMarks}
                     onChange={(event) => setQuestionMarks(event.target.value)}
                     disabled={questionBusy}
@@ -2187,11 +2198,11 @@ export default function App() {
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", marginTop: 22 }}>
-                <button className="generate-button" onClick={generateAnswers} disabled={questionBusy || !questionText.trim()}>
+              <div className="question-submit-row">
+                <button className="generate-button question-generate-button" onClick={generateAnswers} disabled={questionBusy || !questionText.trim()}>
                   {questionBusy ? <><span className="spinner-border spinner-border-sm" /> Generating answers...</> : <>Generate all answers <FiArrowUpRight /></>}
                 </button>
-                <span style={{ color: "#64748b", fontSize: 12 }}>Language: {language === "hinglish" ? "Hinglish" : language === "hindi" ? "Hindi" : "English"}</span>
+                <span className="question-language"><FiCheckCircle /> Output language: <strong>{language === "hinglish" ? "Hinglish" : language === "hindi" ? "Hindi" : "English"}</strong></span>
               </div>
 
               {questionBusy && <div className="generation-status" role="status"><span className="spinner-border spinner-border-sm" /> {questionStatus}</div>}
@@ -2200,7 +2211,7 @@ export default function App() {
             </div>
 
             {questionAnswers && (
-              <section className="result-card" style={{ marginTop: 24 }}>
+              <section className="result-card question-result-card">
                 <div className="result-toolbar">
                   <div>
                     <div className="section-kicker">YOUR GENERATED SOLUTIONS</div>
