@@ -80,8 +80,8 @@ export default async function handler(req, res) {
     res.flushHeaders?.();
 
     const sendEvent = (event, payload) => {
-      res.write("event: " + event + "\\n");
-      res.write("data: " + JSON.stringify(payload) + "\\n\\n");
+      res.write("event: " + event + "\n");
+      res.write("data: " + JSON.stringify(payload) + "\n\n");
       res.flush?.();
     };
 
