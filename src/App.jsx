@@ -3260,7 +3260,7 @@ export default function App() {
 
 
               <section className="quiz-performance-panel">
-                <div className="quiz-performance-heading"><div><div className="section-kicker">PRACTICE · MEASURE · IMPROVE</div><h4>Quiz performance tracker</h4><p>Log topic quiz scores and question numbers you missed. Results stay in this browser.</p></div><span>{quizAttempts.length} attempt{quizAttempts.length === 1 ? "" : "s"}</span></div>
+                <div className="quiz-performance-heading"><div><div className="section-kicker">PRACTICE · MEASURE · IMPROVE</div><h4>Quiz performance tracker</h4><p>Generate AI-graded practice quizzes or log scores manually. Results stay in this browser.</p></div><span>{quizAttempts.length} attempt{quizAttempts.length === 1 ? "" : "s"}</span></div>
                 <form className="quiz-generator-form" onSubmit={generatePracticeQuiz}>
                   <div className="quiz-generator-controls">
                     <label>Generate a real practice quiz
