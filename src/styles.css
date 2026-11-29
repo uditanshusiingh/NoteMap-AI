@@ -4408,3 +4408,53 @@ select:focus-visible {
   .command-action-grid { grid-template-columns: minmax(0, 1fr); }
   .command-palette-footer { flex-wrap: wrap; }
 }
+
+
+/* Performance & experience polish */
+.generation-loading-preview,
+.answer-loading-preview {
+  display: flex; flex-direction: column; gap: 11px; margin-top: 16px;
+  padding: 16px; border: 1px solid var(--border-color, #e8eaf2);
+  border-radius: 12px; background: var(--card-muted, rgba(120, 120, 160, .035));
+}
+.skeleton-line, .skeleton-block {
+  position: relative; overflow: hidden; border-radius: 7px;
+  background: linear-gradient(90deg, rgba(130, 137, 160, .10) 20%, rgba(130, 137, 160, .19) 45%, rgba(130, 137, 160, .10) 70%);
+  background-size: 220% 100%; animation: notemap-shimmer 1.45s ease-in-out infinite;
+}
+.skeleton-line { height: 11px; width: 100%; }
+.skeleton-line-short { width: 34%; }
+.skeleton-line-medium { width: 68%; }
+.skeleton-block { height: 92px; margin-top: 4px; }
+@keyframes notemap-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -120% 0; }
+}
+.app-shell button, .app-shell a, .app-shell select, .app-shell input, .app-shell textarea {
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: .16s;
+  transition-timing-function: ease;
+}
+.app-shell button:focus-visible, .app-shell a:focus-visible, .app-shell input:focus-visible,
+.app-shell select:focus-visible, .app-shell textarea:focus-visible {
+  outline: 3px solid rgba(112, 98, 238, .38);
+  outline-offset: 2px;
+}
+.app-shell button:disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+.dark-theme .generation-loading-preview,
+.dark-theme .answer-loading-preview {
+  border-color: #354157;
+  background: rgba(255, 255, 255, .025);
+}
+.dark-theme .skeleton-line, .dark-theme .skeleton-block {
+  background: linear-gradient(90deg, rgba(185, 195, 215, .08) 20%, rgba(185, 195, 215, .17) 45%, rgba(185, 195, 215, .08) 70%);
+  background-size: 220% 100%;
+}
