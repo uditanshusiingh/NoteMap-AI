@@ -1,5 +1,5 @@
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
-import { enforceRateLimit } from "../lib/rate-limit.js";
+import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 
 const LANGUAGE_RULES = {
   hinglish: "Write in natural Roman Hinglish only. Use English technical terms where appropriate. Do not use Devanagari script.",
@@ -30,10 +30,12 @@ function splitIntoBatches(text, maxChars = 7000) {
   return batches;
 }
 export default async function handler(req, res) {
+  setApiSecurityHeaders(res);
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed." });
   }
 
+  if (!enforceRequestBodySize(req, res, 40_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "question-solver", limit: 8 }))) return;
 
   try {
@@ -143,7 +145,8 @@ export default async function handler(req, res) {
     return res.end();
   } catch (error) {
     console.error("[QUESTION SOLVER] Generation failed:", error);
-    const message = error.message || "Could not generate answers. Please try again.";
+    const status = Number(error.status);
+    const message = status === 429 || status === 503 ? "AI providers are temporarily unavailable or rate-limited. Please try again shortly." : "Could not generate answers. Please try again.";
     if (res.headersSent) {
       if (!res.destroyed && !res.writableEnded) {
         res.write("event: failure\n");
@@ -152,6 +155,6 @@ export default async function handler(req, res) {
       }
       return;
     }
-    return res.status(Number(error.status) || 500).json({ error: message });
+    return res.status(status === 429 || status === 503 ? 503 : 500).json({ error: message });
   }
 }
