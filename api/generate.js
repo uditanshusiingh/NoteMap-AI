@@ -1,5 +1,6 @@
 
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
+import { enforceRateLimit } from "../lib/rate-limit.js";
 import { YoutubeTranscript } from "youtube-transcript";
 
 // ------------------------------------------
@@ -466,6 +467,8 @@ export default async function handler(req, res) {
       error: "Method not allowed."
     });
   }
+
+  if (!(await enforceRateLimit(req, res, { scope: "notes-generate", limit: 8 }))) return;
 
   try {
     const {
