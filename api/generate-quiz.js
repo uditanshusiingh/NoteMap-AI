@@ -8,13 +8,58 @@ const LANGUAGE_GUIDANCE = {
 };
 
 function parseQuizJson(text) {
-  const cleaned = String(text || "").trim()
-    .replace(/^\`\`\`(?:json)?\s*/i, "")
-    .replace(/\s*\`\`\`$/, "");
+  const cleaned = String(text || "").trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+  // Providers sometimes wrap JSON in prose. Extract the first complete JSON object
+  // instead of slicing to the last brace (which can include trailing commentary).
   const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("The quiz response was not valid JSON.");
-  return JSON.parse(cleaned.slice(start, end + 1));
+  if (start < 0) throw new Error("The quiz response did not contain a JSON object.");
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < cleaned.length; i += 1) {
+    const char = cleaned[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return JSON.parse(cleaned.slice(start, i + 1));
+    }
+  }
+  throw new Error("The quiz response contained incomplete JSON.");
+}
+
+function normalizeQuizQuestions(parsed, count) {
+  const source = Array.isArray(parsed) ? parsed : parsed?.questions;
+  if (!Array.isArray(source) || source.length !== count) {
+    throw new Error("The quiz generator returned an incomplete question set.");
+  }
+  return source.map((item, index) => {
+    const question = String(item?.question || item?.prompt || "").trim().slice(0, 700);
+    const options = Array.isArray(item?.options)
+      ? item.options.map((option) => String(typeof option === "object" ? option?.text || option?.label || option?.value || "" : option || "").trim().slice(0, 300))
+      : [];
+    const rawAnswer = item?.correctIndex ?? item?.correct_index ?? item?.answerIndex ?? item?.correctAnswerIndex;
+    let correctIndex = Number(rawAnswer);
+    if (rawAnswer === undefined && item?.correctAnswer !== undefined) {
+      correctIndex = options.findIndex((option) => option.toLocaleLowerCase() === String(item.correctAnswer).trim().toLocaleLowerCase());
+    }
+    if (rawAnswer === undefined && item?.answer !== undefined && !Number.isInteger(correctIndex)) {
+      correctIndex = options.findIndex((option) => option.toLocaleLowerCase() === String(item.answer).trim().toLocaleLowerCase());
+    }
+    const explanation = String(item?.explanation || item?.rationale || item?.reason || "").trim().slice(0, 900);
+    if (!question || options.length !== 4 || options.some((option) => !option) ||
+        new Set(options.map((option) => option.toLocaleLowerCase())).size !== 4 ||
+        !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3 || !explanation) {
+      throw new Error("The quiz generator returned an invalid question at position " + (index + 1) + ".");
+    }
+    return { id: "q" + (index + 1), question, options, correctIndex, explanation };
+  });
 }
 
 export default async function handler(req, res) {
@@ -50,23 +95,25 @@ export default async function handler(req, res) {
       "correctIndex must be a zero-based integer from 0 to 3. Do not include markdown fences or extra keys."
     ].join("\n");
 
-    const generated = await generateWithFallback(aiContext, prompt, { maxOutputTokens: 3500 });
-    const parsed = parseQuizJson(generated.text);
-    if (!Array.isArray(parsed.questions) || parsed.questions.length !== count) {
-      throw new Error("The quiz generator returned an incomplete question set.");
-    }
-    const questions = parsed.questions.map((item, index) => {
-      const question = String(item?.question || "").trim().slice(0, 700);
-      const options = Array.isArray(item?.options) ? item.options.map((option) => String(option || "").trim().slice(0, 300)) : [];
-      const correctIndex = Number(item?.correctIndex);
-      const explanation = String(item?.explanation || "").trim().slice(0, 900);
-      if (!question || options.length !== 4 || options.some((option) => !option) ||
-          new Set(options.map((option) => option.toLocaleLowerCase())).size !== 4 ||
-          !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3 || !explanation) {
-        throw new Error("The quiz generator returned an invalid question at position " + (index + 1) + ".");
+    let questions;
+    let lastValidationError;
+    // One format-repair retry handles providers that return almost-valid JSON
+    // or use common answer-field aliases despite the requested schema.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const retryPrompt = attempt === 0 ? prompt : [
+        prompt,
+        "Your previous response did not pass validation: " + lastValidationError.message,
+        "Regenerate the entire quiz. Return one complete JSON object only. Use exactly the requested keys and ensure every question has four unique string options, a numeric zero-based correctIndex, and a non-empty explanation."
+      ].join("\\n");
+      const generated = await generateWithFallback(aiContext, retryPrompt, { maxOutputTokens: 4500 });
+      try {
+        questions = normalizeQuizQuestions(parseQuizJson(generated.text), count);
+        break;
+      } catch (error) {
+        lastValidationError = error;
+        if (attempt === 1) throw error;
       }
-      return { id: "q" + (index + 1), question, options, correctIndex, explanation };
-    });
+    }
     return res.status(200).json({ topic, difficulty: level, questions });
   } catch (error) {
     console.error("[QUIZ GENERATION] Failed:", error);
