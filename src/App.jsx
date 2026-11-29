@@ -57,18 +57,16 @@ function MermaidDiagram({ chart }) {
   // Convert escaped line-break sequences from AI output into real newlines.
   // Do not split on repeated spaces: spaces may be part of Mermaid node labels.
   const normalizedChart = String(chart || "")
-    // Some providers double-escape line breaks (\\\\n) in fenced code.
-    .replace(/\\\\+r\\\\+n/g, "\n")
-    .replace(/\\\\+n/g, "\n")
-    .replace(/\\\\+r/g, "\n")
-    // Normalize actual CRLF/CR characters and escaped tabs.
+    .replace(/\\{1,2}r\\{1,2}n/gi, "\n")
+    .replace(/\\{1,2}[nr]/gi, "\n")
+    .replace(/\\{1,2}t/gi, "  ")
     .replace(/\r\n?/g, "\n")
-    .replace(/\\\\+t/g, "  ")
     .replace(/\u00a0/g, " ")
     .trim()
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
+    .map((line) => line.replace(/\b([A-Za-z][\w-]*)\[([^\]\n]*[():&][^\]\n]*)\]/g, (_, id, label) => id + '["' + label.replace(/"/g, "'") + '"]'))
     .join("\n");
 
   useEffect(() => {
@@ -114,20 +112,50 @@ function MermaidDiagram({ chart }) {
   );
 }
 
+function GeneratedImage({ prompt }) {
+  const [image, setImage] = useState("");
+  const [status, setStatus] = useState("loading");
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    async function createImage() {
+      try {
+        const response = await fetch("/api/generate-image", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({ prompt: String(prompt || "").slice(0, 1200) })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Image generation failed.");
+        if (!data.image || !data.mimeType) throw new Error("Image provider returned no image.");
+        setImage("data:" + data.mimeType + ";base64," + data.image);
+        setStatus("ready");
+      } catch (error) {
+        if (error.name !== "AbortError") { setMessage(error.message || "Could not generate this image."); setStatus("error"); }
+      }
+    }
+    createImage();
+    return () => controller.abort();
+  }, [prompt]);
+  if (status === "loading") return <div className="generated-image-status">Creating educational image…</div>;
+  if (status === "error") return <div className="generated-image-error">{message}</div>;
+  return <figure className="generated-image-figure"><img src={image} alt={prompt || "AI-generated educational illustration"} /><figcaption>AI-generated educational visual</figcaption></figure>;
+}
+
 function MarkdownWithDiagrams({ children }) {
   return (
-    <ReactMarkdown
-      components={{
-        code({ className, children: codeChildren, ...props }) {
-          const match = /language-(\w+)/.exec(className || "");
-          const code = String(codeChildren).replace(/\n$/, "");
-          if (match?.[1]?.toLowerCase() === "mermaid") {
-            return <MermaidDiagram chart={code} />;
-          }
-          return <code className={className} {...props}>{codeChildren}</code>;
-        }
-      }}
-    >
+    <ReactMarkdown components={{
+      code({ className, children: codeChildren, ...props }) {
+        const match = /language-(\\w+)/.exec(className || "");
+        const code = String(codeChildren).replace(/\\n$/, "");
+        if (match?.[1]?.toLowerCase() === "mermaid") return <MermaidDiagram chart={code} />;
+        return <code className={className} {...props}>{codeChildren}</code>;
+      },
+      img({ src, alt, ...props }) {
+        if (src === "generate-image" || src === "notemap-ai-image") return <GeneratedImage prompt={alt} />;
+        return <img src={src} alt={alt || ""} loading="lazy" {...props} />;
+      }
+    }}>
       {children}
     </ReactMarkdown>
   );
@@ -1818,7 +1846,7 @@ export default function App() {
                 </div>
 
                 <article className="markdown-output">
-                  <ReactMarkdown>{result}</ReactMarkdown>
+                  <MarkdownWithDiagrams>{result}</MarkdownWithDiagrams>
                 </article>
               </section>
             )}
