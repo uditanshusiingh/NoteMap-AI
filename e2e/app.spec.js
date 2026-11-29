@@ -29,7 +29,7 @@ test("Question Solver streams answers, records practice feedback, and exports a 
       ].join("")
     });
   });
-  await page.getByRole("button", { name: "Question Solver" }).click();
+  await page.getByRole("button", { name: "Question Solver", exact: true }).click();
   await page.locator("#question-subject").fill("Computer Networks");
   await page.locator("#question-paper-text").fill("Q1. Explain the OSI model.\nQ2. Explain TCP.");
   await page.getByRole("button", { name: /generate all answers/i }).click();
