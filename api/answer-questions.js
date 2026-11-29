@@ -142,8 +142,8 @@ export default async function handler(req, res) {
     const message = error.message || "Could not generate answers. Please try again.";
     if (res.headersSent) {
       if (!res.destroyed && !res.writableEnded) {
-        res.write("event: failure\\n");
-        res.write("data: " + JSON.stringify({ error: message }) + "\\n\\n");
+        res.write("event: failure\n");
+        res.write("data: " + JSON.stringify({ error: message }) + "\n\n");
         return res.end();
       }
       return;
