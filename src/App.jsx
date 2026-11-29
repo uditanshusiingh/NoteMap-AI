@@ -295,6 +295,7 @@ export default function App() {
   const [noteView, setNoteView] = useState("grid");
   const [subjectFilter, setSubjectFilter] = useState("All");
   const [previewNote, setPreviewNote] = useState(null);
+  const [editingNote, setEditingNote] = useState(null);
   const [showTranscript, setShowTranscript] = useState(false);
 
   // Notes management
@@ -1557,10 +1558,19 @@ export default function App() {
     if (previewNote?.id === noteId) setPreviewNote(null);
   }
 
+  function saveNoteEdits(event) {
+    event.preventDefault();
+    if (!editingNote?.title?.trim()) return;
+    const updatedNote = { ...editingNote, title: editingNote.title.trim(), subject: editingNote.subject.trim() || "General", tag: editingNote.tag.trim() || "Personal notes" };
+    setNotes((previous) => previous.map((note) => note.id === updatedNote.id ? updatedNote : note));
+    if (previewNote?.id === updatedNote.id) setPreviewNote(updatedNote);
+    setEditingNote(null);
+  }
+
   // Reusable note card
   function renderNoteCard(note) {
     return (
-      <div className="note-card" key={note.id}>
+      <article className="note-card" key={note.id}>
         <div className={`note-icon ${note.color}`}>
           <FiFileText />
         </div>
@@ -1581,6 +1591,7 @@ export default function App() {
         </div>
 
         <h4>{note.title}</h4>
+        <p className="note-card-excerpt">{note.content?.replace(/[#>*_]/g, " ").replace(/\s+/g, " ").trim() || "Open this note to view its study material and details."}</p>
 
         <select
           className="note-collection-select"
@@ -1599,9 +1610,8 @@ export default function App() {
         </select>
 
         <div className="note-card-actions">
-          <button type="button" onClick={() => setPreviewNote(note)}>
-            Open note
-          </button>
+          <button type="button" onClick={() => setPreviewNote(note)}>Open</button>
+          <button type="button" className="note-edit-button" onClick={() => setEditingNote({ ...note })}>Edit</button>
           <button
             type="button"
             className="note-delete-button"
@@ -2285,10 +2295,15 @@ export default function App() {
             </div>
 
             {filtered.length === 0 && (
-              <div className="empty-state">
-                {search || subjectFilter !== "All" || selectedCollection !== "All"
-                  ? "No notes match these filters. Try changing your search or filters."
-                  : "Your notes library is empty. Generate your first study notes!"}
+              <div className="library-empty-state">
+                <div className="library-empty-icon"><FiBookOpen /></div>
+                <h4>{search || subjectFilter !== "All" || selectedCollection !== "All" ? "No notes found" : "Your library is ready for its first note"}</h4>
+                <p>{search || subjectFilter !== "All" || selectedCollection !== "All" ? "Try a different search or clear the active filters to see more notes." : "Turn a lecture into clear, organized study notes. Your saved notes will appear here."}</p>
+                {search || subjectFilter !== "All" || selectedCollection !== "All" ? (
+                  <button type="button" onClick={() => { setSearch(""); setSubjectFilter("All"); setSelectedCollection("All"); }}>Clear all filters</button>
+                ) : (
+                  <button type="button" onClick={() => navigateTo("Overview")}>Create your first notes <FiArrowUpRight /></button>
+                )}
               </div>
             )}
           </section>
@@ -2893,6 +2908,26 @@ export default function App() {
               Your preferences are applied to the current workspace.
             </div>
           </section>
+        )}
+
+        {editingNote && (
+          <div className="note-preview-backdrop edit-note-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditingNote(null); }}>
+            <section className="note-edit-modal" role="dialog" aria-modal="true" aria-labelledby="note-edit-title">
+              <div className="note-preview-header">
+                <div><div className="section-kicker">LIBRARY EDITOR</div><h2 id="note-edit-title">Edit note details</h2><p>Update the title, subject, tag or study content.</p></div>
+                <button type="button" className="note-preview-close" onClick={() => setEditingNote(null)} aria-label="Close editor">×</button>
+              </div>
+              <form className="note-edit-form" onSubmit={saveNoteEdits}>
+                <label>Note title<input autoFocus value={editingNote.title} onChange={(event) => setEditingNote((previous) => ({ ...previous, title: event.target.value }))} required /></label>
+                <div className="note-edit-fields">
+                  <label>Subject<input value={editingNote.subject || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, subject: event.target.value }))} /></label>
+                  <label>Tag<input value={editingNote.tag || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, tag: event.target.value }))} /></label>
+                </div>
+                <label>Study content<textarea rows={10} value={editingNote.content || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, content: event.target.value }))} placeholder="Write or paste your study notes here..." /></label>
+                <div className="note-edit-actions"><button type="button" className="note-edit-cancel" onClick={() => setEditingNote(null)}>Cancel</button><button type="submit" className="note-edit-save"><FiCheckCircle /> Save changes</button></div>
+              </form>
+            </section>
+          </div>
         )}
 
         {previewNote && (
