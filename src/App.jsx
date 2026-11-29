@@ -14,6 +14,8 @@ import {
   FiSettings,
   FiSearch,
   FiSliders,
+  FiSun,
+  FiMoon,
   FiBell,
   FiYoutube,
   FiFileText,
@@ -1830,6 +1832,21 @@ export default function App() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+
+            <button
+              className="icon-button theme-toggle"
+              type="button"
+              onClick={() =>
+                setSettings((previous) => ({
+                  ...previous,
+                  theme: previous.theme === "dark" ? "light" : "dark"
+                }))
+              }
+              aria-label={settings.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={settings.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {settings.theme === "dark" ? <FiSun /> : <FiMoon />}
+            </button>
 
             <button className="icon-button notification">
               <FiBell />
