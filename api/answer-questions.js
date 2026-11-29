@@ -87,7 +87,9 @@ DIAGRAMS AND VISUALS
 - Keep node labels simple and quote labels containing parentheses, colons, ampersands, or punctuation, for example: A[\"Android Runtime (ART/Dalvik)\"].
 - Add a short explanation before or after each diagram.
 - Do not add diagrams to questions where they are unnecessary.
-- Do not claim to include a real photograph or generated illustration. Use text-based Mermaid diagrams when a diagram is useful.
+- For topics improved by an illustration, include at most TWO image placeholders in the answer using this exact Markdown format: ![Detailed self-contained educational image prompt](generate-image). Alt text must describe subject, components, essential labels, composition, and clean textbook style.
+- Use Mermaid for flowcharts, architecture, sequence, process, and UML-like diagrams. Do not invent remote image URLs; the app generates images from placeholders.
+- Mermaid fences must use actual line breaks between statements, never literal backslash-n sequences.
 
 OUTPUT STRUCTURE
 Start with a short title, then answer all questions in order. Use a heading for each question, repeat the question in a concise form, then provide the answer. Finish with a brief key-points recap only if it adds value.
