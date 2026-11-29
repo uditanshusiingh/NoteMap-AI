@@ -32,6 +32,7 @@ function splitIntoBatches(text, maxChars = 7000) {
 export default async function handler(req, res) {
   setApiSecurityHeaders(res);
   if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
 
