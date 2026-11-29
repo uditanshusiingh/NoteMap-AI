@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import generateHandler from "../api/generate.js";
+import answerHandler from "../api/answer-questions.js";
+import imageHandler from "../api/generate-image.js";
+
+function responseMock() {
+  return {
+    statusCode: 200, headers: {}, body: null,
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; }
+  };
+}
+const request = (method, body = {}) => ({ method, body, headers: { "x-real-ip": "198.51.100.25" } });
+
+for (const [name, handler] of [["notes", generateHandler], ["questions", answerHandler], ["image", imageHandler]]) {
+  test(name + " endpoint rejects unsupported HTTP methods and sets security headers", async () => {
+    const res = responseMock();
+    await handler(request("GET"), res);
+    assert.equal(res.statusCode, 405);
+    assert.equal(res.headers["cache-control"], "no-store");
+    assert.equal(res.headers["x-content-type-options"], "nosniff");
+    assert.equal(res.headers["x-frame-options"], "DENY");
+    assert.equal(res.headers["referrer-policy"], "strict-origin-when-cross-origin");
+  });
+}
+
+test("Question Solver rejects too-short input before provider access", async () => {
+  const res = responseMock();
+  await answerHandler(request("POST", { questions: "short" }), res);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /question list/i);
+});
+
+test("Question Solver rejects oversized request bodies before AI provider access", async () => {
+  const res = responseMock();
+  await answerHandler(request("POST", { questions: "x".repeat(40_100) }), res);
+  assert.equal(res.statusCode, 413);
+  assert.match(res.body.error, /too large/i);
+});
