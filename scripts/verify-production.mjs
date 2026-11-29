@@ -5,10 +5,16 @@ if (!base) {
 }
 const liveAI = process.env.RUN_LIVE_AI_TESTS === "1";
 const failures = [];
+const warnings = [];
 const results = [];
 async function check(label, run) {
   try { const detail = await run(); results.push({ label, status: "PASS", detail: detail || "" }); }
-  catch (error) { failures.push(label); results.push({ label, status: "FAIL", detail: error.message }); }
+  catch (error) {
+    const status = error.warning ? "WARN" : "FAIL";
+    if (error.warning) warnings.push(label);
+    else failures.push(label);
+    results.push({ label, status, detail: error.message });
+  }
 }
 async function request(path, options) {
   return fetch(base + path, { redirect: "manual", ...options });
@@ -70,6 +76,11 @@ if (liveAI) {
       body: JSON.stringify({ prompt: "A simple educational diagram showing the seven OSI networking layers stacked vertically, with short labels." })
     });
     const data = await response.json().catch(() => ({}));
+    if (response.status === 503 && /temporarily rate-limited/i.test(data.error || "")) {
+      const warning = new Error("Gemini image provider returned HTTP 429 (RESOURCE_EXHAUSTED), surfaced by the app as HTTP 503. Check this model's project quota, usage tier, and billing in Google AI Studio; the image was not generated.");
+      warning.warning = true;
+      throw warning;
+    }
     if (!response.ok || typeof data.image !== "string" || data.image.length < 1000) throw new Error("HTTP " + response.status + ": " + (data.error || "No image payload returned"));
     return "Image payload returned (" + data.image.length + " base64 characters)";
   });
@@ -78,6 +89,7 @@ if (liveAI) {
 }
 
 for (const result of results) console.log("[" + result.status + "] " + result.label + (result.detail ? " — " + result.detail : ""));
+if (warnings.length) console.warn("Warnings (verification continued): " + warnings.join(", "));
 if (failures.length) {
   console.error("Failed checks: " + failures.join(", "));
   process.exit(1);
