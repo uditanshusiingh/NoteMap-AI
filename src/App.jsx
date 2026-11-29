@@ -300,6 +300,11 @@ export default function App() {
   const [active, setActive] = useState("Overview");
   const [mobileNav, setMobileNav] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
+  const [recentSearches, setRecentSearches] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("notemap-recent-searches") || "[]").slice(0, 5); }
+    catch { return []; }
+  });
 
   // Lock the page behind the mobile/tablet drawer while it is open.
   useEffect(() => {
@@ -545,6 +550,42 @@ export default function App() {
     if (page === "Collections") {
       setSelectedCollection("All");
     }
+  }
+
+  useEffect(() => {
+    function handleGlobalShortcut(event) {
+      const target = event.target;
+      const isTyping = target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((open) => !open);
+        setCommandQuery("");
+      } else if (event.key === "Escape") {
+        setCommandOpen(false);
+      } else if (event.key === "/" && !isTyping && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        setCommandOpen(true);
+        setCommandQuery("");
+      }
+    }
+    window.addEventListener("keydown", handleGlobalShortcut);
+    return () => window.removeEventListener("keydown", handleGlobalShortcut);
+  }, []);
+
+  function openCommandNote(note, query = "") {
+    const normalizedQuery = query.trim();
+    if (normalizedQuery) {
+      setRecentSearches((previous) => {
+        const next = [normalizedQuery, ...previous.filter((item) => item.toLowerCase() !== normalizedQuery.toLowerCase())].slice(0, 5);
+        try { localStorage.setItem("notemap-recent-searches", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    }
+    setCommandOpen(false);
+    setCommandQuery("");
+    setActive("My notes");
+    setSearch("");
+    setPreviewNote(note);
   }
 
   // AI Notes Generation
@@ -3419,6 +3460,63 @@ export default function App() {
                 <span>{previewNote.date || "Recently added"}</span>
                 <button type="button" onClick={() => setPreviewNote(null)}>Close reader</button>
               </div>
+            </section>
+          </div>
+        )}
+
+        {commandOpen && (
+          <div className="command-palette-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCommandOpen(false); }}>
+            <section className="command-palette" role="dialog" aria-modal="true" aria-label="Search and quick actions">
+              <div className="command-search-row">
+                <FiSearch />
+                <input autoFocus value={commandQuery} onChange={(event) => setCommandQuery(event.target.value)} placeholder="Search notes, topics or jump to a page..." aria-label="Search all notes and actions" />
+                <kbd>ESC</kbd>
+              </div>
+              <div className="command-palette-body">
+                {!commandQuery.trim() && (
+                  <>
+                    <div className="command-group-label">QUICK ACTIONS</div>
+                    <div className="command-action-grid">
+                      {[
+                        ["Overview", "Dashboard", <FiGrid />],
+                        ["My notes", "Browse all notes", <FiBookOpen />],
+                        ["Saved", "Open bookmarked notes", <FiBookmark />],
+                        ["Collections", "Organize your notes", <FiGrid />],
+                        ["Question Solver", "Solve exam questions", <FiFileText />],
+                        ["Settings", "Personalize workspace", <FiSettings />]
+                      ].map(([page, description, icon]) => (
+                        <button type="button" className="command-action" key={page} onClick={() => { navigateTo(page); setCommandOpen(false); }}>
+                          <span>{icon}</span><span><strong>{page}</strong><small>{description}</small></span><FiArrowUpRight className="command-action-arrow" />
+                        </button>
+                      ))}
+                    </div>
+                    {recentSearches.length > 0 && (
+                      <>
+                        <div className="command-group-label command-recent-label">RECENT SEARCHES</div>
+                        <div className="command-recent-list">
+                          {recentSearches.map((item) => <button type="button" key={item} onClick={() => setCommandQuery(item)}><FiClock /> {item}</button>)}
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+                {commandQuery.trim() && (
+                  <>
+                    <div className="command-group-label">MATCHING NOTES</div>
+                    {notes.filter((note) => (String(note.title || "") + " " + String(note.subject || "") + " " + String(note.tag || "") + " " + String(note.collection || "") + " " + String(note.content || "")).toLowerCase().includes(commandQuery.trim().toLowerCase())).slice(0, 8).map((note) => (
+                      <button type="button" className="command-note-result" key={note.id} onClick={() => openCommandNote(note, commandQuery)}>
+                        <span className={"command-note-icon " + (note.color || "violet")}><FiFileText /></span>
+                        <span><strong>{note.title}</strong><small>{note.subject || "Study notes"} · {note.collection || "Uncategorized"}</small></span>
+                        <FiArrowUpRight />
+                      </button>
+                    ))}
+                    {!notes.some((note) => (String(note.title || "") + " " + String(note.subject || "") + " " + String(note.tag || "") + " " + String(note.collection || "") + " " + String(note.content || "")).toLowerCase().includes(commandQuery.trim().toLowerCase())) && (
+                      <div className="command-no-results"><FiSearch /><strong>No matching notes found</strong><span>Try a different title, subject or keyword.</span></div>
+                    )}
+                  </>
+                )}
+              </div>
+              <div className="command-palette-footer"><span><kbd>Ctrl</kbd> + <kbd>K</kbd> to open</span><span><kbd>/</kbd> search · <kbd>Esc</kbd> close</span></div>
             </section>
           </div>
         )}
