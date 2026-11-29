@@ -160,6 +160,13 @@ export default function App() {
 
   const [active, setActive] = useState("Overview");
   const [mobileNav, setMobileNav] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(() => {
+    try {
+      return localStorage.getItem("notemap-sidebar-visible") !== "false";
+    } catch {
+      return true;
+    }
+  });
   const [search, setSearch] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
 
@@ -227,6 +234,14 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", settings.theme);
   }, [settings.theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("notemap-sidebar-visible", String(sidebarVisible));
+    } catch (error) {
+      console.error("Failed to save sidebar preference:", error);
+    }
+  }, [sidebarVisible]);
 
   // Sidebar navigation
   const nav = [
@@ -1332,9 +1347,7 @@ export default function App() {
 
   return (
     <div
-      className={`app-shell ${
-        settings.theme === "dark" ? "dark-theme" : ""
-      }`}
+      className={`app-shell ${settings.theme === "dark" ? "dark-theme" : ""} ${!sidebarVisible ? "sidebar-collapsed" : ""}`}
     >
       {/* Sidebar */}
       <aside
@@ -1459,6 +1472,16 @@ export default function App() {
       <main className="main-area">
         {/* Topbar */}
         <header className="topbar">
+          <button
+            className="desktop-sidebar-toggle"
+            type="button"
+            onClick={() => setSidebarVisible((visible) => !visible)}
+            aria-label={sidebarVisible ? "Hide sidebar" : "Show sidebar"}
+            aria-expanded={sidebarVisible}
+            title={sidebarVisible ? "Hide sidebar" : "Show sidebar"}
+          >
+            <FiMenu />
+          </button>
           <button
             className="mobile-menu"
             onClick={() => setMobileNav(true)}
