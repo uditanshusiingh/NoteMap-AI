@@ -475,8 +475,8 @@ export default function App() {
   const previewHeadings = useMemo(() => {
     if (!previewNote?.content) return [];
     return previewNote.content.split("\n").flatMap((line) => {
-      const match = /^(#{1,3})\\s+(.+?)\\s*#*\\s*$/.exec(line.trim());
-      return match ? [{ level: match[1].length, title: match[2].replace(/\\*\\*/g, "").replace(/\\*/g, "").trim() }] : [];
+      const match = /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line.trim());
+      return match ? [{ level: match[1].length, title: match[2].replace(/\*\*/g, "").replace(/\*/g, "").trim() }] : [];
     }).map((heading, index) => ({ ...heading, id: `note-heading-${index}` }));
   }, [previewNote?.content]);
   const chartMax = Math.max(1, ...weeklyActivity.map((day) => day.count));
