@@ -290,6 +290,8 @@ export default function App() {
     [questionAnswers]
   );
   const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
+  const [editingQuestionIndex, setEditingQuestionIndex] = useState(null);
+  const [questionEditDraft, setQuestionEditDraft] = useState("");
 
 
   const [active, setActive] = useState("Overview");
@@ -834,6 +836,36 @@ export default function App() {
       setQuestionBusy(false);
       setQuestionProgress(null);
     }
+  }
+
+  async function copyQuestionSection(content) {
+    try {
+      await navigator.clipboard.writeText(content);
+      setQuestionStatus("Question answer copied.");
+      window.setTimeout(() => setQuestionStatus((current) => current === "Question answer copied." ? "" : current), 1800);
+    } catch (error) {
+      const textArea = document.createElement("textarea");
+      textArea.value = content;
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      document.body.appendChild(textArea);
+      textArea.select();
+      const copied = document.execCommand("copy");
+      textArea.remove();
+      setQuestionStatus(copied ? "Question answer copied." : "Could not copy this answer.");
+      window.setTimeout(() => setQuestionStatus(""), 1800);
+    }
+  }
+
+  function saveQuestionSectionEdit(index) {
+    const updatedSections = questionAnswerSections.map((section, sectionIndex) =>
+      sectionIndex === index ? { ...section, content: questionEditDraft } : section
+    );
+    setQuestionAnswers(updatedSections.map((section) => section.content).join("\n\n"));
+    setEditingQuestionIndex(null);
+    setQuestionEditDraft("");
+    setQuestionStatus("Answer changes saved.");
+    window.setTimeout(() => setQuestionStatus(""), 1800);
   }
 
   // Download generated answers as a Markdown file
@@ -2967,8 +2999,32 @@ export default function App() {
                         id={section.id || "question-answer-" + index}
                         key={section.id || index}
                       >
-                        <div className="question-answer-section-kicker">QUESTION {String(index + 1).padStart(2, "0")}</div>
-                        <MarkdownWithDiagrams>{section.content}</MarkdownWithDiagrams>
+                        <div className="question-answer-section-header">
+                          <div className="question-answer-section-kicker">QUESTION {String(index + 1).padStart(2, "0")}</div>
+                          <div className="question-answer-actions">
+                            {editingQuestionIndex === index ? (
+                              <>
+                                <button type="button" onClick={() => saveQuestionSectionEdit(index)}>Save changes</button>
+                                <button type="button" className="subtle" onClick={() => { setEditingQuestionIndex(null); setQuestionEditDraft(""); }}>Cancel</button>
+                              </>
+                            ) : (
+                              <>
+                                <button type="button" onClick={() => copyQuestionSection(section.content)}>Copy answer</button>
+                                <button type="button" className="subtle" onClick={() => { setEditingQuestionIndex(index); setQuestionEditDraft(section.content); }}>Edit answer</button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        {editingQuestionIndex === index ? (
+                          <textarea
+                            className="question-answer-editor"
+                            value={questionEditDraft}
+                            onChange={(event) => setQuestionEditDraft(event.target.value)}
+                            aria-label={`Edit answer for ${section.label}`}
+                          />
+                        ) : (
+                          <MarkdownWithDiagrams>{section.content}</MarkdownWithDiagrams>
+                        )}
                       </article>
                     ))}
                   </div>
