@@ -57,9 +57,13 @@ function MermaidDiagram({ chart }) {
   // Convert escaped line-break sequences from AI output into real newlines.
   // Do not split on repeated spaces: spaces may be part of Mermaid node labels.
   const normalizedChart = String(chart || "")
-    .replace(/\\r\\n|\\n|\\r/g, "\n")
+    // Some providers double-escape line breaks (\\\\n) in fenced code.
+    .replace(/\\\\+r\\\\+n/g, "\n")
+    .replace(/\\\\+n/g, "\n")
+    .replace(/\\\\+r/g, "\n")
+    // Normalize actual CRLF/CR characters and escaped tabs.
     .replace(/\r\n?/g, "\n")
-    .replace(/\\t/g, "  ")
+    .replace(/\\\\+t/g, "  ")
     .replace(/\u00a0/g, " ")
     .trim()
     .split("\n")
