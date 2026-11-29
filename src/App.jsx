@@ -218,6 +218,38 @@ async function waitForPdfVisuals(container, timeoutMs = 65000) {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
+
+function splitQuestionAnswerSections(markdown) {
+  const lines = String(markdown || "").split("\n");
+  const sections = [];
+  let current = null;
+  const questionHeading = /^\s{0,3}(?:#{1,3}\s*)?(Q(?:uestion)?\s*#?\s*\d+|Question\s+\d+)(?:\s*[:.)\-–—]?\s*)(.*)$/i;
+
+  for (const line of lines) {
+    const match = line.match(questionHeading);
+    if (match) {
+      if (current) sections.push(current);
+      const label = (match[1] + (match[2] ? " " + match[2] : "")).trim();
+      current = { label, content: line };
+    } else if (current) {
+      current.content += "\n" + line;
+    } else if (line.trim()) {
+      current = { label: "Introduction", content: line };
+    }
+  }
+
+  if (current) sections.push(current);
+  if (!sections.length) return [];
+  if (sections.length === 1 && sections[0].label === "Introduction") {
+    return [{ label: "Complete answer", content: sections[0].content }];
+  }
+  return sections.map((section, index) => ({
+    ...section,
+    label: section.label === "Introduction" ? "Overview" : section.label,
+    id: "question-answer-" + index
+  }));
+}
+
 export default function App() {
   const [url, setUrl] = useState("");
   const [transcript, setTranscript] = useState("");
@@ -253,6 +285,12 @@ export default function App() {
   const [questionProgress, setQuestionProgress] = useState(null);
   const [questionError, setQuestionError] = useState("");
   const [questionAnswers, setQuestionAnswers] = useState("");
+  const questionAnswerSections = useMemo(
+    () => splitQuestionAnswerSections(questionAnswers),
+    [questionAnswers]
+  );
+  const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
+
 
   const [active, setActive] = useState("Overview");
   const [mobileNav, setMobileNav] = useState(false);
@@ -975,7 +1013,12 @@ export default function App() {
             }
           `}</style>
           <div className="question-pdf-content">
-            <ReactMarkdown
+            {questionAnswerSections.map((section, sectionIndex) => (
+              <section className="question-pdf-section" key={section.id || sectionIndex}>
+                <div className="question-pdf-section-label">
+                  QUESTION {String(sectionIndex + 1).padStart(2, "0")} · {section.label}
+                </div>
+                <ReactMarkdown
               components={{
                 code: ({ className, children }) => {
                   const match = /language-(\w+)/.exec(className || "");
@@ -1025,9 +1068,11 @@ export default function App() {
                 hr: () => <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "22px 0" }} />,
                 a: ({ children }) => <span style={{ color: "#4f46e5" }}>{children}</span>
               }}
-            >
-              {questionAnswers}
-            </ReactMarkdown>
+                >
+                  {section.content}
+                </ReactMarkdown>
+              </section>
+            ))}
           </div>
 
           <div style={{ marginTop: 35, paddingTop: 15, borderTop: "2px solid #635bdb", textAlign: "center", color: "#64748b", fontSize: 11, fontWeight: 700 }}>
@@ -2875,9 +2920,40 @@ export default function App() {
                     <button className="download-button" onClick={downloadQuestionAnswersPdf}> <FiDownload /> PDF </button>
                   </div>
                 </div>
-                <article className="markdown-output">
-                  <MarkdownWithDiagrams>{questionAnswers}</MarkdownWithDiagrams>
-                </article>
+                <div className="question-results-layout">
+                  <nav className="question-answer-nav" aria-label="Question-wise answer navigation">
+                    <div className="question-answer-nav-heading">
+                      <span>IN THIS PAPER</span>
+                      <strong>{questionAnswerSections.length} {questionAnswerSections.length === 1 ? "section" : "sections"}</strong>
+                    </div>
+                    {questionAnswerSections.map((section, index) => (
+                      <button
+                        type="button"
+                        key={section.id || index}
+                        className={activeQuestionIndex === index ? "active" : ""}
+                        onClick={() => {
+                          setActiveQuestionIndex(index);
+                          document.getElementById(section.id || "question-answer-" + index)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                      >
+                        <span>{String(index + 1).padStart(2, "0")}</span>
+                        <strong>{section.label}</strong>
+                      </button>
+                    ))}
+                  </nav>
+                  <div className="question-answer-sections">
+                    {questionAnswerSections.map((section, index) => (
+                      <article
+                        className="question-answer-section markdown-output"
+                        id={section.id || "question-answer-" + index}
+                        key={section.id || index}
+                      >
+                        <div className="question-answer-section-kicker">QUESTION {String(index + 1).padStart(2, "0")}</div>
+                        <MarkdownWithDiagrams>{section.content}</MarkdownWithDiagrams>
+                      </article>
+                    ))}
+                  </div>
+                </div>
               </section>
             )}
           </section>
