@@ -2173,3 +2173,37 @@ body {
     transition: none !important;
   }
 }
+
+
+/* Sidebar owns its scroll; the page behind an open drawer stays still. */
+.sidebar {
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+.sidebar > * {
+  flex-shrink: 0;
+}
+.sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(125, 130, 158, .28);
+  border-radius: 999px;
+}
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+@media (max-width: 1024px) {
+  body.sidebar-drawer-open {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .sidebar.sidebar-open {
+    touch-action: pan-y;
+  }
+}
