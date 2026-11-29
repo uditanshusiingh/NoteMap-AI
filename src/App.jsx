@@ -146,8 +146,8 @@ function MarkdownWithDiagrams({ children }) {
   return (
     <ReactMarkdown components={{
       code({ className, children: codeChildren, ...props }) {
-        const match = /language-(\\w+)/.exec(className || "");
-        const code = String(codeChildren).replace(/\\n$/, "");
+        const match = /language-(\w+)/.exec(className || "");
+        const code = String(codeChildren).replace(/\n$/, "");
         if (match?.[1]?.toLowerCase() === "mermaid") return <MermaidDiagram chart={code} />;
         return <code className={className} {...props}>{codeChildren}</code>;
       },
