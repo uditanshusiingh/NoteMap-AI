@@ -253,6 +253,8 @@ function splitQuestionAnswerSections(markdown) {
 export default function App() {
   const [url, setUrl] = useState("");
   const [noteSubject, setNoteSubject] = useState("");
+  const [difficulty, setDifficulty] = useState("intermediate");
+  const [outputStructure, setOutputStructure] = useState("balanced");
   const [transcript, setTranscript] = useState("");
   const [mode, setMode] = useState(() => {
     try { return JSON.parse(localStorage.getItem("notemap-settings") || "{}").defaultMode || "detailed"; }
@@ -633,6 +635,8 @@ export default function App() {
           url: url.trim(),
           transcript: transcript.trim(),
           subject: noteSubject.trim(),
+          difficulty,
+          outputStructure,
           mode,
           language
         })
@@ -2393,6 +2397,26 @@ export default function App() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="generator-customization-grid">
+                  <label className="generator-customization-field">
+                    <span>EXPLANATION LEVEL</span>
+                    <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)} disabled={busy}>
+                      <option value="beginner">Beginner-friendly</option>
+                      <option value="intermediate">Intermediate</option>
+                      <option value="advanced">Advanced / Technical</option>
+                    </select>
+                  </label>
+                  <label className="generator-customization-field">
+                    <span>OUTPUT STRUCTURE</span>
+                    <select value={outputStructure} onChange={(event) => setOutputStructure(event.target.value)} disabled={busy}>
+                      <option value="balanced">Balanced notes</option>
+                      <option value="exam">Exam preparation</option>
+                      <option value="stepwise">Step-by-step learning</option>
+                      <option value="quick">Key points only</option>
+                    </select>
+                  </label>
                 </div>
 
                 <div className="generator-actions">
