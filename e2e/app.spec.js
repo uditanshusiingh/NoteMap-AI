@@ -15,6 +15,17 @@ test("main workspace navigation and settings remain usable", async ({ page }) =>
   await expect(page.getByText("Default notes language")).toBeVisible();
 });
 
+
+test("notes can be bookmarked and found in Saved", async ({ page }) => {
+  await page.getByRole("button", { name: "My notes", exact: true }).click();
+  const firstCard = page.locator(".note-card").first();
+  await expect(firstCard).toBeVisible();
+  const title = await firstCard.locator("h4").innerText();
+  await firstCard.getByRole("button", { name: "Save note" }).click();
+  await page.getByRole("button", { name: "Saved", exact: true }).click();
+  await expect(page.locator(".note-card h4").filter({ hasText: title })).toBeVisible();
+});
+
 test("Question Solver streams answers, records practice feedback, and exports a PDF", async ({ page }) => {
   const answers = "## Q1. Explain the OSI model\n\nThe OSI model has seven layers.\n\n## Q2. Explain TCP\n\nTCP is a reliable transport protocol.";
   await page.route("**/api/answer-questions", async (route) => {
