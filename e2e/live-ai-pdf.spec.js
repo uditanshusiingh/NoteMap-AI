@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 test("live Question Solver output can be exported as a valid PDF", async ({ page }) => {
   test.skip(process.env.RUN_LIVE_AI_TESTS !== "1" || !process.env.NOTEMAP_BASE_URL, "Live AI/PDF check is opt-in and requires a deployed URL.");
   await page.goto("/");
-  await page.getByRole("button", { name: "Question Solver", exact: true }).click();
+  await page.locator(".sidebar").getByRole("button", { name: "Question Solver", exact: true }).click();
   await page.locator("#question-subject").fill("Computer Networks");
   await page.locator("#question-paper-text").fill("Q1. Explain the OSI model and describe the responsibility of each of its seven layers.");
   await page.getByRole("button", { name: /generate all answers/i }).click();
