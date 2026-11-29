@@ -731,17 +731,32 @@ export default function App() {
               page-break-inside: avoid !important;
               break-inside: avoid-page !important;
             }
+            /* Fit each complete Mermaid diagram inside one printable page. */
             .question-pdf-content .mermaid-diagram {
               display: block !important;
               width: 100% !important;
               max-width: 100% !important;
-              page-break-inside: auto !important;
-              break-inside: auto !important;
+              height: 580px !important;
+              max-height: 580px !important;
+              overflow: hidden !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
+            }
+            .question-pdf-content .mermaid-diagram > div {
+              display: flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              width: 100% !important;
+              height: 100% !important;
+              overflow: hidden !important;
             }
             .question-pdf-content .mermaid-diagram svg {
               display: block !important;
+              width: 100% !important;
+              height: 100% !important;
               max-width: 100% !important;
-              height: auto !important;
+              max-height: 100% !important;
+              preserveAspectRatio: xMidYMid meet;
             }
             .question-pdf-content h1 { margin: 24px 0 12px !important; }
             .question-pdf-content h2 { margin: 20px 0 10px !important; }
@@ -894,7 +909,7 @@ export default function App() {
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
         pagebreak: {
           mode: ["css", "legacy"],
-          avoid: ["h1", "h2", "h4", "blockquote", "tr"]
+          avoid: ["h1", "h2", "h4", "blockquote", "tr", ".mermaid-diagram"]
         }
       };
 
@@ -1009,6 +1024,33 @@ export default function App() {
             </p>
           </div>
 
+          <style>{`
+            /* Keep long Mermaid illustrations proportional and on a single PDF page. */
+            .pdf-document .mermaid-diagram {
+              display: block !important;
+              width: 100% !important;
+              height: 580px !important;
+              max-height: 580px !important;
+              overflow: hidden !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
+            }
+            .pdf-document .mermaid-diagram > div {
+              display: flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              width: 100% !important;
+              height: 100% !important;
+              overflow: hidden !important;
+            }
+            .pdf-document .mermaid-diagram svg {
+              display: block !important;
+              width: 100% !important;
+              height: 100% !important;
+              max-width: 100% !important;
+              max-height: 100% !important;
+            }
+          `}</style>
           <ReactMarkdown
             components={{
               code: ({ className, children, ...props }) => {
