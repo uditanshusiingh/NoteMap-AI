@@ -827,7 +827,12 @@ export default function App() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData?.error || `Could not generate answers (HTTP ${response.status}).`);
+        const message = response.status === 404
+          ? "Question Solver API route was not found (404). Run npx vercel dev so the /api routes are available, then try again."
+          : response.status === 429
+          ? "The AI service is temporarily rate-limited. Please wait a little and try again."
+          : errorData?.error || `Could not generate answers (HTTP ${response.status}).`;
+        throw new Error(message);
       }
       if (!response.body) {
         throw new Error("This browser does not support streamed generation progress.");
@@ -2419,6 +2424,15 @@ export default function App() {
                 </div>
               )}
 
+              {busy && (
+                <div className="generation-loading-preview" aria-hidden="true">
+                  <div className="skeleton-line skeleton-line-short" />
+                  <div className="skeleton-line" />
+                  <div className="skeleton-line skeleton-line-medium" />
+                  <div className="skeleton-block" />
+                </div>
+              )}
+
               {error && (
                 <div className="error-message" role="alert">
                   {error}
@@ -3041,6 +3055,13 @@ export default function App() {
                       <div className="question-progress-meta">{questionProgress.current} of {questionProgress.total} batches completed</div>
                     </>
                   )}
+                </div>
+              )}
+              {questionBusy && (
+                <div className="answer-loading-preview" aria-hidden="true">
+                  <div className="skeleton-line skeleton-line-short" />
+                  <div className="skeleton-line" />
+                  <div className="skeleton-line skeleton-line-medium" />
                 </div>
               )}
               {questionError && <div className="error-message" role="alert">{questionError}</div>}
