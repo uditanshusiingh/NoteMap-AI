@@ -230,6 +230,64 @@ async function waitForPdfVisuals(container, timeoutMs = 65000) {
 }
 
 
+function formatPastedQuestion(text) {
+  const raw = String(text || "").trim();
+  const unwrapped = raw.replace(/^\\*\\*(.*?)\\*\\*$/s, "$1").replace(/&#x20;/gi, " ").trim();
+  const looksLikeCode = /(?:\\b(?:const|let|var|function|return|console\\.log)\\b|=>)/.test(unwrapped) && /[{};]/.test(unwrapped);
+  if (!looksLikeCode || unwrapped.includes("\\n")) return text;
+
+  let output = "";
+  let indent = 0;
+  let parenDepth = 0;
+  let quote = "";
+  let escaped = false;
+  const pad = () => "  ".repeat(Math.max(0, indent));
+  const trimLineEnd = () => { output = output.replace(/[ \\t]+$/, ""); };
+  const newline = () => {
+    trimLineEnd();
+    if (!output.endsWith("\\n")) output += "\\n";
+    output += pad();
+  };
+
+  for (let i = 0; i < unwrapped.length; i += 1) {
+    const char = unwrapped[i];
+    if (quote) {
+      output += char;
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === quote) quote = "";
+      continue;
+    }
+    if (char === "'" || char === '"' || char === "`") {
+      quote = char;
+      output += char;
+      continue;
+    }
+    if (char === "(") parenDepth += 1;
+    if (char === ")") parenDepth = Math.max(0, parenDepth - 1);
+    if (char === "{") {
+      output += "{";
+      indent += 1;
+      newline();
+    } else if (char === "}") {
+      trimLineEnd();
+      if (!output.endsWith("\\n")) output += "\\n";
+      indent = Math.max(0, indent - 1);
+      output += pad() + "}";
+      const next = unwrapped.slice(i + 1).match(/^\\s*(.)/)?.[1];
+      if (next !== ")" && next !== ";" && next !== "," && next !== ".") newline();
+    } else if (char === ";" && parenDepth === 0) {
+      output += ";";
+      newline();
+    } else if (/\\s/.test(char)) {
+      if (!output.endsWith(" ") && !output.endsWith("\\n")) output += " ";
+    } else {
+      output += char;
+    }
+  }
+  return output.trim();
+}
+
 function splitQuestionAnswerSections(markdown) {
   const lines = String(markdown || "").split("\n");
   const sections = [];
@@ -3424,6 +3482,17 @@ export default function App() {
                   className="settings-input question-textarea"
                   value={questionText}
                   onChange={(event) => setQuestionText(event.target.value)}
+                  onPaste={(event) => {
+                    const pasted = event.clipboardData.getData("text");
+                    const formatted = formatPastedQuestion(pasted);
+                    if (formatted !== pasted) {
+                      event.preventDefault();
+                      const field = event.currentTarget;
+                      const start = field.selectionStart;
+                      const end = field.selectionEnd;
+                      setQuestionText((current) => current.slice(0, start) + formatted + current.slice(end));
+                    }
+                  }}
                   placeholder={"Paste your questions here...\n\nQ1. Explain the OSI model.\nQ2. Differentiate TCP and UDP."}
                   rows={8}
                   disabled={questionBusy}
