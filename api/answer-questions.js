@@ -72,6 +72,20 @@ export default async function handler(req, res) {
     }
 
     const batches = splitIntoBatches(questions);
+    // Stream real batch progress to the browser instead of waiting for one buffered response.
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders?.();
+
+    const sendEvent = (event, payload) => {
+      res.write("event: " + event + "\\n");
+      res.write("data: " + JSON.stringify(payload) + "\\n\\n");
+      res.flush?.();
+    };
+
+    sendEvent("start", { totalBatches: batches.length });
     const answerParts = [];
     const usedProviders = new Set();
     const usedModels = new Set();
@@ -95,27 +109,41 @@ export default async function handler(req, res) {
         "Verify that every question in this batch has a corresponding answer."
       ].join("\n\n");
       console.log("[QUESTION SOLVER] Generating batch " + (index + 1) + "/" + batches.length + ".");
+      sendEvent("progress", {
+        currentBatch: index + 1,
+        totalBatches: batches.length,
+        status: "processing"
+      });
       const generated = await generateWithFallback(aiContext, batchPrompt, { maxOutputTokens: 6000 });
       const answerText = String(generated.text || "").trim();
       if (!answerText) throw new Error("AI returned an empty answer for batch " + (index + 1) + " of " + batches.length + ".");
       answerParts.push(answerText);
+      sendEvent("progress", {
+        currentBatch: index + 1,
+        totalBatches: batches.length,
+        status: "completed"
+      });
       usedProviders.add(generated.provider);
       usedModels.add(generated.model);
     }
 
     const answerText = answerParts.join("\n\n---\n\n").trim();
     if (!answerText) throw new Error("The AI provider returned an empty answer.");
-    return res.status(200).json({
+    sendEvent("complete", {
       answers: answerText,
       provider: [...usedProviders].join(", "),
       model: [...usedModels].join(", "),
       batchesProcessed: batches.length,
       marksPerAnswer: marks
     });
+    return res.end();
   } catch (error) {
     console.error("[QUESTION SOLVER] Generation failed:", error);
-    return res.status(Number(error.status) || 500).json({
-      error: error.message || "Could not generate answers. Please try again."
-    });
+    const message = error.message || "Could not generate answers. Please try again.";
+    if (res.headersSent) {
+      sendEvent("failure", { error: message });
+      return res.end();
+    }
+    return res.status(Number(error.status) || 500).json({ error: message });
   }
 }
