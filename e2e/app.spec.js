@@ -7,23 +7,23 @@ test.beforeEach(async ({ page }) => {
 
 test("main workspace navigation and settings remain usable", async ({ page }) => {
   await expect(page.locator("body")).toContainText("NoteMap");
-  await page.locator(".sidebar").getByRole("button", { name: "My notes", exact: true }).click();
+  await page.locator(".sidebar .nav-link").filter({ hasText: "My notes" }).first().click();
   await expect(page.getByRole("heading", { name: /my notes/i })).toBeVisible();
-  await page.locator(".sidebar").getByRole("button", { name: "Study Planner", exact: true }).click();
+  await page.locator(".sidebar .nav-link").filter({ hasText: "Study Planner" }).first().click();
   await expect(page.getByRole("heading", { name: /study planner/i })).toBeVisible();
-  await page.locator(".sidebar").getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator(".sidebar .nav-link").filter({ hasText: "Settings" }).first().click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByText("Default notes language")).toBeVisible();
 });
 
 
 test("notes can be bookmarked and found in Saved", async ({ page }) => {
-  await page.getByRole("button", { name: "My notes", exact: true }).click();
+  await page.locator(".sidebar .nav-link").filter({ hasText: "My notes" }).first().click();
   const firstCard = page.locator(".note-card").first();
   await expect(firstCard).toBeVisible();
   const title = await firstCard.locator("h4").innerText();
   await firstCard.getByRole("button", { name: "Save note" }).click();
-  await page.locator(".sidebar").getByRole("button", { name: "Saved", exact: true }).click();
+  await page.locator(".sidebar .nav-link").filter({ hasText: "Saved" }).first().click();
   await expect(page.locator(".note-card h4").filter({ hasText: title })).toBeVisible();
 });
 
@@ -41,7 +41,7 @@ test("Question Solver streams answers, records practice feedback, and exports a 
       ].join("")
     });
   });
-  await page.locator(".sidebar").getByRole("button", { name: "Question Solver", exact: true }).click();
+  await page.locator(".sidebar .nav-link").filter({ hasText: "Question Solver" }).first().click();
   await page.locator("#question-subject").fill("Computer Networks");
   await page.locator("#question-paper-text").fill("Q1. Explain the OSI model.\nQ2. Explain TCP.");
   await page.getByRole("button", { name: /generate all answers/i }).click();
@@ -64,7 +64,7 @@ test("Question Solver presents a useful API error instead of a blank page", asyn
   await page.route("**/api/answer-questions", async (route) => {
     await route.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ error: "Too many requests. Please try again shortly." }) });
   });
-  await page.locator(".sidebar").getByRole("button", { name: "Question Solver", exact: true }).click();
+  await page.locator(".sidebar .nav-link").filter({ hasText: "Question Solver" }).first().click();
   await page.locator("#question-paper-text").fill("Q1. Explain the OSI model in detail.");
   await page.getByRole("button", { name: /generate all answers/i }).click();
   await expect(page.getByRole("alert")).toContainText(/rate-limited|too many requests/i);
