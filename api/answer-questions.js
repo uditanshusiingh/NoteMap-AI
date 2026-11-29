@@ -100,7 +100,7 @@ export default async function handler(req, res) {
         "Marks per answer: " + marks,
         "LANGUAGE LOCK: " + LANGUAGE_RULES[selectedLanguage],
         "Match depth to marks: 1-2 direct; 3-5 definition, explanation and points; 6-10 structured detail and example; 11-20 comprehensive exam-ready answer.",
-        "Preserve question and sub-question labels. Explain formulas and show numerical steps. Do not invent data. State assumptions when needed.",
+        "Preserve question and sub-question labels. Start every main answer with a level-2 Markdown heading using its original label and a short title (example: ## Q1. Explain the OSI model). Keep sub-parts under that question heading; never create a new Q-number for examples or numbered answer steps. Explain formulas and show numerical steps. Do not invent data. State assumptions when needed.",
         "Use clear Markdown headings and tables only when useful. Do not wrap the response in a code block.",
         "Use Mermaid fenced diagrams only when useful; each Mermaid statement must be on its own actual line.",
         "For a visually helpful labeled illustration, include at most one placeholder in this batch: ![Detailed English image prompt](generate-image). Do not invent remote image URLs.",
