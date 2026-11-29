@@ -4318,3 +4318,22 @@ select:focus-visible {
     font-size: 13px;
   }
 }
+
+/* Settings & personalization — workspace preference controls */
+.workspace-preferences-card { display:flex; flex-direction:column; gap:20px; }
+.workspace-preference-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.workspace-preference-field { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.workspace-preference-field > span { color:#7b8298; font-size:9px; font-weight:800; letter-spacing:1px; }
+.workspace-preference-field > small,
+.workspace-preference-toggle small { color:#9299ad; font-size:10px; line-height:1.5; }
+.workspace-preference-toggle { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:17px; border-top:1px solid #eceef5; }
+.workspace-preference-toggle strong { display:block; color:#343950; font-size:12px; margin-bottom:4px; }
+.dark-theme .workspace-preference-field > span { color:#b5bfd0; }
+.dark-theme .workspace-preference-field > small,
+.dark-theme .workspace-preference-toggle small { color:#a3afc2; }
+.dark-theme .workspace-preference-toggle { border-color:#344156; }
+.dark-theme .workspace-preference-toggle strong { color:#f1f5f9; }
+@media (max-width:650px) {
+  .workspace-preference-grid { grid-template-columns:1fr; gap:15px; }
+  .workspace-preference-toggle { align-items:flex-start; }
+}
