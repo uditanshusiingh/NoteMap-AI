@@ -1627,11 +1627,11 @@ export default function App() {
           <span>{note.date}</span>
           <span className="note-tag">{note.tag}</span>
         </div>
-      </div>
+      </article>
     );
   }
 
-  // Page headings
+// Page headings
   const pageInfo = {
     "My notes": {
       kicker: "YOUR COMPLETE LIBRARY",
