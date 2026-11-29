@@ -87,7 +87,7 @@ DIAGRAMS AND VISUALS
 - Keep node labels simple and quote labels containing parentheses, colons, ampersands, or punctuation, for example: A[\"Android Runtime (ART/Dalvik)\"].
 - Add a short explanation before or after each diagram.
 - Do not add diagrams to questions where they are unnecessary.
-- For topics improved by an illustration, include at most TWO image placeholders in the answer using this exact Markdown format: ![Detailed self-contained educational image prompt](generate-image). Alt text must describe subject, components, essential labels, composition, and clean textbook style. Write the image prompt in English even when the answer language is Hindi or Hinglish.
+- For every answer where a labeled illustration would materially improve understanding, you MUST include ONE image placeholder (maximum TWO per complete response) using this exact Markdown format: ![Detailed self-contained educational image prompt](generate-image). Do not omit it for visually explainable topics such as anatomy, hardware, architecture, scientific concepts, UI concepts, or historical objects. Alt text must describe subject, components, essential labels, composition, and clean textbook style. Write the image prompt in English even when the answer language is Hindi or Hinglish.
 - Use Mermaid for flowcharts, architecture, sequence, process, and UML-like diagrams. Do not invent remote image URLs; the app generates images from placeholders.
 - Mermaid fences must use actual line breaks between statements, never literal backslash-n sequences.
 
