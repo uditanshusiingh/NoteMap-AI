@@ -4148,3 +4148,84 @@ select:focus-visible {
   }
   .question-answer-section { padding: 15px; }
 }
+/* Per-question answer actions and inline editing */
+.question-answer-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.question-answer-section-header .question-answer-section-kicker {
+  margin-bottom: 0;
+}
+.question-answer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.question-answer-actions button {
+  min-height: 31px;
+  padding: 6px 10px;
+  border: 1px solid #dedaff;
+  border-radius: 8px;
+  background: #f2f0ff;
+  color: #5d50c9;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.question-answer-actions button:hover {
+  border-color: #bdb5ff;
+  background: #e9e5ff;
+  transform: translateY(-1px);
+}
+.question-answer-actions button.subtle {
+  border-color: #e5e7ef;
+  background: transparent;
+  color: #73798d;
+}
+.question-answer-editor {
+  display: block;
+  width: 100%;
+  min-height: 260px;
+  resize: vertical;
+  padding: 14px;
+  border: 1px solid #d9d5ff;
+  border-radius: 10px;
+  outline: none;
+  background: #fbfaff;
+  color: #34364a;
+  font: 12px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.question-answer-editor:focus {
+  border-color: #8375ef;
+  box-shadow: 0 0 0 3px rgba(112, 96, 226, .12);
+}
+.dark-theme .question-answer-actions button {
+  border-color: #48416f;
+  background: #29264e;
+  color: #d0caff;
+}
+.dark-theme .question-answer-actions button.subtle {
+  border-color: #414b60;
+  background: transparent;
+  color: #b7c1d2;
+}
+.dark-theme .question-answer-editor {
+  border-color: #48416f;
+  background: #111b2c;
+  color: #e4e8f1;
+}
+@media (max-width: 560px) {
+  .question-answer-section-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .question-answer-actions { width: 100%; }
+  .question-answer-actions button { flex: 1 1 auto; }
+  .question-answer-editor { min-height: 220px; }
+}
