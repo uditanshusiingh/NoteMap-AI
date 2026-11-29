@@ -144,6 +144,10 @@ function GeneratedImage({ prompt }) {
             if (!data.image || !data.mimeType) throw new Error("Image provider returned no image.");
             return "data:" + data.mimeType + ";base64," + data.image;
           })();
+          if (generatedImageCache.size >= 8) {
+            const oldestKey = generatedImageCache.keys().next().value;
+            if (oldestKey !== cacheKey) generatedImageCache.delete(oldestKey);
+          }
           generatedImageCache.set(cacheKey, imagePromise);
         }
 
