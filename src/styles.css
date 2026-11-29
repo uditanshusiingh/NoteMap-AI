@@ -4229,3 +4229,92 @@ select:focus-visible {
   .question-answer-actions button { flex: 1 1 auto; }
   .question-answer-editor { min-height: 220px; }
 }
+
+
+/* Question Solver: restore a calm, readable answer-sheet layout */
+.question-answer-section.markdown-output {
+  padding: 22px clamp(18px, 2.2vw, 30px);
+  line-height: 1.82;
+  font-size: 14px;
+  overflow-wrap: break-word;
+}
+.question-answer-section.markdown-output > h1,
+.question-answer-section.markdown-output > h2 {
+  color: #292d48;
+  font: 750 clamp(19px, 2vw, 23px)/1.4 Manrope, sans-serif;
+  letter-spacing: -.45px;
+  margin: 24px 0 13px;
+}
+.question-answer-section.markdown-output > h1:first-child,
+.question-answer-section.markdown-output > h2:first-child {
+  margin-top: 4px;
+}
+.question-answer-section.markdown-output h3 {
+  color: #5146b8;
+  font: 750 16px/1.5 Manrope, sans-serif;
+  margin: 22px 0 9px;
+}
+.question-answer-section.markdown-output h4 {
+  color: #38415a;
+  font-size: 14px;
+  margin: 18px 0 8px;
+}
+.question-answer-section.markdown-output p {
+  margin: 0 0 13px;
+  line-height: 1.85;
+}
+.question-answer-section.markdown-output ul,
+.question-answer-section.markdown-output ol {
+  padding-left: 25px;
+  margin: 8px 0 17px;
+}
+.question-answer-section.markdown-output li {
+  padding-left: 3px;
+  margin: 0 0 8px;
+  line-height: 1.78;
+}
+.question-answer-section.markdown-output blockquote {
+  margin: 16px 0;
+  padding: 13px 16px;
+  border-left: 3px solid #786be8;
+  border-radius: 0 9px 9px 0;
+  background: #f6f5ff;
+}
+.question-answer-section.markdown-output pre {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  padding: 16px;
+}
+.question-answer-section.markdown-output table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.question-answer-section.markdown-output th,
+.question-answer-section.markdown-output td {
+  padding: 9px 11px;
+  border: 1px solid #e5e7ef;
+  vertical-align: top;
+}
+.dark-theme .question-answer-section.markdown-output > h1,
+.dark-theme .question-answer-section.markdown-output > h2,
+.dark-theme .question-answer-section.markdown-output h3,
+.dark-theme .question-answer-section.markdown-output h4 {
+  color: #f0edff;
+}
+.dark-theme .question-answer-section.markdown-output blockquote {
+  background: #252b42;
+  border-left-color: #9489ff;
+}
+.dark-theme .question-answer-section.markdown-output th,
+.dark-theme .question-answer-section.markdown-output td {
+  border-color: #46516a;
+}
+@media (max-width: 560px) {
+  .question-answer-section.markdown-output {
+    padding: 17px 14px;
+    font-size: 13px;
+  }
+}
