@@ -32,6 +32,7 @@ The Vite development server alone does not execute the `api/` serverless functio
 - Provider keys: `GROQ_API_KEY`, `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `TOGETHER_API_KEY`, `SAMBANOVA_API_KEY`, `FIREWORKS_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `XAI_API_KEY`. Configure only providers for which you have valid credentials.
 - Optional model overrides: `GROQ_MODELS`, `GEMINI_MODELS`, etc. Use comma-separated model IDs in priority order. Keep every key server-side; never use a `VITE_` prefix.
 - `MONGODB_URI` — required by `/api/health` for the MongoDB ping check.
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` — recommended shared sliding-window rate limiting for public AI endpoints. Without these, only an instance-local best-effort limit is applied; it is not reliable across Vercel serverless instances.
 
 Never commit `.env.local` or any file containing real API keys.
 
@@ -51,10 +52,10 @@ Not yet implemented:
 - Signup/login and server-side authentication
 - Persisting generated notes and collections to MongoDB
 - Cross-device note sync
-- Server-side rate limiting, quotas, and abuse protection
+- Server-side authentication, per-user quotas, and durable abuse protection (shared IP rate limiting is available when Upstash is configured)
 - Billing, admin controls, and automated tests
 
-Notes and collections currently live in browser memory and are not persisted across a page refresh. Settings are stored in localStorage.
+Notes, collections, study plans, quiz attempts, and settings are currently stored in browser `localStorage`; there is no cross-device account sync yet. Question Solver self-check feedback feeds topic-level weak-topic analytics.
 
 ## Production checklist
 
