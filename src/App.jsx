@@ -5,6 +5,7 @@ import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/700.css";
 import { useEffect, useMemo, useState, useId } from "react";
 import ReactMarkdown from "react-markdown";
+import { summarizeQuizPerformance } from "../lib/quiz-analytics.js";
 
 import {
   FiBookOpen,
@@ -427,6 +428,11 @@ export default function App() {
   const [plannerTitle, setPlannerTitle] = useState("");
   const [plannerDeadline, setPlannerDeadline] = useState("");
   const [plannerMinutes, setPlannerMinutes] = useState("30");
+  const [quizAttempts, setQuizAttempts] = useState(() => { try { const stored = JSON.parse(localStorage.getItem("notemap-quiz-attempts") || "[]"); return Array.isArray(stored) ? stored : []; } catch { return []; } });
+  const [quizTopic, setQuizTopic] = useState("");
+  const [quizTotal, setQuizTotal] = useState("10");
+  const [quizCorrect, setQuizCorrect] = useState("7");
+  const [quizMissed, setQuizMissed] = useState("");
   const [dailyStudyGoal, setDailyStudyGoal] = useState(() => {
     try { return Number(localStorage.getItem("notemap-daily-goal")) || 60; } catch { return 60; }
   });
@@ -434,6 +440,10 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem("notemap-study-plans", JSON.stringify(studyPlans)); } catch (error) { console.error("Failed to save study plans:", error); }
   }, [studyPlans]);
+  useEffect(() => {
+    try { localStorage.setItem("notemap-quiz-attempts", JSON.stringify(quizAttempts)); }
+    catch (error) { console.error("Failed to save quiz attempts:", error); }
+  }, [quizAttempts]);
   useEffect(() => {
     try { localStorage.setItem("notemap-daily-goal", String(dailyStudyGoal)); } catch (error) { console.error("Failed to save daily goal:", error); }
   }, [dailyStudyGoal]);
@@ -3150,6 +3160,8 @@ export default function App() {
           const completedCount = completedPlans.length;
           const dueRevisionCount = activePlans.filter((plan) => !plan.nextReviewAt || plan.nextReviewAt <= todayKey).length;
           const weakTopics = activePlans.filter((plan) => Number(plan.confidence || 3) <= 2 || plan.deadline < todayKey).sort((x, y) => Number(x.confidence || 3) - Number(y.confidence || 3));
+          const quizPerformance = summarizeQuizPerformance(quizAttempts);
+          const weakQuizTopics = quizPerformance.filter((item) => item.accuracy < 70 || item.missedQuestionCount >= 2);
           const progress = studyPlans.length ? Math.round(completedCount / studyPlans.length * 100) : 0;
           const sortedPlans = [...studyPlans].sort((x, y) => x.deadline.localeCompare(y.deadline));
           const daysLeft = (deadline) => Math.max(1, Math.ceil((new Date(deadline + "T00:00:00") - today) / 86400000) + 1);
@@ -3167,6 +3179,26 @@ export default function App() {
                 <article><span className="planner-stat-icon"><FiTarget /></span><strong>{progress}%</strong><small>Overall progress</small></article>
                 <article><span className="planner-stat-icon"><FiCalendar /></span><strong>{dueRevisionCount}</strong><small>Revisions due</small></article>
               </div>
+
+
+              <section className="quiz-performance-panel">
+                <div className="quiz-performance-heading"><div><div className="section-kicker">PRACTICE · MEASURE · IMPROVE</div><h4>Quiz performance tracker</h4><p>Log topic quiz scores and question numbers you missed. Results stay in this browser.</p></div><span>{quizAttempts.length} attempt{quizAttempts.length === 1 ? "" : "s"}</span></div>
+                <form className="quiz-performance-form" onSubmit={(event) => {
+                  event.preventDefault();
+                  const topic = quizTopic.trim(), total = Number(quizTotal), correct = Number(quizCorrect);
+                  if (!topic || !Number.isInteger(total) || total < 1 || total > 500 || !Number.isInteger(correct) || correct < 0 || correct > total) return;
+                  const missedQuestions = quizMissed.split(",").map((value) => value.trim()).filter(Boolean).slice(0, 500);
+                  setQuizAttempts((previous) => [{ id: Date.now(), topic, total, correct, missedQuestions, createdAt: Date.now() }, ...previous]);
+                  setQuizTopic(""); setQuizMissed(""); setQuizTotal("10"); setQuizCorrect("7");
+                }}>
+                  <label>Topic<input value={quizTopic} onChange={(event) => setQuizTopic(event.target.value)} placeholder="e.g. JavaScript Closures" maxLength={100} required /></label>
+                  <label>Total questions<input type="number" min="1" max="500" value={quizTotal} onChange={(event) => setQuizTotal(event.target.value)} required /></label>
+                  <label>Correct answers<input type="number" min="0" max={quizTotal || 500} value={quizCorrect} onChange={(event) => setQuizCorrect(event.target.value)} required /></label>
+                  <label className="quiz-missed-field">Missed question numbers (comma-separated)<input value={quizMissed} onChange={(event) => setQuizMissed(event.target.value)} placeholder="e.g. Q2, Q5, Q8" maxLength={500} /></label>
+                  <button type="submit" disabled={!quizTopic.trim() || Number(quizTotal) < 1 || Number(quizCorrect) < 0 || Number(quizCorrect) > Number(quizTotal)}>Save quiz result <FiArrowUpRight /></button>
+                </form>
+                {quizPerformance.length ? <div className="quiz-performance-list">{quizPerformance.map((item) => <article key={item.topic}><div><strong>{item.topic}</strong><small>{item.attempts} attempt(s) · {item.correct}/{item.total} correct · {item.missedQuestionCount} missed question entries</small></div><span className={item.accuracy < 70 ? "is-low" : "is-good"}>{item.accuracy}%</span></article>)}</div> : <div className="quiz-performance-empty">No quiz results yet. Add your first topic score to start tracking accuracy.</div>}
+              </section>
 
               <div className="planner-layout">
                 <form className="planner-create-card" onSubmit={(event) => {
@@ -3206,8 +3238,11 @@ export default function App() {
                 </div>
               </div>
               <section className="weak-topic-panel">
-                <div className="weak-topic-heading"><div><div className="section-kicker">PERSONALIZED FOCUS</div><h4>Topics that need attention</h4><p>Based on your confidence ratings and missed deadlines — update ratings as you practise.</p></div><span>{weakTopics.length} to revisit</span></div>
-                {weakTopics.length ? <div className="weak-topic-list">{weakTopics.map((plan) => <article key={plan.id}><div className="weak-topic-indicator"><FiTarget /></div><div><strong>{plan.title}</strong><small>{plan.deadline < todayKey ? "Deadline passed" : "Low confidence · " + (plan.confidence || 3) + "/5"} · {plan.reviewCount || 0} revision(s) logged</small></div><button type="button" onClick={() => setStudyPlans((previous) => previous.map((item) => item.id === plan.id ? { ...item, nextReviewAt: todayKey } : item))}>Revise now</button></article>)}</div> : <div className="weak-topic-empty"><FiCheckCircle /><span>No weak topics detected from your current ratings. Keep updating confidence honestly.</span></div>}
+                <div className="weak-topic-heading"><div><div className="section-kicker">PERSONALIZED FOCUS</div><h4>Topics that need attention</h4><p>Combines confidence, deadlines, quiz accuracy and missed question patterns. Accuracy below 70% is flagged for revision.</p></div><span>{weakTopics.length + weakQuizTopics.length} to revisit</span></div>
+                {(weakTopics.length || weakQuizTopics.length) ? <div className="weak-topic-list">
+                  {weakTopics.map((plan) => <article key={"plan-" + plan.id}><div className="weak-topic-indicator"><FiTarget /></div><div><strong>{plan.title}</strong><small>{plan.deadline < todayKey ? "Deadline passed" : "Low confidence · " + (plan.confidence || 3) + "/5"} · {plan.reviewCount || 0} revision(s) logged</small></div><button type="button" onClick={() => setStudyPlans((previous) => previous.map((item) => item.id === plan.id ? { ...item, nextReviewAt: todayKey } : item))}>Revise now</button></article>)}
+                  {weakQuizTopics.map((item) => <article key={"quiz-" + item.topic}><div className="weak-topic-indicator"><FiTarget /></div><div><strong>{item.topic}</strong><small>Quiz accuracy {item.accuracy}% · {item.missedQuestionCount} missed question entries across {item.attempts} attempt(s)</small></div><button type="button" onClick={() => setActive("Question Solver")}>Practise now</button></article>)}
+                </div> : <div className="weak-topic-empty"><FiCheckCircle /><span>No weak topics detected from your current ratings or quiz results. Keep logging practice honestly.</span></div>}
               </section>
               <div className="planner-tip"><FiZap /><p><strong>Planning tip</strong> Set realistic daily targets. The estimated minutes per day divide each goal's study time across the remaining days; adjust your daily goal as your schedule changes.</p></div>
             </section>
