@@ -143,6 +143,7 @@ function GeneratedImage({ prompt }) {
 }
 
 function MarkdownWithDiagrams({ children }) {
+  let generatedImageCount = 0;
   return (
     <ReactMarkdown components={{
       code({ className, children: codeChildren, ...props }) {
@@ -152,7 +153,10 @@ function MarkdownWithDiagrams({ children }) {
         return <code className={className} {...props}>{codeChildren}</code>;
       },
       img({ src, alt, ...props }) {
-        if (src === "generate-image" || src === "notemap-ai-image") return <GeneratedImage prompt={alt} />;
+        if (src === "generate-image" || src === "notemap-ai-image") {
+          generatedImageCount += 1;
+          return generatedImageCount <= 2 ? <GeneratedImage prompt={alt} /> : null;
+        }
         return <img src={src} alt={alt || ""} loading="lazy" {...props} />;
       }
     }}>
