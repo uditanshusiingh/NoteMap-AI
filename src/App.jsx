@@ -6,6 +6,7 @@ import "@fontsource/noto-sans-devanagari/700.css";
 import { useEffect, useMemo, useState, useId } from "react";
 import ReactMarkdown from "react-markdown";
 import { summarizeQuizPerformance } from "../lib/quiz-analytics.js";
+import { gradeQuiz } from "../lib/quiz-utils.js";
 
 import {
   FiBookOpen,
@@ -439,6 +440,12 @@ export default function App() {
   const [quizTotal, setQuizTotal] = useState("10");
   const [quizCorrect, setQuizCorrect] = useState("7");
   const [quizMissed, setQuizMissed] = useState("");
+  const [generatedQuiz, setGeneratedQuiz] = useState(null);
+  const [quizSelections, setQuizSelections] = useState({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [quizGenerating, setQuizGenerating] = useState(false);
+  const [quizGenerationError, setQuizGenerationError] = useState("");
+  const [quizDifficulty, setQuizDifficulty] = useState("intermediate");
   const [dailyStudyGoal, setDailyStudyGoal] = useState(() => {
     try { return Number(localStorage.getItem("notemap-daily-goal")) || 60; } catch { return 60; }
   });
@@ -988,6 +995,56 @@ export default function App() {
       setQuestionBusy(false);
       setQuestionProgress(null);
     }
+  }
+
+  async function generatePracticeQuiz(event) {
+    event?.preventDefault();
+    const topic = quizTopic.trim();
+    if (topic.length < 2 || quizGenerating) return;
+    setQuizGenerating(true);
+    setQuizGenerationError("");
+    setGeneratedQuiz(null);
+    setQuizSelections({});
+    setQuizSubmitted(false);
+    try {
+      const response = await fetch("/api/generate-quiz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic, count: 5, difficulty: quizDifficulty, language })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not generate the practice quiz.");
+      if (!Array.isArray(data.questions) || data.questions.length !== 5) throw new Error("The quiz response was incomplete. Please try again.");
+      setGeneratedQuiz({ ...data, id: "ai-quiz-" + Date.now() });
+    } catch (error) {
+      setQuizGenerationError(error.message || "Could not generate the practice quiz.");
+    } finally {
+      setQuizGenerating(false);
+    }
+  }
+
+  function submitGeneratedQuiz(event) {
+    event?.preventDefault();
+    if (!generatedQuiz || quizSubmitted) return;
+    const grade = gradeQuiz(generatedQuiz.questions, quizSelections);
+    if (!grade.total) return;
+    setQuizSubmitted(true);
+    setQuizAttempts((previous) => [{
+      id: generatedQuiz.id,
+      source: "ai-quiz",
+      topic: generatedQuiz.topic,
+      total: grade.total,
+      correct: grade.correct,
+      missedQuestions: grade.missedQuestions,
+      createdAt: Date.now()
+    }, ...previous.filter((attempt) => attempt.id !== generatedQuiz.id)]);
+  }
+
+  function resetGeneratedQuiz() {
+    setGeneratedQuiz(null);
+    setQuizSelections({});
+    setQuizSubmitted(false);
+    setQuizGenerationError("");
   }
 
   function recordQuestionFeedback(index, understood) {
@@ -3204,6 +3261,55 @@ export default function App() {
 
               <section className="quiz-performance-panel">
                 <div className="quiz-performance-heading"><div><div className="section-kicker">PRACTICE · MEASURE · IMPROVE</div><h4>Quiz performance tracker</h4><p>Log topic quiz scores and question numbers you missed. Results stay in this browser.</p></div><span>{quizAttempts.length} attempt{quizAttempts.length === 1 ? "" : "s"}</span></div>
+                <form className="quiz-generator-form" onSubmit={generatePracticeQuiz}>
+                  <div className="quiz-generator-controls">
+                    <label>Generate a real practice quiz
+                      <input value={quizTopic} onChange={(event) => setQuizTopic(event.target.value)} placeholder="e.g. JavaScript Closures, DSA Arrays" maxLength={120} required />
+                    </label>
+                    <label>Difficulty
+                      <select value={quizDifficulty} onChange={(event) => setQuizDifficulty(event.target.value)}>
+                        <option value="beginner">Beginner</option>
+                        <option value="intermediate">Intermediate</option>
+                        <option value="advanced">Advanced</option>
+                      </select>
+                    </label>
+                    <button type="submit" disabled={quizGenerating || quizTopic.trim().length < 2}>
+                      {quizGenerating ? "Generating quiz..." : "Generate 5-question quiz"} <FiZap />
+                    </button>
+                  </div>
+                  <p className="quiz-generator-note">AI creates five MCQs with one correct answer each. Your score is checked automatically and added to Weak Topics.</p>
+                  {quizGenerationError && <p className="quiz-generator-error" role="alert">{quizGenerationError}</p>}
+                </form>
+                {generatedQuiz && (
+                  <section className="generated-quiz" aria-label="Generated practice quiz">
+                    <div className="generated-quiz-heading">
+                      <div><strong>{generatedQuiz.topic} · {generatedQuiz.difficulty}</strong><span>{quizSubmitted ? "Results and explanations" : "Choose one answer for every question"}</span></div>
+                      {quizSubmitted && <b>{gradeQuiz(generatedQuiz.questions, quizSelections).correct}/{generatedQuiz.questions.length} correct · {gradeQuiz(generatedQuiz.questions, quizSelections).accuracy}%</b>}
+                    </div>
+                    <form onSubmit={submitGeneratedQuiz}>
+                      {generatedQuiz.questions.map((question, index) => {
+                        const selected = quizSelections[question.id];
+                        return <fieldset className="generated-quiz-question" key={question.id}>
+                          <legend><span>Q{index + 1}</span> {question.question}</legend>
+                          <div className="generated-quiz-options">
+                            {question.options.map((option, optionIndex) => {
+                              const isCorrect = optionIndex === question.correctIndex;
+                              const isSelected = selected === optionIndex;
+                              const resultClass = quizSubmitted && isCorrect ? "is-correct" : quizSubmitted && isSelected && !isCorrect ? "is-wrong" : "";
+                              return <label className={resultClass} key={optionIndex}>
+                                <input type="radio" name={question.id} value={optionIndex} checked={isSelected || false} disabled={quizSubmitted} onChange={() => setQuizSelections((previous) => ({ ...previous, [question.id]: optionIndex }))} />
+                                <span>{String.fromCharCode(65 + optionIndex)}.</span>{option}
+                                {quizSubmitted && isCorrect && <FiCheckCircle />}
+                              </label>;
+                            })}
+                          </div>
+                          {quizSubmitted && <p className="generated-quiz-explanation"><strong>{selected === question.correctIndex ? "Correct." : selected === undefined ? "Not answered." : "Incorrect."}</strong> {question.explanation}</p>}
+                        </fieldset>;
+                      })}
+                      {!quizSubmitted ? <button className="generated-quiz-submit" type="submit" disabled={Object.keys(quizSelections).length !== generatedQuiz.questions.length}>Submit answers & check score</button> : <button className="generated-quiz-submit" type="button" onClick={resetGeneratedQuiz}>Generate another quiz</button>}
+                    </form>
+                  </section>
+                )}
                 <form className="quiz-performance-form" onSubmit={(event) => {
                   event.preventDefault();
                   const topic = quizTopic.trim(), total = Number(quizTotal), correct = Number(quizCorrect);
