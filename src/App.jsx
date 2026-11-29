@@ -165,6 +165,30 @@ function MarkdownWithDiagrams({ children }) {
   );
 }
 
+async function waitForPdfVisuals(container, timeoutMs = 65000) {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < timeoutMs) {
+    const pendingImages = container.querySelectorAll(".generated-image-status");
+    const pendingDiagrams = container.querySelectorAll(".diagram-loading");
+    if (!pendingImages.length && !pendingDiagrams.length) break;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+
+  const images = Array.from(container.querySelectorAll("img"));
+  await Promise.all(images.map((img) => {
+    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+    if (typeof img.decode === "function") return img.decode().catch(() => undefined);
+    return new Promise((resolve) => {
+      img.onload = resolve;
+      img.onerror = resolve;
+      setTimeout(resolve, 5000);
+    });
+  }));
+
+  // Allow React and html2canvas to observe the final SVG/image layout.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
 export default function App() {
   const [url, setUrl] = useState("");
   const [transcript, setTranscript] = useState("");
@@ -748,6 +772,20 @@ export default function App() {
           <div className="question-pdf-content">
             <ReactMarkdown
               components={{
+                code: ({ className, children, ...props }) => {
+                  const match = /language-(\w+)/.exec(className || "");
+                  const source = String(children).replace(/\n$/, "");
+                  if (match?.[1]?.toLowerCase() === "mermaid") {
+                    return <MermaidDiagram chart={source} />;
+                  }
+                  return <pre style={{ background: "#172033", color: "#e2e8f0", padding: "14px", borderRadius: "8px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "10px", lineHeight: 1.6, margin: "14px 0" }}><code>{children}</code></pre>;
+                },
+                img: ({ src, alt, ...props }) => {
+                  if (src === "generate-image" || src === "notemap-ai-image") {
+                    return <GeneratedImage prompt={alt} />;
+                  }
+                  return <img src={src} alt={alt || ""} style={{ maxWidth: "100%", height: "auto" }} {...props} />;
+                },
                 h1: ({ children }) => <h1 style={{ display: "block", width: "100%", boxSizing: "border-box", fontSize: 24, fontWeight: 800, color: "#18243a", background: "#f8f7ff", margin: "30px 0 16px", padding: "0 0 11px", borderBottom: "3px solid #635bdb", lineHeight: 1.4, pageBreakAfter: "avoid" }}>{children}</h1>,
                 h2: ({ children }) => <h2 style={{ display: "block", width: "100%", boxSizing: "border-box", fontSize: 20, fontWeight: 800, color: "#4338a8", background: "#f1f0ff", padding: "11px 14px", borderLeft: "5px solid #635bdb", borderRadius: 5, margin: "26px 0 14px", lineHeight: 1.45, pageBreakAfter: "avoid" }}>{children}</h2>,
                 h3: ({ children }) => <h3 style={{ display: "block", width: "100%", boxSizing: "border-box", fontSize: 16, fontWeight: 800, color: "#176b83", background: "#eff9fb", padding: "8px 11px", borderLeft: "3px solid #2694a8", borderRadius: 4, margin: "20px 0 10px", lineHeight: 1.45, pageBreakAfter: "avoid" }}>✦ {children}</h3>,
@@ -778,7 +816,8 @@ export default function App() {
         </div>
       );
 
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await waitForPdfVisuals(container);
       await document.fonts.ready;
       await document.fonts.load('16px "Noto Sans Devanagari"');
 
@@ -913,6 +952,20 @@ export default function App() {
 
           <ReactMarkdown
             components={{
+              code: ({ className, children, ...props }) => {
+                  const match = /language-(\w+)/.exec(className || "");
+                  const source = String(children).replace(/\n$/, "");
+                  if (match?.[1]?.toLowerCase() === "mermaid") {
+                    return <MermaidDiagram chart={source} />;
+                  }
+                  return <pre style={{ background: "#172033", color: "#e2e8f0", padding: "14px", borderRadius: "8px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "10px", lineHeight: 1.6, margin: "14px 0" }}><code>{children}</code></pre>;
+                },
+                img: ({ src, alt, ...props }) => {
+                  if (src === "generate-image" || src === "notemap-ai-image") {
+                    return <GeneratedImage prompt={alt} />;
+                  }
+                  return <img src={src} alt={alt || ""} style={{ maxWidth: "100%", height: "auto" }} {...props} />;
+                },
               h1: ({ children }) => (
                 <h1
                   style={{
@@ -1190,7 +1243,8 @@ export default function App() {
         </div>
       );
 
-      await new Promise((resolve) => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await waitForPdfVisuals(container);
 
       await document.fonts.ready;
       await document.fonts.load('16px "Noto Sans Devanagari"');
