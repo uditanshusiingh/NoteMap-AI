@@ -1600,3 +1600,16 @@
 .dark-theme .generated-image-figure figcaption { color: #aeb9cc; }
 .dark-theme .generated-image-status { color: #c4beff; background: #292747; border-color: #6b63c9; }
 .dark-theme .generated-image-error { color: #fecaca; background: #34252f; border-color: #87515d; }
+
+
+/* Question Solver live batch progress */
+.question-progress{margin-top:16px;padding:13px 15px;border:1px solid #e8e7f7;border-radius:10px;background:#fafaff;color:#68748a;font-size:11px}
+.question-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.question-progress-heading>span{display:flex;align-items:center;gap:9px}
+.question-progress-heading strong{color:#6256d8;font-variant-numeric:tabular-nums;font-size:12px}
+.question-progress-track{height:7px;margin-top:11px;overflow:hidden;border-radius:999px;background:#e9e8f5}
+.question-progress-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,#7569ed,#9b72e8);transition:width .25s ease}
+.question-progress-meta{margin-top:7px;text-align:right;color:#8993a5;font-size:10px}
+.dark-theme .question-progress{background:#172236;border-color:#344156;color:#a3afc2}
+.dark-theme .question-progress-track{background:#344156}
+.dark-theme .question-progress-heading strong{color:#c4bfff}
