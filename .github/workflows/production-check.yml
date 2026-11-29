@@ -1,10 +1,12 @@
 name: Production Verification
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       base_url:
-        description: Exact deployed NoteMap AI URL (for example https://your-app.vercel.app)
+        description: Exact deployed NoteMap AI URL
         required: true
         type: string
       run_live_ai:
@@ -28,7 +30,7 @@ jobs:
           node-version: 22
       - name: Verify deployed application and API
         env:
-          NOTEMAP_BASE_URL: ${{ inputs.base_url }}
+          NOTEMAP_BASE_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.base_url || 'https://notemap-ai.vercel.app' }}
           RUN_LIVE_AI_TESTS: ${{ inputs.run_live_ai && '1' || '0' }}
         run: node scripts/verify-production.mjs
       - name: Install application dependencies for live browser test
