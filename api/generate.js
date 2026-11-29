@@ -231,7 +231,8 @@ async function generateChunkNotes(
   aiContext,
   chunks,
   style,
-  language
+  language,
+  subject
 ) {
   const summaries = [];
   const providersUsed = new Set();
@@ -250,6 +251,12 @@ study-notes writer.
 
 Your task is to convert the provided transcript section
 into accurate, well-organized and readable study notes.
+
+SUBJECT / TOPIC FOCUS: ${subject || "No subject specified; infer the topic only from the transcript."}
+
+Use the subject only to prioritize relevant terminology and organize the transcript.
+The transcript remains the sole source of factual content. Do not add outside facts
+or assume details that are not present in the transcript.
 
 ==================================================
 MANDATORY OUTPUT LANGUAGE
@@ -449,6 +456,7 @@ export default async function handler(req, res) {
     const {
       url = "",
       transcript: suppliedTranscript = "",
+      subject: suppliedSubject = "",
       mode = "detailed",
       language = "hinglish"
     } = req.body || {};
@@ -674,7 +682,8 @@ interviews without inventing information.
       aiContext,
       chunks,
       selectedStyle,
-      selectedLanguage
+      selectedLanguage,
+      String(suppliedSubject || "").trim().slice(0, 100)
     );
 
     const sectionNotes = generationResult.summaries;
