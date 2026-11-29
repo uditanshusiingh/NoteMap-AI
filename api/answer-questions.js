@@ -1,4 +1,5 @@
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
+import { enforceRateLimit } from "../lib/rate-limit.js";
 
 const LANGUAGE_RULES = {
   hinglish: "Write in natural Roman Hinglish only. Use English technical terms where appropriate. Do not use Devanagari script.",
@@ -32,6 +33,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed." });
   }
+
+  if (!(await enforceRateLimit(req, res, { scope: "question-solver", limit: 8 }))) return;
 
   try {
     const {
