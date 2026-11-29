@@ -412,6 +412,7 @@ export default function App() {
   }, [collections]);
 
   const [newCollectionName, setNewCollectionName] = useState("");
+  const [newCollectionParentId, setNewCollectionParentId] = useState("root");
   const [selectedCollection, setSelectedCollection] = useState("All");
 
   // Settings
@@ -2938,11 +2939,13 @@ export default function App() {
                   {
                     id: Date.now(),
                     name,
-                    color: "violet"
+                    color: "violet",
+                    parentId: newCollectionParentId === "root" ? null : Number(newCollectionParentId)
                   }
                 ]);
 
                 setNewCollectionName("");
+                setNewCollectionParentId("root");
               }}
             >
               <input
@@ -2952,6 +2955,12 @@ export default function App() {
                 placeholder="Enter collection name..."
                 maxLength={40}
               />
+              <select aria-label="Parent collection" value={newCollectionParentId} onChange={(e) => setNewCollectionParentId(e.target.value)}>
+                <option value="root">Top-level collection</option>
+                {collections.filter((collection) => !collection.parentId).map((collection) => (
+                  <option key={collection.id} value={String(collection.id)}>Inside {collection.name}</option>
+                ))}
+              </select>
 
               <button
                 type="submit"
@@ -3006,7 +3015,7 @@ export default function App() {
                     selectedCollection === collection.name
                       ? "selected"
                       : ""
-                  }`}
+                  } ${collection.parentId ? "collection-card-child" : ""}`}
                   key={collection.id}
                 >
                   <button
@@ -3022,6 +3031,7 @@ export default function App() {
                     </div>
 
                     <strong>{collection.name}</strong>
+                    {collection.parentId && <small className="collection-parent-label">↳ {collections.find((item) => item.id === collection.parentId)?.name || "Subcollection"}</small>}
 
                     <span>
                       {
@@ -3054,10 +3064,9 @@ export default function App() {
                         )
                       );
 
-                      setCollections((previous) =>
-                        previous.filter(
-                          (item) => item.id !== collection.id
-                        )
+                      setCollections((previous) => previous
+                        .filter((item) => item.id !== collection.id)
+                        .map((item) => item.parentId === collection.id ? { ...item, parentId: null } : item)
                       );
 
                       if (selectedCollection === collection.name) {
