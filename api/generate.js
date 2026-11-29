@@ -232,7 +232,9 @@ async function generateChunkNotes(
   chunks,
   style,
   language,
-  subject
+  subject,
+  difficulty,
+  outputStructure
 ) {
   const summaries = [];
   const providersUsed = new Set();
@@ -257,6 +259,19 @@ SUBJECT / TOPIC FOCUS: ${subject || "No subject specified; infer the topic only 
 Use the subject only to prioritize relevant terminology and organize the transcript.
 The transcript remains the sole source of factual content. Do not add outside facts
 or assume details that are not present in the transcript.
+
+EXPLANATION LEVEL: ${difficulty}
+- beginner: explain prerequisite ideas simply and define technical terms.
+- intermediate: assume basic familiarity; explain important mechanisms and relationships.
+- advanced: retain technical depth, precise terminology and nuanced details.
+
+OUTPUT STRUCTURE: ${outputStructure}
+- balanced: organized headings, definitions, explanations and examples where present.
+- exam: emphasize examinable definitions, comparisons, key points and likely question themes.
+- stepwise: explain processes in ordered steps and preserve sequence.
+- quick: concise bullet points and essential takeaways; do not omit critical facts.
+
+Apply these preferences without inventing facts or adding information absent from the transcript.
 
 ==================================================
 MANDATORY OUTPUT LANGUAGE
@@ -457,6 +472,8 @@ export default async function handler(req, res) {
       url = "",
       transcript: suppliedTranscript = "",
       subject: suppliedSubject = "",
+      difficulty: suppliedDifficulty = "intermediate",
+      outputStructure: suppliedStructure = "balanced",
       mode = "detailed",
       language = "hinglish"
     } = req.body || {};
@@ -683,7 +700,9 @@ interviews without inventing information.
       chunks,
       selectedStyle,
       selectedLanguage,
-      String(suppliedSubject || "").trim().slice(0, 100)
+      String(suppliedSubject || "").trim().slice(0, 100),
+      ["beginner", "intermediate", "advanced"].includes(suppliedDifficulty) ? suppliedDifficulty : "intermediate",
+      ["balanced", "exam", "stepwise", "quick"].includes(suppliedStructure) ? suppliedStructure : "balanced"
     );
 
     const sectionNotes = generationResult.summaries;
