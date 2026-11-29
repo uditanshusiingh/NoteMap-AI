@@ -13,6 +13,7 @@ import {
   FiBookmark,
   FiSettings,
   FiSearch,
+  FiSliders,
   FiBell,
   FiYoutube,
   FiFileText,
