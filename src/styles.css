@@ -4489,3 +4489,31 @@ select:focus-visible {
   .generator-subject-field { margin: 14px 0 10px; }
   .generator-subject-field > input { min-height: 46px; }
 }
+
+
+/* AI Generator 2.1 — output customization controls */
+.generator-customization-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px; margin: 14px 0 16px;
+}
+.generator-customization-field {
+  display: flex; min-width: 0; flex-direction: column; gap: 7px;
+}
+.generator-customization-field > span {
+  color: var(--text-muted, #85899a); font-size: 9px; font-weight: 800; letter-spacing: .9px;
+}
+.generator-customization-field select {
+  width: 100%; min-height: 42px; padding: 0 11px; border: 1px solid var(--border-color, #e4e6ef);
+  border-radius: 9px; outline: none; background: var(--input-bg, #fff);
+  color: var(--text-primary, #30364b); font: inherit; font-size: 11px;
+}
+.generator-customization-field select:focus {
+  border-color: #8a7cf0; box-shadow: 0 0 0 3px rgba(119, 103, 230, .12);
+}
+.dark-theme .generator-customization-field select {
+  border-color: #3c4960; background: #202c41; color: #edf1f8;
+}
+@media (max-width: 560px) {
+  .generator-customization-grid { grid-template-columns: 1fr; gap: 11px; }
+  .generator-customization-field select { min-height: 45px; }
+}
