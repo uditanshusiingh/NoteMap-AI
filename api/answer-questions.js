@@ -83,6 +83,8 @@ ACCURACY AND COMPLETENESS
 DIAGRAMS AND VISUALS
 - If a question is meaningfully improved by a flowchart, architecture diagram, process diagram, UML-style diagram, or labeled illustration, include a valid Mermaid diagram in a fenced \`\`\`mermaid code block.
 - Prefer Mermaid flowchart, sequenceDiagram, classDiagram, or stateDiagram-v2 syntax as appropriate.
+- Inside Mermaid code fences, put every Mermaid statement on its own actual line. Never type the literal characters \\n, \\r, or HTML <br> as line separators.
+- Keep node labels simple and quote labels containing parentheses, colons, ampersands, or punctuation, for example: A[\"Android Runtime (ART/Dalvik)\"].
 - Add a short explanation before or after each diagram.
 - Do not add diagrams to questions where they are unnecessary.
 - Do not claim to include a real photograph or generated illustration. Use text-based Mermaid diagrams when a diagram is useful.
