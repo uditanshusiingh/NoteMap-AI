@@ -112,31 +112,52 @@ function MermaidDiagram({ chart }) {
   );
 }
 
+const generatedImageCache = new Map();
+
 function GeneratedImage({ prompt }) {
   const [image, setImage] = useState("");
   const [status, setStatus] = useState("loading");
   const [message, setMessage] = useState("");
+
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
+    const cacheKey = String(prompt || "").trim().slice(0, 1200);
+
     async function createImage() {
       try {
-        const response = await fetch("/api/generate-image", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({ prompt: String(prompt || "").slice(0, 1200) })
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "Image generation failed.");
-        if (!data.image || !data.mimeType) throw new Error("Image provider returned no image.");
-        setImage("data:" + data.mimeType + ";base64," + data.image);
+        let imagePromise = generatedImageCache.get(cacheKey);
+        if (!imagePromise) {
+          imagePromise = (async () => {
+            const response = await fetch("/api/generate-image", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ prompt: cacheKey })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || "Image generation failed.");
+            if (!data.image || !data.mimeType) throw new Error("Image provider returned no image.");
+            return "data:" + data.mimeType + ";base64," + data.image;
+          })();
+          generatedImageCache.set(cacheKey, imagePromise);
+        }
+
+        const imageData = await imagePromise;
+        if (!active) return;
+        setImage(imageData);
         setStatus("ready");
       } catch (error) {
-        if (error.name !== "AbortError") { setMessage(error.message || "Could not generate this image."); setStatus("error"); }
+        generatedImageCache.delete(cacheKey);
+        if (active) {
+          setMessage(error.message || "Could not generate this image.");
+          setStatus("error");
+        }
       }
     }
+
     createImage();
-    return () => controller.abort();
+    return () => { active = false; };
   }, [prompt]);
+
   if (status === "loading") return <div className="generated-image-status">Creating educational image…</div>;
   if (status === "error") return <div className="generated-image-error">{message}</div>;
   return <figure className="generated-image-figure"><img src={image} alt={prompt || "AI-generated educational illustration"} /><figcaption>AI-generated educational visual</figcaption></figure>;
