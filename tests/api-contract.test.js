@@ -19,6 +19,7 @@ for (const [name, handler] of [["notes", generateHandler], ["questions", answerH
     const res = responseMock();
     await handler(request("GET"), res);
     assert.equal(res.statusCode, 405);
+    assert.equal(res.headers.allow, "POST");
     assert.equal(res.headers["cache-control"], "no-store");
     assert.equal(res.headers["x-content-type-options"], "nosniff");
     assert.equal(res.headers["x-frame-options"], "DENY");
