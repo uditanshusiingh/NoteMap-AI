@@ -51,6 +51,9 @@ test("Question Solver streams answers, records practice feedback, and exports a 
   await page.getByRole("button", { name: "PDF" }).click();
   const download = await pdfDownload;
   expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
+  const pdfPath = await download.path();
+  const pdfBytes = await readFile(pdfPath);
+  expect(pdfBytes.subarray(0, 4).toString("ascii")).toBe("%PDF");
   await page.getByRole("button", { name: "Need practice" }).first().click();
   await expect(page.getByText("Added to Weak Topics for revision.")).toBeVisible();
   const attempts = await page.evaluate(() => JSON.parse(localStorage.getItem("notemap-quiz-attempts") || "[]"));
