@@ -299,6 +299,7 @@ export default function App() {
 
   const [active, setActive] = useState("Overview");
   const [mobileNav, setMobileNav] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   // Lock the page behind the mobile/tablet drawer while it is open.
   useEffect(() => {
