@@ -2791,3 +2791,143 @@ select:focus-visible {
     height: 13px;
   }
 }
+
+
+/* =========================================================
+   CONTENT WIDTH FIX — stop dashboard cards from stretching
+   across the entire viewport on wide screens.
+   ========================================================= */
+.main-area > .welcome-row,
+.main-area > .hero-card,
+.main-area > .workspace-snapshot,
+.main-area > .generator-card,
+.main-area > .result-card,
+.main-area > .notes-section,
+.main-area > .page-section,
+.main-area > .collections-page,
+.main-area > .settings-page,
+.main-area > .question-workspace-card,
+.main-area > .question-result-card {
+  width: calc(100% - clamp(32px, 7vw, 112px));
+  max-width: 1320px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.main-area > .welcome-row {
+  margin-top: 30px;
+  margin-bottom: 26px;
+}
+.main-area > .hero-card {
+  margin-bottom: 28px;
+}
+.main-area > .workspace-snapshot,
+.main-area > .generator-card,
+.main-area > .result-card,
+.main-area > .notes-section,
+.main-area > .page-section,
+.main-area > .collections-page,
+.main-area > .settings-page,
+.main-area > .question-workspace-card,
+.main-area > .question-result-card {
+  max-width: 1120px;
+  margin-top: 26px;
+}
+.main-area > .workspace-snapshot {
+  margin-top: 0;
+}
+.snapshot-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 100%;
+}
+.snapshot-card {
+  min-height: 156px;
+  padding: 20px;
+  border-radius: 17px;
+}
+.snapshot-card strong {
+  font-size: clamp(25px, 2.2vw, 31px);
+}
+.notes-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.note-card {
+  min-height: 190px;
+  padding: 19px;
+  border-radius: 17px;
+}
+.main-area > .generator-card,
+.main-area > .result-card,
+.main-area > .question-workspace-card,
+.main-area > .question-result-card,
+.main-area > .settings-page,
+.main-area > .collections-page {
+  border-radius: 20px;
+}
+.topbar {
+  padding-left: clamp(20px, 4vw, 64px);
+  padding-right: clamp(20px, 4vw, 64px);
+}
+@media (max-width: 1024px) {
+  .main-area > .welcome-row,
+  .main-area > .hero-card,
+  .main-area > .workspace-snapshot,
+  .main-area > .generator-card,
+  .main-area > .result-card,
+  .main-area > .notes-section,
+  .main-area > .page-section,
+  .main-area > .collections-page,
+  .main-area > .settings-page,
+  .main-area > .question-workspace-card,
+  .main-area > .question-result-card {
+    width: calc(100% - 48px);
+  }
+}
+@media (max-width: 640px) {
+  .main-area > .welcome-row,
+  .main-area > .hero-card,
+  .main-area > .workspace-snapshot,
+  .main-area > .generator-card,
+  .main-area > .result-card,
+  .main-area > .notes-section,
+  .main-area > .page-section,
+  .main-area > .collections-page,
+  .main-area > .settings-page,
+  .main-area > .question-workspace-card,
+  .main-area > .question-result-card {
+    width: calc(100% - 30px);
+    margin-top: 18px;
+  }
+  .main-area > .welcome-row {
+    margin-top: 22px;
+    margin-bottom: 18px;
+  }
+  .main-area > .hero-card {
+    margin-top: 0;
+    margin-bottom: 20px;
+  }
+  .main-area > .workspace-snapshot {
+    margin-top: 0;
+  }
+  .snapshot-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .snapshot-card {
+    min-height: 132px;
+    padding: 16px;
+  }
+  .notes-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .note-card {
+    min-height: 170px;
+    padding: 16px;
+  }
+  .topbar {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
