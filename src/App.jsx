@@ -540,6 +540,27 @@ export default function App() {
       return match ? [{ level: match[1].length, title: match[2].replace(/\*\*/g, "").replace(/\*/g, "").trim() }] : [];
     }).map((heading, index) => ({ ...heading, id: `note-heading-${index}` }));
   }, [previewNote?.content]);
+  const noteQuality = useMemo(() => {
+    const content = String(result || "").trim();
+    if (!content) return null;
+    const words = content.split(/\s+/).filter(Boolean).length;
+    const headings = (content.match(/^#{1,3}\s+.+$/gm) || []).length;
+    const paragraphs = content.split(/\n\s*\n/).map((part) => part.trim().toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ")).filter((part) => part.length > 45);
+    const seen = new Set();
+    let duplicates = 0;
+    paragraphs.forEach((paragraph) => {
+      if (seen.has(paragraph)) duplicates += 1;
+      else seen.add(paragraph);
+    });
+    const hasStructure = /(^[-*+]\s|^\d+[.)]\s|^\|.+\|)/m.test(content);
+    const checks = [
+      { label: "Useful content length", detail: words >= 120 ? `${words.toLocaleString()} words` : `Only ${words} words`, passed: words >= 120 },
+      { label: "Section organization", detail: headings >= 2 ? `${headings} headings` : `${headings} headings found`, passed: headings >= 2 },
+      { label: "Readable structure", detail: hasStructure ? "Lists or tables detected" : "No lists or tables detected", passed: hasStructure },
+      { label: "Repeated paragraphs", detail: duplicates === 0 ? "No obvious repeats" : `${duplicates} repeated block(s)`, passed: duplicates === 0 }
+    ];
+    return { words, headings, score: Math.round(checks.filter((check) => check.passed).length / checks.length * 100), checks };
+  }, [result]);
   const chartMax = Math.max(1, ...weeklyActivity.map((day) => day.count));
   const chartPoints = weeklyActivity
     .map((day, index) => `${35 + index * 105},${106 - (day.count / chartMax) * 76}`)
@@ -2519,6 +2540,29 @@ export default function App() {
                   </div>
                 </div>
 
+                {noteQuality && (
+                  <section className="note-quality-panel" aria-label="Note structure quality check">
+                    <div className="note-quality-heading">
+                      <div>
+                        <span className="section-kicker">QUICK CONTENT CHECK</span>
+                        <h4>Note structure overview</h4>
+                        <p>This checks organization and repetition, not factual accuracy.</p>
+                      </div>
+                      <div className="note-quality-score">
+                        <strong>{noteQuality.score}%</strong>
+                        <span>structure score</span>
+                      </div>
+                    </div>
+                    <div className="note-quality-checks">
+                      {noteQuality.checks.map((check) => (
+                        <div className={`note-quality-check ${check.passed ? "is-passed" : "needs-attention"}`} key={check.label}>
+                          <span className="note-quality-indicator">{check.passed ? "✓" : "!"}</span>
+                          <span className="note-quality-copy"><strong>{check.label}</strong><small>{check.detail}</small></span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
                 <article className="markdown-output">
                   <MarkdownWithDiagrams>{result}</MarkdownWithDiagrams>
                 </article>
