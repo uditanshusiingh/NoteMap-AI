@@ -1821,3 +1821,355 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 /* Interactive workspace snapshot cards */
 .workspace-snapshot{margin:25px 0 5px}.snapshot-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:13px}.snapshot-heading h3{margin:5px 0 0;font:800 18px Manrope,sans-serif;letter-spacing:-.5px;color:#292d48}.snapshot-live{display:inline-flex;align-items:center;gap:7px;color:#9298ad;font-size:9px;font-weight:800;letter-spacing:1px}.snapshot-live span{width:7px;height:7px;border-radius:50%;background:#42bf91;box-shadow:0 0 0 4px #42bf9120}.snapshot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.snapshot-card{position:relative;min-width:0;min-height:145px;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:17px 18px 14px;border:1px solid #e9eaf4;border-radius:16px;background:rgba(255,255,255,.94);color:#20243a;box-shadow:0 8px 22px #25275109;transition:transform .22s,box-shadow .22s,border-color .22s}.snapshot-card:before{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-42px;top:-48px;background:var(--snapshot-glow,#f0eeff)}.snapshot-card:hover{transform:translateY(-4px);border-color:var(--snapshot-border,#dcd7ff);box-shadow:0 15px 30px #2a276817}.snapshot-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--snapshot-icon-bg,#efedff);color:var(--snapshot-icon,#6658e8);font-size:16px;margin-bottom:12px}.snapshot-label{color:#8a90a6;font-size:10px;font-weight:700}.snapshot-card strong{display:block;margin-top:3px;color:#242842;font:800 27px/1.15 Manrope,sans-serif;letter-spacing:-1px}.snapshot-card .snapshot-foot{display:flex;align-items:center;gap:5px;margin-top:auto;padding-top:10px;color:#9298ad;font-size:9px;font-weight:700}.snapshot-foot svg{font-size:12px}.snapshot-purple{--snapshot-icon-bg:#efedff;--snapshot-icon:#6658e8;--snapshot-glow:#f0eeff;--snapshot-border:#dcd7ff}.snapshot-blue{--snapshot-icon-bg:#eaf4ff;--snapshot-icon:#3984d7;--snapshot-glow:#eaf4ff;--snapshot-border:#cfe4ff}.snapshot-orange{--snapshot-icon-bg:#fff2e7;--snapshot-icon:#df8a42;--snapshot-glow:#fff2e7;--snapshot-border:#f8dfc8}.snapshot-dark{--snapshot-icon-bg:#e9e7ff;--snapshot-icon:#6658e8;--snapshot-glow:#5146a6;--snapshot-border:#5146a6;background:linear-gradient(125deg,#29264e,#5146a6);border-color:transparent}.snapshot-dark .snapshot-label,.snapshot-dark .snapshot-foot{color:#d2cef5}.snapshot-dark strong{color:white}.snapshot-dark .snapshot-action-title{font-size:19px;letter-spacing:-.6px;margin-top:8px}.dark-theme .snapshot-heading h3{color:#f1f5f9}.dark-theme .snapshot-card{background:#1c2739;border-color:#344156;color:#e5e7eb;box-shadow:0 8px 22px #0002}.dark-theme .snapshot-card strong{color:#f1f5f9}.dark-theme .snapshot-card .snapshot-label,.dark-theme .snapshot-card .snapshot-foot{color:#a3afc2}.dark-theme .snapshot-dark{background:linear-gradient(125deg,#29264e,#5146a6);border-color:transparent}.dark-theme .snapshot-dark strong{color:#fff}@media(max-width:1100px){.snapshot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.snapshot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.snapshot-card{min-height:135px;padding:14px}.snapshot-card strong{font-size:24px}.snapshot-heading h3{font-size:16px}.snapshot-live{font-size:8px}}
+
+/* =========================================================
+   RESPONSIVE REWORK — TABLET, SMALL LAPTOP & MOBILE
+   Keep the workspace fluid instead of squeezing the desktop
+   sidebar and content into narrow viewports.
+   ========================================================= */
+html, body, #root {
+  width: 100%;
+  min-height: 100%;
+}
+body {
+  overflow-x: hidden;
+}
+.app-shell {
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+.main-area,
+.page-content,
+.topbar,
+.top-actions,
+.welcome-row,
+.hero-card,
+.generator-card,
+.result-card,
+.question-workspace-card,
+.settings-card,
+.notes-section,
+.workspace-snapshot {
+  min-width: 0;
+}
+.page-content {
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+.notes-grid,
+.snapshot-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.note-card,
+.snapshot-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Tablets and compact laptops: use a drawer, not a permanent sidebar. */
+@media (max-width: 1024px) {
+  .sidebar {
+    width: min(292px, 86vw);
+    padding: 22px 17px 16px;
+    transform: translateX(-105%);
+    transition: transform .25s ease;
+    z-index: 40;
+    box-shadow: 18px 0 50px rgba(10, 14, 30, .22);
+  }
+  .sidebar.sidebar-open {
+    transform: translateX(0);
+  }
+  .sidebar-collapse-toggle {
+    display: none !important;
+  }
+  .mobile-close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(9, 13, 28, .58);
+    backdrop-filter: blur(3px);
+  }
+  .main-area {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+  .mobile-menu {
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    margin: 0 8px 0 0;
+    border: 1px solid rgba(145, 151, 177, .2);
+    border-radius: 11px;
+    background: rgba(255,255,255,.07);
+    color: inherit;
+  }
+  .desktop-sidebar-toggle {
+    display: none !important;
+  }
+  .topbar {
+    width: 100%;
+    height: 68px;
+    padding: 0 22px;
+    gap: 10px;
+  }
+  .breadcrumb {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 8px;
+    white-space: nowrap;
+  }
+  .top-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 10px;
+  }
+  .search-box {
+    width: clamp(150px, 27vw, 250px);
+    min-width: 0;
+  }
+  .page-content {
+    max-width: 100%;
+    padding: 28px clamp(20px, 3.5vw, 36px) 34px;
+  }
+  .hero-card {
+    min-height: 250px;
+    height: auto;
+    padding: 28px 30px;
+  }
+  .hero-copy {
+    max-width: 62%;
+  }
+  .hero-art {
+    right: -28px;
+    transform: scale(.82);
+    transform-origin: center right;
+    opacity: .72;
+  }
+  .snapshot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .notes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones and narrow tablets. */
+@media (max-width: 640px) {
+  .topbar {
+    height: 62px;
+    padding: 0 14px;
+    gap: 6px;
+  }
+  .mobile-menu {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+    margin-right: 3px;
+  }
+  .breadcrumb {
+    font-size: 10px;
+    margin-right: 3px;
+  }
+  .breadcrumb span {
+    padding: 0 4px;
+  }
+  .top-actions {
+    gap: 7px;
+  }
+  .search-box {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .search-box input {
+    display: none;
+  }
+  .icon-button {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+  .top-avatar {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+  }
+  .page-content {
+    padding: 23px 15px 28px;
+  }
+  .welcome-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 19px;
+  }
+  .welcome-row h1 {
+    font-size: clamp(26px, 7vw, 32px);
+    line-height: 1.12;
+    letter-spacing: -1.2px;
+  }
+  .welcome-row p {
+    max-width: 100%;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .date-pill {
+    display: none;
+  }
+  .hero-card {
+    min-height: 0;
+    padding: 23px 20px;
+    border-radius: 18px;
+  }
+  .hero-copy {
+    max-width: 100%;
+  }
+  .hero-card h2 {
+    max-width: 330px;
+    font-size: clamp(25px, 7vw, 31px);
+    line-height: 1.13;
+  }
+  .hero-card p {
+    max-width: 100%;
+    font-size: 12px;
+  }
+  .hero-art {
+    right: -120px;
+    opacity: .13;
+    transform: scale(.7);
+  }
+  .hero-points {
+    flex-wrap: wrap;
+    gap: 8px 13px;
+    font-size: 9px;
+  }
+  .snapshot-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .snapshot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .snapshot-card {
+    min-height: 132px;
+    padding: 13px;
+  }
+  .snapshot-card strong {
+    font-size: 23px;
+  }
+  .snapshot-card .snapshot-foot {
+    font-size: 9px;
+  }
+  .notes-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+  .generator-card,
+  .result-card,
+  .question-workspace-card,
+  .question-result-card,
+  .settings-card {
+    padding: 17px 14px;
+    border-radius: 15px;
+  }
+  .section-heading,
+  .result-toolbar,
+  .notes-heading {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .generator-bottom {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .mode-switch {
+    width: 100%;
+  }
+  .mode-switch button {
+    flex: 1 1 auto;
+  }
+  .generate-button,
+  .question-generate-button {
+    width: 100%;
+    justify-content: center;
+  }
+  .footer {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+}
+
+/* Very small phones: prevent controls and cards from being clipped. */
+@media (max-width: 390px) {
+  .topbar {
+    padding: 0 9px;
+  }
+  .breadcrumb {
+    font-size: 9px;
+  }
+  .top-actions {
+    gap: 4px;
+  }
+  .search-box {
+    width: 32px;
+    flex-basis: 32px;
+  }
+  .icon-button {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+  .top-avatar {
+    width: 29px;
+    height: 29px;
+    flex-basis: 29px;
+  }
+  .page-content {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .snapshot-grid {
+    gap: 8px;
+  }
+  .snapshot-card {
+    min-height: 125px;
+    padding: 11px;
+  }
+  .snapshot-card strong {
+    font-size: 21px;
+  }
+  .snapshot-heading h3 {
+    font-size: 15px;
+  }
+  .hero-card {
+    padding: 21px 17px;
+  }
+}
+
+/* Respect reduced-motion preferences on compact devices too. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .main-area,
+  .snapshot-card,
+  .note-card {
+    transition: none !important;
+  }
+}
