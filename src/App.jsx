@@ -2239,6 +2239,19 @@ export default function App() {
               </div>
 
               <div className="library-controls">
+                {(search || subjectFilter !== "All" || selectedCollection !== "All") && (
+                  <button
+                    type="button"
+                    className="library-clear-filters"
+                    onClick={() => {
+                      setSearch("");
+                      setSubjectFilter("All");
+                      setSelectedCollection("All");
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
                 <label className="library-filter">
                   <span>Subject</span>
                   <select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
