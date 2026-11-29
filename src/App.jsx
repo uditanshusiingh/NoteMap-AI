@@ -3148,6 +3148,7 @@ export default function App() {
           const completedPlans = studyPlans.filter((plan) => plan.completed);
           const totalMinutes = activePlans.reduce((sum, plan) => sum + Number(plan.minutes || 0), 0);
           const completedCount = completedPlans.length;
+          const dueRevisionCount = activePlans.filter((plan) => !plan.nextReviewAt || plan.nextReviewAt <= todayKey).length;
           const progress = studyPlans.length ? Math.round(completedCount / studyPlans.length * 100) : 0;
           const sortedPlans = [...studyPlans].sort((x, y) => x.deadline.localeCompare(y.deadline));
           const daysLeft = (deadline) => Math.max(1, Math.ceil((new Date(deadline + "T00:00:00") - today) / 86400000) + 1);
@@ -3163,6 +3164,7 @@ export default function App() {
                 <article><span className="planner-stat-icon"><FiClock /></span><strong>{totalMinutes}</strong><small>Minutes planned</small></article>
                 <article><span className="planner-stat-icon"><FiCheckCircle /></span><strong>{completedCount}</strong><small>Completed goals</small></article>
                 <article><span className="planner-stat-icon"><FiTarget /></span><strong>{progress}%</strong><small>Overall progress</small></article>
+                <article><span className="planner-stat-icon"><FiCalendar /></span><strong>{dueRevisionCount}</strong><small>Revisions due</small></article>
               </div>
 
               <div className="planner-layout">
@@ -3170,7 +3172,7 @@ export default function App() {
                   event.preventDefault();
                   const title = plannerTitle.trim();
                   if (!title || !plannerDeadline || !plannerMinutes) return;
-                  setStudyPlans((previous) => [...previous, { id: Date.now(), title, deadline: plannerDeadline, minutes: Number(plannerMinutes), completed: false, createdAt: Date.now() }]);
+                  setStudyPlans((previous) => [...previous, { id: Date.now(), title, deadline: plannerDeadline, minutes: Number(plannerMinutes), completed: false, createdAt: Date.now(), nextReviewAt: todayKey, reviewCount: 0, reviewIntervalIndex: 0 }]);
                   setPlannerTitle(""); setPlannerDeadline(""); setPlannerMinutes("30");
                 }}>
                   <div className="planner-card-heading"><span><FiCalendar /></span><div><h4>Create a study goal</h4><p>Break your preparation into trackable goals.</p></div></div>
@@ -3186,6 +3188,7 @@ export default function App() {
 
                 <div className="planner-list-card">
                   <div className="planner-list-heading"><div><h4>My study roadmap</h4><p>{activePlans.length} active · {completedCount} completed</p></div><span className="planner-progress-pill">{progress}% done</span></div>
+                  <div className="planner-revision-banner"><FiTarget /><span><strong>{dueRevisionCount} revision{dueRevisionCount === 1 ? "" : "s"} due</strong> · Review topics regularly to strengthen recall.</span></div>
                   <div className="planner-progress-track"><span style={{ width: progress + "%" }} /></div>
                   {sortedPlans.length ? <div className="planner-task-list">
                     {sortedPlans.map((plan) => {
@@ -3194,7 +3197,7 @@ export default function App() {
                       const overdue = !plan.completed && plan.deadline < todayKey;
                       return <article className={`planner-task ${plan.completed ? "is-complete" : ""} ${overdue ? "is-overdue" : ""}`} key={plan.id}>
                         <label className="planner-task-check"><input type="checkbox" checked={Boolean(plan.completed)} onChange={() => setStudyPlans((previous) => previous.map((item) => item.id === plan.id ? { ...item, completed: !item.completed, completedAt: !item.completed ? Date.now() : null } : item))} /><span /></label>
-                        <div className="planner-task-copy"><strong>{plan.title}</strong><div><span><FiCalendar /> {new Date(plan.deadline + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span><span><FiClock /> {plan.minutes} min total</span>{!plan.completed && <span className="planner-daily-estimate">~{dailyMinutes} min/day</span>}{overdue && <em>Overdue</em>}</div></div>
+                        <div className="planner-task-copy"><strong>{plan.title}</strong><div><span><FiCalendar /> {new Date(plan.deadline + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span><span><FiClock /> {plan.minutes} min total</span>{!plan.completed && <span className="planner-daily-estimate">~{dailyMinutes} min/day</span>}{!plan.completed && <span className="planner-review-status">{!plan.nextReviewAt || plan.nextReviewAt <= todayKey ? "Revision due" : `Next review: ${new Date(plan.nextReviewAt + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}`}</span>}{overdue && <em>Deadline passed</em>}</div>{!plan.completed && (!plan.nextReviewAt || plan.nextReviewAt <= todayKey) && <button type="button" className="planner-review-button" onClick={() => setStudyPlans((previous) => previous.map((item) => { if (item.id !== plan.id) return item; const intervals = [1, 3, 7, 14, 30]; const nextIndex = Math.min(Number(item.reviewIntervalIndex || 0) + 1, intervals.length - 1); const nextDate = new Date(); nextDate.setHours(0, 0, 0, 0); nextDate.setDate(nextDate.getDate() + intervals[nextIndex]); const nextKey = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}-${String(nextDate.getDate()).padStart(2, "0")}`; return { ...item, reviewCount: Number(item.reviewCount || 0) + 1, reviewIntervalIndex: nextIndex, nextReviewAt: nextKey, lastReviewedAt: Date.now() }; }))}>Reviewed</button>}</div>
                         <button type="button" className="planner-delete" aria-label={`Delete ${plan.title}`} onClick={() => setStudyPlans((previous) => previous.filter((item) => item.id !== plan.id))}><FiX /></button>
                       </article>;
                     })}
