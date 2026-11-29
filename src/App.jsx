@@ -54,12 +54,18 @@ function MermaidDiagram({ chart }) {
   const [svg, setSvg] = useState("");
   const [renderError, setRenderError] = useState("");
 
-  // AI responses sometimes flatten Mermaid code fences into one line.
-  // Restore statement breaks where multiple spaces indicate collapsed newlines.
+  // Convert escaped line-break sequences from AI output into real newlines.
+  // Do not split on repeated spaces: spaces may be part of Mermaid node labels.
   const normalizedChart = String(chart || "")
+    .replace(/\\r\\n|\\n|\\r/g, "\n")
+    .replace(/\r\n?/g, "\n")
+    .replace(/\\t/g, "  ")
+    .replace(/\u00a0/g, " ")
     .trim()
-    .replace(/\\r\\n?/g, "\\n")
-    .replace(/ {2,}/g, "\\n");
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join("\n");
 
   useEffect(() => {
     let cancelled = false;
