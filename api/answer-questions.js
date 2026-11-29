@@ -141,8 +141,12 @@ export default async function handler(req, res) {
     console.error("[QUESTION SOLVER] Generation failed:", error);
     const message = error.message || "Could not generate answers. Please try again.";
     if (res.headersSent) {
-      sendEvent("failure", { error: message });
-      return res.end();
+      if (!res.destroyed && !res.writableEnded) {
+        res.write("event: failure\\n");
+        res.write("data: " + JSON.stringify({ error: message }) + "\\n\\n");
+        return res.end();
+      }
+      return;
     }
     return res.status(Number(error.status) || 500).json({ error: message });
   }
