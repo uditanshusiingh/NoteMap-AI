@@ -1850,6 +1850,43 @@ export default function App() {
               </div>
             </section>
 
+            {/* Workspace snapshot */}
+            <section className="workspace-snapshot" aria-label="Workspace overview">
+              <div className="snapshot-heading">
+                <div>
+                  <div className="section-kicker">YOUR LEARNING AT A GLANCE</div>
+                  <h3>Workspace snapshot</h3>
+                </div>
+                <span className="snapshot-live"><span /> LIVE OVERVIEW</span>
+              </div>
+              <div className="snapshot-grid">
+                <button className="snapshot-card snapshot-purple" onClick={() => navigateTo("My notes")}>
+                  <span className="snapshot-icon"><FiBookOpen /></span>
+                  <span className="snapshot-label">Total notes</span>
+                  <strong>{notes.length}</strong>
+                  <span className="snapshot-foot">In your library <FiArrowUpRight /></span>
+                </button>
+                <button className="snapshot-card snapshot-blue" onClick={() => navigateTo("Saved")}>
+                  <span className="snapshot-icon"><FiBookmark /></span>
+                  <span className="snapshot-label">Saved notes</span>
+                  <strong>{notes.filter((note) => note.saved).length}</strong>
+                  <span className="snapshot-foot">Quick access <FiArrowUpRight /></span>
+                </button>
+                <button className="snapshot-card snapshot-orange" onClick={() => navigateTo("Collections")}>
+                  <span className="snapshot-icon"><FiGrid /></span>
+                  <span className="snapshot-label">Collections</span>
+                  <strong>{collections.length}</strong>
+                  <span className="snapshot-foot">Organize topics <FiArrowUpRight /></span>
+                </button>
+                <button className="snapshot-card snapshot-dark" onClick={() => navigateTo("Question Solver")}>
+                  <span className="snapshot-icon"><FiFileText /></span>
+                  <span className="snapshot-label">Need exam help?</span>
+                  <strong className="snapshot-action-title">Solve a paper</strong>
+                  <span className="snapshot-foot">Open Question Solver <FiArrowUpRight /></span>
+                </button>
+              </div>
+            </section>
+
             {/* Generator */}
             <section className="generator-card">
               <div className="section-heading">
