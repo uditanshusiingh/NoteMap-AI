@@ -107,8 +107,9 @@ export default async function handler(req, res) {
     if (!answerText) throw new Error("The AI provider returned an empty answer.");
     return res.status(200).json({
       answers: answerText,
-      provider: generated.provider,
-      model: generated.model,
+      provider: [...usedProviders].join(", "),
+      model: [...usedModels].join(", "),
+      batchesProcessed: batches.length,
       marksPerAnswer: marks
     });
   } catch (error) {
