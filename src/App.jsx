@@ -23,6 +23,8 @@ import {
   FiDownload,
   FiArrowUpRight,
   FiCheckCircle,
+  FiCalendar,
+  FiTarget,
   FiMenu,
   FiX
 } from "react-icons/fi";
@@ -415,6 +417,27 @@ export default function App() {
   const [newCollectionParentId, setNewCollectionParentId] = useState("root");
   const [selectedCollection, setSelectedCollection] = useState("All");
 
+  // Study planner data is stored locally in this browser.
+  const [studyPlans, setStudyPlans] = useState(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("notemap-study-plans") || "[]");
+      return Array.isArray(stored) ? stored : [];
+    } catch { return []; }
+  });
+  const [plannerTitle, setPlannerTitle] = useState("");
+  const [plannerDeadline, setPlannerDeadline] = useState("");
+  const [plannerMinutes, setPlannerMinutes] = useState("30");
+  const [dailyStudyGoal, setDailyStudyGoal] = useState(() => {
+    try { return Number(localStorage.getItem("notemap-daily-goal")) || 60; } catch { return 60; }
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem("notemap-study-plans", JSON.stringify(studyPlans)); } catch (error) { console.error("Failed to save study plans:", error); }
+  }, [studyPlans]);
+  useEffect(() => {
+    try { localStorage.setItem("notemap-daily-goal", String(dailyStudyGoal)); } catch (error) { console.error("Failed to save daily goal:", error); }
+  }, [dailyStudyGoal]);
+
   // Settings
   const [settings, setSettings] = useState(() => {
     try {
@@ -478,7 +501,8 @@ export default function App() {
     { label: "My notes", icon: <FiBookOpen /> },
     { label: "Recent", icon: <FiClock /> },
     { label: "Saved", icon: <FiBookmark /> },
-    { label: "Question Solver", icon: <FiFileText /> }
+    { label: "Question Solver", icon: <FiFileText /> },
+    { label: "Study Planner", icon: <FiCalendar /> }
   ];
 
   // Filter notes according to active page
@@ -3114,6 +3138,73 @@ export default function App() {
             )}
           </section>
         )}
+
+        {/* STUDY PLANNER PAGE */}
+        {active === "Study Planner" && (() => {
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          const todayKey = today.toISOString().slice(0, 10);
+          const activePlans = studyPlans.filter((plan) => !plan.completed);
+          const completedPlans = studyPlans.filter((plan) => plan.completed);
+          const totalMinutes = activePlans.reduce((sum, plan) => sum + Number(plan.minutes || 0), 0);
+          const completedCount = completedPlans.length;
+          const progress = studyPlans.length ? Math.round(completedCount / studyPlans.length * 100) : 0;
+          const sortedPlans = [...studyPlans].sort((x, y) => x.deadline.localeCompare(y.deadline));
+          const daysLeft = (deadline) => Math.max(1, Math.ceil((new Date(deadline + "T00:00:00") - today) / 86400000) + 1);
+          return (
+            <section className="planner-page page-section">
+              <div className="section-heading planner-heading">
+                <div><div className="section-kicker">PLAN · PRACTISE · REVISE</div><h3>Your study planner</h3><p>Set learning deadlines, daily targets and track your revision progress.</p></div>
+                <div className="planner-goal-control"><FiTarget /><label htmlFor="daily-study-goal">Daily goal</label><input id="daily-study-goal" type="number" min="10" max="600" step="5" value={dailyStudyGoal} onChange={(event) => setDailyStudyGoal(Math.min(600, Math.max(10, Number(event.target.value) || 10)))} /><span>min</span></div>
+              </div>
+
+              <div className="planner-stats">
+                <article><span className="planner-stat-icon"><FiCalendar /></span><strong>{activePlans.length}</strong><small>Active goals</small></article>
+                <article><span className="planner-stat-icon"><FiClock /></span><strong>{totalMinutes}</strong><small>Minutes planned</small></article>
+                <article><span className="planner-stat-icon"><FiCheckCircle /></span><strong>{completedCount}</strong><small>Completed goals</small></article>
+                <article><span className="planner-stat-icon"><FiTarget /></span><strong>{progress}%</strong><small>Overall progress</small></article>
+              </div>
+
+              <div className="planner-layout">
+                <form className="planner-create-card" onSubmit={(event) => {
+                  event.preventDefault();
+                  const title = plannerTitle.trim();
+                  if (!title || !plannerDeadline || !plannerMinutes) return;
+                  setStudyPlans((previous) => [...previous, { id: Date.now(), title, deadline: plannerDeadline, minutes: Number(plannerMinutes), completed: false, createdAt: Date.now() }]);
+                  setPlannerTitle(""); setPlannerDeadline(""); setPlannerMinutes("30");
+                }}>
+                  <div className="planner-card-heading"><span><FiCalendar /></span><div><h4>Create a study goal</h4><p>Break your preparation into trackable goals.</p></div></div>
+                  <label htmlFor="planner-title">Topic or learning goal</label>
+                  <input id="planner-title" value={plannerTitle} onChange={(event) => setPlannerTitle(event.target.value)} placeholder="e.g. Revise React Hooks" maxLength={100} required />
+                  <label htmlFor="planner-deadline">Target completion date</label>
+                  <input id="planner-deadline" type="date" min={todayKey} value={plannerDeadline} onChange={(event) => setPlannerDeadline(event.target.value)} required />
+                  <label htmlFor="planner-minutes">Estimated study time (minutes)</label>
+                  <input id="planner-minutes" type="number" min="5" max="10000" step="5" value={plannerMinutes} onChange={(event) => setPlannerMinutes(event.target.value)} required />
+                  <button type="submit" disabled={!plannerTitle.trim() || !plannerDeadline || Number(plannerMinutes) < 5}>Add to my plan <FiArrowUpRight /></button>
+                  <p className="planner-form-note">Your plan is saved in this browser. Daily time estimates are based on the remaining days until each deadline.</p>
+                </form>
+
+                <div className="planner-list-card">
+                  <div className="planner-list-heading"><div><h4>My study roadmap</h4><p>{activePlans.length} active · {completedCount} completed</p></div><span className="planner-progress-pill">{progress}% done</span></div>
+                  <div className="planner-progress-track"><span style={{ width: progress + "%" }} /></div>
+                  {sortedPlans.length ? <div className="planner-task-list">
+                    {sortedPlans.map((plan) => {
+                      const remainingDays = daysLeft(plan.deadline);
+                      const dailyMinutes = Math.ceil(Number(plan.minutes || 0) / remainingDays);
+                      const overdue = !plan.completed && plan.deadline < todayKey;
+                      return <article className={`planner-task ${plan.completed ? "is-complete" : ""} ${overdue ? "is-overdue" : ""}`} key={plan.id}>
+                        <label className="planner-task-check"><input type="checkbox" checked={Boolean(plan.completed)} onChange={() => setStudyPlans((previous) => previous.map((item) => item.id === plan.id ? { ...item, completed: !item.completed, completedAt: !item.completed ? Date.now() : null } : item))} /><span /></label>
+                        <div className="planner-task-copy"><strong>{plan.title}</strong><div><span><FiCalendar /> {new Date(plan.deadline + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span><span><FiClock /> {plan.minutes} min total</span>{!plan.completed && <span className="planner-daily-estimate">~{dailyMinutes} min/day</span>}{overdue && <em>Overdue</em>}</div></div>
+                        <button type="button" className="planner-delete" aria-label={`Delete ${plan.title}`} onClick={() => setStudyPlans((previous) => previous.filter((item) => item.id !== plan.id))}><FiX /></button>
+                      </article>;
+                    })}
+                  </div> : <div className="planner-empty"><FiCalendar /><strong>Your roadmap starts here</strong><p>Add a topic and deadline to build your first study goal.</p></div>}
+                </div>
+              </div>
+              <div className="planner-tip"><FiZap /><p><strong>Planning tip</strong> Set realistic daily targets. The estimated minutes per day divide each goal's study time across the remaining days; adjust your daily goal as your schedule changes.</p></div>
+            </section>
+          );
+        })()}
 
         {/* QUESTION PAPER SOLVER PAGE */}
         {active === "Question Solver" && (
