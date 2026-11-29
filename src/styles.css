@@ -2499,3 +2499,231 @@ select:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* =========================================================
+   NEXT UI PASS — navigation, page rhythm and hero refinement
+   ========================================================= */
+.app-shell {
+  min-height: 100vh;
+}
+.main-area {
+  min-width: 0;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-width: 0;
+  box-shadow: 0 5px 22px rgba(35, 38, 75, .025);
+}
+.breadcrumb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.breadcrumb strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-actions {
+  flex-shrink: 0;
+}
+.top-avatar {
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #e8e6f5, 0 4px 10px rgba(41, 37, 91, .08);
+  font-weight: 800;
+}
+.sidebar {
+  z-index: 45;
+}
+.sidebar .brand {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: inherit;
+}
+.sidebar .nav-link {
+  position: relative;
+  overflow: hidden;
+  font-weight: 650;
+}
+.sidebar .nav-link small {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(103, 91, 220, .09);
+  color: #6257ce;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+}
+.sidebar .profile {
+  border-top: 1px solid #ececf4;
+}
+.sidebar .profile strong {
+  display: block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar .profile small {
+  display: block;
+  margin-top: 3px;
+}
+.sidebar .upgrade-card button {
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.sidebar .upgrade-card button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 16px rgba(85, 72, 212, .18);
+}
+.page-content {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+.welcome-row {
+  align-items: flex-end;
+}
+.welcome-row h1 {
+  letter-spacing: -1.5px;
+}
+.welcome-row h1 span {
+  background: linear-gradient(100deg, #7668f0 5%, #a06fe8 58%, #d08acb);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.eyebrow-dot {
+  box-shadow: 0 0 0 4px rgba(74, 190, 145, .12);
+}
+.date-pill {
+  border: 1px solid #e9e7f7;
+  background: rgba(255,255,255,.75);
+  box-shadow: 0 5px 18px rgba(37, 39, 75, .035);
+}
+.hero-card {
+  isolation: isolate;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(82, 69, 190, .13);
+}
+.hero-card:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 340px;
+  height: 340px;
+  right: 8%;
+  top: -230px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px rgba(255,255,255,.035), 0 0 0 72px rgba(255,255,255,.025);
+  pointer-events: none;
+}
+.hero-chip {
+  backdrop-filter: blur(10px);
+}
+.hero-card h2 {
+  letter-spacing: -1.2px;
+}
+.hero-card p {
+  line-height: 1.7;
+}
+.hero-points span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.snapshot-heading {
+  margin-bottom: 15px;
+}
+.snapshot-live {
+  white-space: nowrap;
+}
+.snapshot-card {
+  border: 1px solid rgba(228, 228, 244, .85);
+  box-shadow: 0 8px 24px rgba(36, 39, 78, .035);
+}
+.snapshot-card:hover {
+  box-shadow: 0 15px 32px rgba(68, 59, 154, .11);
+}
+.notes-section,
+.workspace-snapshot {
+  scroll-margin-top: 88px;
+}
+.section-heading {
+  margin-bottom: 17px;
+}
+.text-link {
+  white-space: nowrap;
+}
+.dark-theme .topbar {
+  background: rgba(15, 23, 42, .88);
+  border-bottom-color: rgba(71, 85, 105, .55);
+  box-shadow: 0 5px 22px rgba(0,0,0,.12);
+}
+.dark-theme .top-avatar {
+  border-color: #1e293b;
+  box-shadow: 0 0 0 1px #475569;
+}
+.dark-theme .sidebar .brand {
+  background: inherit;
+}
+.dark-theme .sidebar .profile {
+  border-top-color: #39465d;
+}
+.dark-theme .sidebar .nav-link small {
+  background: rgba(151, 143, 255, .14);
+  color: #c7c2ff;
+}
+.dark-theme .date-pill {
+  background: rgba(30,41,59,.72);
+  border-color: #39465d;
+  color: #cbd5e1;
+}
+.dark-theme .snapshot-card {
+  border-color: #39465d;
+}
+@media (max-width: 760px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+  }
+  .welcome-row {
+    align-items: flex-start;
+  }
+  .hero-card:after {
+    right: -150px;
+  }
+}
+@media (max-width: 480px) {
+  .topbar {
+    z-index: 35;
+  }
+  .breadcrumb {
+    max-width: 42vw;
+  }
+  .welcome-row h1 {
+    letter-spacing: -1px;
+  }
+  .snapshot-live {
+    font-size: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .upgrade-card button,
+  .snapshot-card {
+    transition: none !important;
+  }
+}
