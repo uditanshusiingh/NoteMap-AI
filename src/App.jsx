@@ -247,6 +247,7 @@ export default function App() {
   const [questionFileName, setQuestionFileName] = useState("");
   const [questionBusy, setQuestionBusy] = useState(false);
   const [questionStatus, setQuestionStatus] = useState("");
+  const [questionProgress, setQuestionProgress] = useState(null);
   const [questionError, setQuestionError] = useState("");
   const [questionAnswers, setQuestionAnswers] = useState("");
 
@@ -600,6 +601,7 @@ export default function App() {
     }
 
     setQuestionBusy(true);
+    setQuestionProgress(null);
     setQuestionError("");
     setQuestionStatus("Preparing your questions...");
     setQuestionAnswers("");
@@ -650,8 +652,10 @@ export default function App() {
           try { payload = JSON.parse(dataLine); } catch { continue; }
 
           if (eventName === "start") {
+            setQuestionProgress({ current: 0, total: payload.totalBatches, status: "processing" });
             setQuestionStatus(`Starting ${payload.totalBatches} answer batch(es)...`);
           } else if (eventName === "progress") {
+            setQuestionProgress({ current: payload.currentBatch, total: payload.totalBatches, status: payload.status });
             setQuestionStatus(
               payload.status === "completed"
                 ? `Completed batch ${payload.currentBatch} of ${payload.totalBatches}`
@@ -670,7 +674,9 @@ export default function App() {
       }
       setQuestionAnswers(finalData.answers);
       setQuestionStatus("");
+      setQuestionProgress(null);
     } catch (error) {
+      setQuestionProgress(null);
       setQuestionError(
         error.name === "AbortError"
           ? "Generation timed out. Try fewer questions or split the paper into smaller parts."
@@ -680,6 +686,7 @@ export default function App() {
     } finally {
       clearTimeout(timeoutId);
       setQuestionBusy(false);
+      setQuestionProgress(null);
     }
   }
 
@@ -2461,7 +2468,22 @@ export default function App() {
                 <span className="question-language"><FiCheckCircle /> Output language: <strong>{language === "hinglish" ? "Hinglish" : language === "hindi" ? "Hindi" : "English"}</strong></span>
               </div>
 
-              {questionBusy && <div className="generation-status" role="status"><span className="spinner-border spinner-border-sm" /> {questionStatus}</div>}
+              {questionBusy && (
+                <div className="question-progress" role="status" aria-live="polite">
+                  <div className="question-progress-heading">
+                    <span><span className="spinner-border spinner-border-sm" /> {questionStatus}</span>
+                    {questionProgress && <strong>{Math.round((questionProgress.current / questionProgress.total) * 100)}%</strong>}
+                  </div>
+                  {questionProgress && (
+                    <>
+                      <div className="question-progress-track" role="progressbar" aria-label="Question answer generation progress" aria-valuemin={0} aria-valuemax={questionProgress.total} aria-valuenow={questionProgress.current}>
+                        <div className="question-progress-fill" style={{ width: `${(questionProgress.current / questionProgress.total) * 100}%` }} />
+                      </div>
+                      <div className="question-progress-meta">{questionProgress.current} of {questionProgress.total} batches completed</div>
+                    </>
+                  )}
+                </div>
+              )}
               {questionError && <div className="error-message" role="alert">{questionError}</div>}
               {!questionBusy && questionStatus && !questionError && <div className="generation-status success-status"><FiCheckCircle /> {questionStatus}</div>}
             </div>
