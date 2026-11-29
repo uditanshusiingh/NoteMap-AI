@@ -253,6 +253,33 @@ export default function App() {
 
   const [active, setActive] = useState("Overview");
   const [mobileNav, setMobileNav] = useState(false);
+
+  // Lock the page behind the mobile/tablet drawer while it is open.
+  useEffect(() => {
+    if (!mobileNav) return;
+
+    const scrollY = window.scrollY;
+    const previousBodyStyle = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      left: document.body.style.left,
+      right: document.body.style.right,
+      width: document.body.style.width,
+      overflow: document.body.style.overflow
+    };
+
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      Object.assign(document.body.style, previousBodyStyle);
+      window.scrollTo(0, scrollY);
+    };
+  }, [mobileNav]);
   const [sidebarVisible, setSidebarVisible] = useState(() => {
     try {
       return localStorage.getItem("notemap-sidebar-visible") !== "false";
