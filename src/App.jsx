@@ -621,22 +621,54 @@ export default function App() {
         })
       });
 
-      const responseText = await response.text();
-      let data;
-      try {
-        data = responseText ? JSON.parse(responseText) : null;
-      } catch {
-        throw new Error(`Server returned an invalid response (HTTP ${response.status}). Check the Vercel terminal.`);
-      }
-
       if (!response.ok) {
-        throw new Error(data?.error || `Could not generate answers (HTTP ${response.status}).`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData?.error || `Could not generate answers (HTTP ${response.status}).`);
       }
-      if (!data?.answers) {
-        throw new Error("The server returned an empty answer. Please try again.");
+      if (!response.body) {
+        throw new Error("This browser does not support streamed generation progress.");
       }
 
-      setQuestionAnswers(data.answers);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finalData = null;
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\\n\\n");
+        buffer = events.pop() || "";
+
+        for (const rawEvent of events) {
+          const lines = rawEvent.split("\\n");
+          const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
+          const dataLine = lines.find((line) => line.startsWith("data:"))?.slice(5).trim();
+          if (!eventName || !dataLine) continue;
+          let payload;
+          try { payload = JSON.parse(dataLine); } catch { continue; }
+
+          if (eventName === "start") {
+            setQuestionStatus(`Starting ${payload.totalBatches} answer batch(es)...`);
+          } else if (eventName === "progress") {
+            setQuestionStatus(
+              payload.status === "completed"
+                ? `Completed batch ${payload.currentBatch} of ${payload.totalBatches}`
+                : `Generating batch ${payload.currentBatch} of ${payload.totalBatches}...`
+            );
+          } else if (eventName === "complete") {
+            finalData = payload;
+          } else if (eventName === "failure") {
+            throw new Error(payload.error || "A question batch failed.");
+          }
+        }
+      }
+
+      if (!finalData?.answers) {
+        throw new Error("Generation ended before all answer batches were completed.");
+      }
+      setQuestionAnswers(finalData.answers);
       setQuestionStatus("");
     } catch (error) {
       setQuestionError(
