@@ -794,8 +794,8 @@ export default function App() {
             <ReactMarkdown
               components={{
                 code: ({ className, children }) => {
-                  const match = /language-(\\w+)/.exec(className || "");
-                  const source = String(children).replace(/\\n$/, "");
+                  const match = /language-(\w+)/.exec(className || "");
+                  const source = String(children).replace(/\n$/, "");
                   if (match?.[1]?.toLowerCase() === "mermaid") {
                     return <MermaidDiagram chart={source} />;
                   }
