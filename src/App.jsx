@@ -232,9 +232,9 @@ async function waitForPdfVisuals(container, timeoutMs = 65000) {
 
 function formatPastedQuestion(text) {
   const raw = String(text || "").trim();
-  const unwrapped = raw.replace(/^\\*\\*(.*?)\\*\\*$/s, "$1").replace(/&#x20;/gi, " ").trim();
-  const looksLikeCode = /(?:\\b(?:const|let|var|function|return|console\\.log)\\b|=>)/.test(unwrapped) && /[{};]/.test(unwrapped);
-  if (!looksLikeCode || unwrapped.includes("\\n")) return text;
+  const unwrapped = raw.replace(/^\*\*(.*?)\*\*$/s, "$1").replace(/&#x20;/gi, " ").trim();
+  const looksLikeCode = /(?:\b(?:const|let|var|function|return|console\.log)\b|=>)/.test(unwrapped) && /[{};]/.test(unwrapped);
+  if (!looksLikeCode || unwrapped.includes("\n")) return text;
 
   let output = "";
   let indent = 0;
@@ -242,10 +242,10 @@ function formatPastedQuestion(text) {
   let quote = "";
   let escaped = false;
   const pad = () => "  ".repeat(Math.max(0, indent));
-  const trimLineEnd = () => { output = output.replace(/[ \\t]+$/, ""); };
+  const trimLineEnd = () => { output = output.replace(/[ \t]+$/, ""); };
   const newline = () => {
     trimLineEnd();
-    if (!output.endsWith("\\n")) output += "\\n";
+    if (!output.endsWith("\n")) output += "\n";
     output += pad();
   };
 
@@ -254,11 +254,11 @@ function formatPastedQuestion(text) {
     if (quote) {
       output += char;
       if (escaped) escaped = false;
-      else if (char === "\\\\") escaped = true;
+      else if (char === "\\") escaped = true;
       else if (char === quote) quote = "";
       continue;
     }
-    if (char === "'" || char === '"' || char === "`") {
+    if (char === "'" || char === '"' || char === "\`") {
       quote = char;
       output += char;
       continue;
@@ -271,16 +271,16 @@ function formatPastedQuestion(text) {
       newline();
     } else if (char === "}") {
       trimLineEnd();
-      if (!output.endsWith("\\n")) output += "\\n";
+      if (!output.endsWith("\n")) output += "\n";
       indent = Math.max(0, indent - 1);
       output += pad() + "}";
-      const next = unwrapped.slice(i + 1).match(/^\\s*(.)/)?.[1];
+      const next = unwrapped.slice(i + 1).match(/^\s*(.)/)?.[1];
       if (next !== ")" && next !== ";" && next !== "," && next !== ".") newline();
     } else if (char === ";" && parenDepth === 0) {
       output += ";";
       newline();
-    } else if (/\\s/.test(char)) {
-      if (!output.endsWith(" ") && !output.endsWith("\\n")) output += " ";
+    } else if (/\s/.test(char)) {
+      if (!output.endsWith(" ") && !output.endsWith("\n")) output += " ";
     } else {
       output += char;
     }
