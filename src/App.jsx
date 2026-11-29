@@ -299,16 +299,34 @@ export default function App() {
   const [showTranscript, setShowTranscript] = useState(false);
 
   // Notes management
-  const [notes, setNotes] = useState(() =>
-    starterNotes.map((note, index) => ({
+  const [notes, setNotes] = useState(() => {
+    try {
+      const storedNotes = localStorage.getItem("notemap-notes");
+      if (storedNotes) {
+        const parsedNotes = JSON.parse(storedNotes);
+        if (Array.isArray(parsedNotes)) return parsedNotes;
+      }
+    } catch (error) {
+      console.error("Failed to load saved notes:", error);
+    }
+
+    return starterNotes.map((note, index) => ({
       ...note,
       id: `starter-${index}`,
       content: "",
       saved: false,
       collection: "Uncategorized",
       createdAt: Date.now() - index * 1000
-    }))
-  );
+    }));
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("notemap-notes", JSON.stringify(notes));
+    } catch (error) {
+      console.error("Failed to save notes:", error);
+    }
+  }, [notes]);
 
   // Collections management
   const [collections, setCollections] = useState([
@@ -424,6 +442,39 @@ export default function App() {
 
     return matchingNotes;
   }, [notes, search, active, selectedCollection, noteSort, subjectFilter]);
+
+  // Dashboard activity is based on notes actually created in the last seven days.
+  const weeklyActivity = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(today);
+      day.setDate(today.getDate() - 6 + index);
+      const nextDay = new Date(day);
+      nextDay.setDate(day.getDate() + 1);
+      const count = notes.filter((note) => {
+        const createdAt = Number(note.createdAt);
+        return Number.isFinite(createdAt) && createdAt >= day.getTime() && createdAt < nextDay.getTime();
+      }).length;
+      return {
+        label: day.toLocaleDateString("en-US", { weekday: "short" }),
+        date: day.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        count
+      };
+    });
+  }, [notes]);
+
+  const weeklyNoteCount = weeklyActivity.reduce((total, day) => total + day.count, 0);
+  const activeStudyDays = weeklyActivity.filter((day) => day.count > 0).length;
+  const recentDashboardNotes = useMemo(
+    () => [...notes].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0)).slice(0, 3),
+    [notes]
+  );
+  const continueNote = recentDashboardNotes[0] || null;
+  const chartMax = Math.max(1, ...weeklyActivity.map((day) => day.count));
+  const chartPoints = weeklyActivity
+    .map((day, index) => `${35 + index * 105},${106 - (day.count / chartMax) * 76}`)
+    .join(" ");
 
   // Navigation helper
   function navigateTo(page) {
@@ -2186,37 +2237,110 @@ export default function App() {
               </section>
             )}
 
-            {/* Overview Recent Notes */}
-            <section className="notes-section">
-              <div className="section-heading notes-heading">
+            {/* Smart Dashboard */}
+            <section className="smart-dashboard" aria-label="Smart learning dashboard">
+              <div className="dashboard-section-heading">
                 <div>
-                  <div className="section-kicker">
-                    PICK UP WHERE YOU LEFT OFF
+                  <div className="section-kicker">YOUR PROGRESS, MADE VISIBLE</div>
+                  <h3>Learning activity</h3>
+                  <p>A simple view of the notes you have created this week.</p>
+                </div>
+                <span className="dashboard-period"><FiClock /> LAST 7 DAYS</span>
+              </div>
+
+              <div className="dashboard-overview-grid">
+                <article className="activity-card">
+                  <div className="activity-card-top">
+                    <div>
+                      <span className="dashboard-label">NOTE CREATION ACTIVITY</span>
+                      <strong>{weeklyNoteCount}</strong>
+                      <small>{weeklyNoteCount === 1 ? "note created this week" : "notes created this week"}</small>
+                    </div>
+                    <span className="activity-icon"><FiZap /></span>
                   </div>
+                  <div className="activity-chart-wrap">
+                    <svg className="activity-chart" viewBox="0 0 700 145" role="img" aria-label="Notes created per day over the last seven days">
+                      <defs>
+                        <linearGradient id="activityArea" x1="0" x2="0" y1="0" y2="1">
+                          <stop offset="0%" stopColor="#7969e8" stopOpacity=".24" />
+                          <stop offset="100%" stopColor="#7969e8" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      {[30, 68, 106].map((y) => <line key={y} x1="35" x2="665" y1={y} y2={y} className="activity-gridline" />)}
+                      <polygon points={`35,106 ${chartPoints} 665,106`} fill="url(#activityArea)" />
+                      <polyline points={chartPoints} className="activity-line" />
+                      {weeklyActivity.map((day, index) => {
+                        const x = 35 + index * 105;
+                        const y = 106 - (day.count / chartMax) * 76;
+                        return <g key={day.date}>
+                          <circle cx={x} cy={y} r="5" className="activity-point" />
+                          <text x={x} y="135" textAnchor="middle" className="activity-axis-label">{day.label}</text>
+                        </g>;
+                      })}
+                    </svg>
+                  </div>
+                  <div className="activity-legend"><span /> Notes generated <span className="activity-chart-note">Daily totals</span></div>
+                </article>
 
-                  <h3>Your recent notes</h3>
-                  <p>Continue learning from your latest notes.</p>
-                </div>
-
-                <button
-                  className="text-link"
-                  onClick={() => navigateTo("My notes")}
-                >
-                  View all notes <FiArrowUpRight />
-                </button>
+                <article className="weekly-stats-card">
+                  <div className="dashboard-label">YOUR WEEKLY STATS</div>
+                  <div className="weekly-stat">
+                    <span className="weekly-stat-icon purple"><FiFileText /></span>
+                    <div><strong>{weeklyNoteCount}</strong><small>Notes created</small></div>
+                  </div>
+                  <div className="weekly-stat">
+                    <span className="weekly-stat-icon blue"><FiZap /></span>
+                    <div><strong>{activeStudyDays}<span>/7</span></strong><small>Active study days</small></div>
+                  </div>
+                  <div className="weekly-stat">
+                    <span className="weekly-stat-icon orange"><FiBookmark /></span>
+                    <div><strong>{notes.filter((note) => note.saved).length}</strong><small>Saved for revision</small></div>
+                  </div>
+                  <p className="weekly-stats-foot">Keep showing up. Small sessions add up.</p>
+                </article>
               </div>
 
-              <div className="notes-grid">
-                {filtered.map(renderNoteCard)}
-              </div>
+              <div className="dashboard-lower-grid">
+                <article className="continue-learning-card">
+                  <div className="dashboard-card-heading">
+                    <div><div className="section-kicker">PICK UP WHERE YOU LEFT OFF</div><h3>Continue learning</h3></div>
+                    <span className="continue-badge"><FiZap /> RESUME</span>
+                  </div>
+                  {continueNote ? (
+                    <div className="continue-note">
+                      <span className={`continue-note-icon ${continueNote.color || "violet"}`}><FiBookOpen /></span>
+                      <div className="continue-note-copy">
+                        <small>{continueNote.subject || "Study notes"}</small>
+                        <strong>{continueNote.title}</strong>
+                        <span>{continueNote.date || "Recently added"} · {continueNote.tag || "Personal notes"}</span>
+                      </div>
+                      <button type="button" onClick={() => setPreviewNote(continueNote)}>Continue <FiArrowUpRight /></button>
+                    </div>
+                  ) : (
+                    <div className="dashboard-empty">Your next learning session starts with your first set of notes.</div>
+                  )}
+                </article>
 
-              {filtered.length === 0 && (
-                <div className="empty-state">
-                  {search
-                    ? "No matching notes found."
-                    : "No notes available yet. Generate your first study notes!"}
-                </div>
-              )}
+                <article className="recently-generated-card">
+                  <div className="dashboard-card-heading">
+                    <div><div className="section-kicker">FRESH FROM YOUR WORKSPACE</div><h3>Recently generated</h3></div>
+                    <button className="dashboard-view-all" type="button" onClick={() => navigateTo("My notes")}>View all <FiArrowUpRight /></button>
+                  </div>
+                  {recentDashboardNotes.length ? (
+                    <div className="dashboard-recent-list">
+                      {recentDashboardNotes.map((note) => (
+                        <button type="button" className="dashboard-recent-item" key={note.id} onClick={() => setPreviewNote(note)}>
+                          <span className={`dashboard-recent-icon ${note.color || "violet"}`}><FiFileText /></span>
+                          <span className="dashboard-recent-copy"><strong>{note.title}</strong><small>{note.subject || "Study notes"} · {note.date || "Recently added"}</small></span>
+                          <FiArrowUpRight />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="dashboard-empty">Generated notes will appear here.</div>
+                  )}
+                </article>
+              </div>
             </section>
           </>
         )}
