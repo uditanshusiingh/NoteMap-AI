@@ -1,6 +1,6 @@
 
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
-import { enforceRateLimit } from "../lib/rate-limit.js";
+import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 import { YoutubeTranscript } from "youtube-transcript";
 
 // ------------------------------------------
@@ -462,12 +462,14 @@ function combineSectionNotes(summaries) {
 // ------------------------------------------
 
 export default async function handler(req, res) {
+  setApiSecurityHeaders(res);
   if (req.method !== "POST") {
     return res.status(405).json({
       error: "Method not allowed."
     });
   }
 
+  if (!enforceRequestBodySize(req, res, 110_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "notes-generate", limit: 8 }))) return;
 
   try {
@@ -763,10 +765,6 @@ interviews without inventing information.
       });
     }
 
-    return res.status(500).json({
-      error:
-        error.message ||
-        "Note generation failed. Please try again."
-    });
+    return res.status(500).json({ error: "Note generation failed. Please try again." });
   }
 }
