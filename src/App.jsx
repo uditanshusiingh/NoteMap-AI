@@ -158,8 +158,13 @@ function GeneratedImage({ prompt }) {
     return () => { active = false; };
   }, [prompt]);
 
-  if (status === "loading") return <div className="generated-image-status">Creating educational image…</div>;
-  if (status === "error") return <div className="generated-image-error">{message}</div>;
+  if (status === "loading") return <div className="generated-image-status" aria-live="polite">Creating illustration…</div>;
+  // Image-provider quota/configuration errors must never be printed inside the study answer.
+  // Keep the generated text readable when an optional illustration cannot be created.
+  if (status === "error") {
+    console.warn("[NoteMap AI] Optional illustration was not generated:", message);
+    return null;
+  }
   return <figure className="generated-image-figure"><img src={image} alt={prompt || "AI-generated educational illustration"} /><figcaption>AI-generated educational visual</figcaption></figure>;
 }
 
