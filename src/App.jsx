@@ -638,11 +638,11 @@ export default function App() {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split("\\n\\n");
+        const events = buffer.split("\n\n");
         buffer = events.pop() || "";
 
         for (const rawEvent of events) {
-          const lines = rawEvent.split("\\n");
+          const lines = rawEvent.split("\n");
           const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
           const dataLine = lines.find((line) => line.startsWith("data:"))?.slice(5).trim();
           if (!eventName || !dataLine) continue;
