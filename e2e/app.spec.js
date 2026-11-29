@@ -46,7 +46,7 @@ test("Question Solver streams answers, records practice feedback, and exports a 
   await page.locator("#question-paper-text").fill("Q1. Explain the OSI model.\nQ2. Explain TCP.");
   await page.getByRole("button", { name: /generate all answers/i }).click();
   await expect(page.getByRole("heading", { name: "All answers are ready" })).toBeVisible();
-  await expect(page.getByText("Q1. Explain the OSI model")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Q1. Explain the OSI model", exact: true })).toBeVisible();
   const pdfDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "PDF" }).click();
   const download = await pdfDownload;
@@ -61,7 +61,7 @@ test("Question Solver presents a useful API error instead of a blank page", asyn
   await page.route("**/api/answer-questions", async (route) => {
     await route.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ error: "Too many requests. Please try again shortly." }) });
   });
-  await page.getByRole("button", { name: "Question Solver" }).click();
+  await page.getByRole("button", { name: "Question Solver", exact: true }).click();
   await page.locator("#question-paper-text").fill("Q1. Explain the OSI model in detail.");
   await page.getByRole("button", { name: /generate all answers/i }).click();
   await expect(page.getByRole("alert")).toContainText(/rate-limited|too many requests/i);
