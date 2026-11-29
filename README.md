@@ -57,13 +57,13 @@ Not yet implemented:
 
 Notes, collections, study plans, quiz attempts, and settings are currently stored in browser `localStorage`; there is no cross-device account sync yet. Question Solver self-check feedback feeds topic-level weak-topic analytics.
 
-## Production checklist
+## Verification workflows\n\n- `npm test` runs unit and API contract tests.\n- `.github/workflows/e2e.yml` runs Playwright browser flows for navigation, Question Solver streaming, self-check persistence, PDF download, API error handling, and mobile overflow.\n- `.github/workflows/security-audit.yml` audits production dependencies. jsPDF is pinned to the patched 4.2.1 line.\n- `.github/workflows/production-check.yml` can be run manually with the deployed base URL; enable live AI tests only when you want real provider calls and accept provider usage.\n- `NOTEMAP_BASE_URL=https://your-deployment.example node scripts/verify-production.mjs` runs the deployment/API smoke checks. Set `RUN_LIVE_AI_TESTS=1` to test actual note, question, and image generation.\n\n## Production checklist
 
 Before making the public generation endpoint broadly available:
 - Add authentication and authorize every note read/write by verified user ID.
-- Add per-user/IP rate limits and request-size limits.
+- Configure the shared Upstash Redis rate limiter for cross-instance IP limits; add verified-user quotas after authentication exists.
 - Add usage quotas, cost monitoring, and abuse protection.
 - Validate and constrain all request fields on the server.
-- Add robust transcript-provider fallback and automated tests.
+- Run the CI unit/build suite, Playwright browser suite, and manual live AI verification workflow after each relevant release.
 - Configure multiple AI provider keys and monitor provider quotas, latency, and billing.
 - Add error monitoring and privacy/retention controls.
