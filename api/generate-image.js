@@ -10,9 +10,9 @@ export default async function handler(req, res) {
   if (prompt.length > 1200) return res.status(413).json({ error: "Image prompt is too long (maximum 1,200 characters)." });
 
   try {
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(IMAGE_MODEL) + ":generateContent?key=" + encodeURIComponent(apiKey);
+    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(IMAGE_MODEL) + ":generateContent";
     const response = await fetch(endpoint, {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       signal: AbortSignal.timeout(55000),
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: "Create one accurate educational illustration in a clean textbook infographic style, balanced composition, high contrast, legible minimal labels, no decorative border. " + prompt }]}],
