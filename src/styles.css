@@ -4355,11 +4355,11 @@ select:focus-visible {
   color: #7669e8; border-bottom: 1px solid #ececf3;
 }
 .command-search-row > svg { flex: 0 0 auto; font-size: 19px; }
-.command-search-row input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #272b40; font: 500 14px inherit; }
+.command-search-row input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #272b40; font: inherit; font-size: 14px; font-weight: 500; }
 .command-search-row input::placeholder { color: #9b9daf; }
 .command-search-row kbd, .command-palette-footer kbd {
   padding: 3px 6px; border: 1px solid #e2e3ed; border-radius: 5px; background: #f7f7fb;
-  color: #777b90; font: 700 9px inherit;
+  color: #777b90; font: inherit; font-size: 9px; font-weight: 700;
 }
 .command-palette-body { padding: 16px; overflow-y: auto; }
 .command-group-label { margin: 2px 0 11px; color: #8a8da1; font-size: 9px; font-weight: 850; letter-spacing: 1.15px; }
