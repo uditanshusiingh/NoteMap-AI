@@ -1613,3 +1613,208 @@
 .dark-theme .question-progress{background:#172236;border-color:#344156;color:#a3afc2}
 .dark-theme .question-progress-track{background:#344156}
 .dark-theme .question-progress-heading strong{color:#c4bfff}
+
+
+/* =========================================================
+   NOTEMAP AI — PREMIUM WORKSPACE REDESIGN
+   ========================================================= */
+:root {
+  --nm-ink: #171b35;
+  --nm-muted: #737b96;
+  --nm-line: #e9eaf4;
+  --nm-accent: #6658e8;
+  --nm-accent-2: #9588ff;
+  --nm-surface: rgba(255,255,255,.88);
+  --nm-shadow: 0 18px 48px rgba(37,35,91,.075);
+}
+body {
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(127,111,255,.10), transparent 32%),
+    radial-gradient(ellipse at 0% 45%, rgba(117,191,255,.08), transparent 28%),
+    #f5f6fc;
+  color: var(--nm-ink);
+}
+.sidebar {
+  width: 264px;
+  padding: 25px 17px 18px;
+  background: rgba(255,255,255,.92);
+  border-right: 1px solid rgba(225,227,242,.9);
+  box-shadow: 8px 0 36px rgba(33,37,83,.035);
+  backdrop-filter: blur(18px);
+}
+.brand { padding: 0 9px 38px; font-size: 21px; }
+.brand-mark {
+  width: 39px; height: 39px; border-radius: 13px;
+  background: linear-gradient(145deg,#8175ff,#5545d6);
+  box-shadow: 0 9px 22px rgba(102,88,232,.28);
+}
+.workspace-label { color: #a0a5bc; letter-spacing: 1.6px; padding-left: 12px; }
+.nav-link {
+  min-height: 44px; padding: 11px 13px; gap: 13px;
+  border-radius: 12px; color: #777f9a;
+  transition: background .2s ease,color .2s ease,transform .2s ease;
+}
+.nav-link:hover { background: #f5f4ff; color: #5d50d9; transform: translateX(2px); }
+.nav-link.active {
+  color: #5548d4;
+  background: linear-gradient(100deg,#eeecff,#f7f6ff);
+  box-shadow: inset 3px 0 #7568f0;
+}
+.nav-link.active svg { filter: drop-shadow(0 2px 4px rgba(102,88,232,.2)); }
+.sidebar-divider { background: #ececf5; margin: 19px 5px; }
+.upgrade-card {
+  position: relative; overflow: hidden;
+  background: linear-gradient(145deg,#f0eeff,#faf9ff 70%);
+  border: 1px solid #e6e2ff; border-radius: 16px;
+  padding: 17px; box-shadow: 0 10px 25px rgba(91,77,204,.07);
+}
+.upgrade-card:after {
+  content: ""; position: absolute; width: 105px; height: 105px;
+  border: 1px solid rgba(111,96,228,.13); border-radius: 50%;
+  right: -38px; top: -42px; box-shadow: 0 0 0 13px rgba(111,96,228,.035),0 0 0 27px rgba(111,96,228,.025);
+}
+.upgrade-icon { background: linear-gradient(145deg,#e5e0ff,#d8d1ff); border-radius: 10px; }
+.upgrade-card button { border-radius: 9px; padding: 9px 12px; box-shadow: 0 6px 15px rgba(102,88,232,.2); }
+.profile { border-color: #ececf4; padding-top: 15px; }
+.main-area { margin-left: 264px; }
+.topbar {
+  height: 72px; padding: 0 clamp(20px,3.2vw,48px);
+  background: rgba(255,255,255,.82);
+  border-bottom: 1px solid rgba(229,230,242,.9);
+  backdrop-filter: blur(18px);
+}
+.breadcrumb { font-weight: 600; }
+.breadcrumb strong { color: #5147c8; }
+.search-box {
+  width: 245px; height: 40px; border-radius: 12px;
+  background: #f8f8fc; border-color: #ececf4;
+  transition: border-color .2s,box-shadow .2s,background .2s;
+}
+.search-box:focus-within { background: #fff; border-color: #bdb6ff; box-shadow: 0 0 0 4px rgba(111,96,228,.09); }
+.search-box input { background: transparent; }
+.icon-button { width: 38px; height: 38px; display:grid; place-items:center; border-radius: 11px; background:#f7f7fc; }
+.icon-button:hover { background:#efedff; color:#6255df; }
+.top-avatar { width: 36px; height: 36px; border: 2px solid white; box-shadow: 0 0 0 1px #e5e2ff,0 4px 12px #33305a14; }
+.page-content { max-width: 1440px; padding: 35px clamp(20px,3.2vw,48px) 34px; }
+.welcome-row { margin-bottom: 26px; }
+.welcome-row h1 { font-size: clamp(30px,3vw,39px); letter-spacing: -1.8px; }
+.welcome-row h1 span {
+  background: linear-gradient(100deg,#6558e8,#a08bff);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.welcome-row p { font-size: 13px; color: #8188a1; }
+.date-pill { border-radius: 999px; background: rgba(255,255,255,.8); padding: 10px 15px; box-shadow: 0 5px 18px #29255a08; }
+.hero-card {
+  min-height: 270px; height: auto; border-radius: 22px;
+  padding: 35px 40px;
+  background:
+    radial-gradient(circle at 80% 25%,rgba(165,150,255,.28),transparent 27%),
+    linear-gradient(112deg,#222344 0%,#38336e 56%,#5b4eb5 100%);
+  box-shadow: 0 20px 45px rgba(48,43,115,.2);
+}
+.hero-card:before {
+  content:""; position:absolute; inset:0; opacity:.13; pointer-events:none;
+  background-image: radial-gradient(rgba(255,255,255,.7) .7px,transparent .7px);
+  background-size: 17px 17px;
+  mask-image: linear-gradient(90deg,transparent 20%,#000 100%);
+}
+.hero-card h2 { font-size: clamp(30px,3vw,38px); letter-spacing:-1.5px; }
+.hero-card p { font-size: 12px; max-width: 420px; }
+.hero-chip { border-radius:999px; padding:7px 12px; background:#ffffff14; }
+.hero-art { right: clamp(15px,5vw,75px); transform: scale(1.06); transform-origin:center right; }
+.generator-card,.result-card,.question-workspace-card,.settings-card {
+  border: 1px solid rgba(230,231,243,.95);
+  border-radius: 18px; background: rgba(255,255,255,.94);
+  box-shadow: 0 10px 32px rgba(36,38,82,.045);
+  transition: box-shadow .22s ease,border-color .22s ease,transform .22s ease;
+}
+.generator-card,.result-card { padding: 27px 29px; }
+.generator-card:hover,.result-card:hover { border-color:#dedbff; box-shadow: var(--nm-shadow); }
+.section-heading h3,.result-toolbar h3 { font-size: 19px; letter-spacing:-.6px; }
+.url-input,.transcript-area,.settings-input,.question-control,.question-textarea {
+  border-radius: 11px !important; border-color: #e5e7f1 !important;
+  transition: border-color .2s,box-shadow .2s !important;
+}
+.url-input:focus-within,.transcript-area:focus,.settings-input:focus,.question-control:focus,.question-textarea:focus {
+  border-color:#aaa1ff !important; box-shadow:0 0 0 4px rgba(111,96,228,.09) !important; outline:0;
+}
+.generate-button,.question-generate-button {
+  border-radius: 11px; background:linear-gradient(105deg,#6d60ed,#5547d4);
+  box-shadow:0 9px 20px rgba(99,84,222,.23);
+  transition:transform .2s,box-shadow .2s,filter .2s;
+}
+.generate-button:hover:not(:disabled),.question-generate-button:hover:not(:disabled) {
+  transform:translateY(-2px); box-shadow:0 13px 25px rgba(99,84,222,.3); filter:brightness(1.04);
+}
+.mode-switch button { border-radius:9px; padding:9px 12px; }
+.mode-switch button.selected { background:#efedff; border-color:#dcd7ff; color:#5b4ed7; }
+.notes-grid { gap:18px; }
+.note-card,.note-item,.collection-card {
+  border-radius:16px; border-color:#e9eaf3;
+  box-shadow:0 7px 22px rgba(37,39,81,.04);
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+.note-card:hover,.note-item:hover,.collection-card:hover {
+  transform:translateY(-4px); border-color:#dcd7ff; box-shadow:0 16px 32px rgba(42,39,104,.09);
+}
+.download-button { border-radius:9px; padding:10px 13px; transition:background .2s,border-color .2s; }
+.download-button:hover { background:#efedff; border-color:#dcd7ff; }
+.question-page-heading h1 { font-size:clamp(28px,3vw,38px); letter-spacing:-1.5px; }
+.question-workspace-card { padding:30px; }
+.question-card-heading h2 { font-size:19px; }
+.question-result-card { padding:26px 29px; }
+.settings-card { padding:23px; }
+button { cursor:pointer; }
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible {
+  outline:3px solid rgba(111,96,228,.3); outline-offset:2px;
+}
+@media (max-width: 1050px) {
+  .sidebar { width:240px; }
+  .main-area { margin-left:240px; }
+  .hero-art { right:8px; transform:scale(.88); }
+}
+@media (max-width: 760px) {
+  .sidebar { width:264px; }
+  .main-area { margin-left:0; }
+  .topbar { height:64px; padding:0 16px; }
+  .page-content { padding:25px 16px 28px; }
+  .welcome-row { align-items:flex-start; gap:12px; flex-direction:column; }
+  .welcome-row h1 { font-size:30px; }
+  .hero-card { min-height:260px; padding:25px 23px; }
+  .hero-art { opacity:.26; right:-75px; transform:scale(.75); }
+  .hero-copy { max-width:100%; }
+  .hero-card p { max-width:330px; }
+  .generator-card,.result-card { padding:19px; }
+  .question-workspace-card { padding:19px; }
+  .top-actions { gap:8px; }
+  .search-box { width:min(42vw,190px); }
+}
+@media (max-width: 420px) {
+  .search-box { width:132px; }
+  .breadcrumb { font-size:10px; }
+  .topbar { padding:0 11px; }
+  .hero-card h2 { font-size:29px; }
+  .hero-points { flex-wrap:wrap; gap:9px; }
+}
+.dark-theme body,.dark-theme .main-area { background:#111827; }
+.dark-theme .sidebar,.dark-theme .topbar { background:rgba(22,30,46,.94); border-color:#2c3850; }
+.dark-theme .nav-link:hover { background:#222c43; color:#c7c2ff; }
+.dark-theme .nav-link.active { background:linear-gradient(100deg,#302c58,#272541); color:#c7c2ff; box-shadow:inset 3px 0 #8c80ff; }
+.dark-theme .workspace-label,.dark-theme .breadcrumb,.dark-theme .profile small { color:#8793aa; }
+.dark-theme .breadcrumb strong { color:#c7c2ff; }
+.dark-theme .search-box,.dark-theme .icon-button { background:#172236; border-color:#344156; color:#aeb8cb; }
+.dark-theme .search-box input { color:#e5e7eb; }
+.dark-theme .date-pill { background:#1c2739; border-color:#344156; color:#aeb8cb; }
+.dark-theme .generator-card,.dark-theme .result-card,.dark-theme .settings-card,.dark-theme .question-workspace-card {
+  background:#1c2739; border-color:#344156; box-shadow:0 12px 32px rgba(0,0,0,.12);
+}
+.dark-theme .welcome-row h1,.dark-theme .section-heading h3,.dark-theme .result-toolbar h3 { color:#f1f5f9; }
+.dark-theme .welcome-row p,.dark-theme .section-heading p { color:#a3afc2; }
+.dark-theme .url-input,.dark-theme .transcript-area,.dark-theme .settings-input,.dark-theme .question-control,.dark-theme .question-textarea {
+  background:#111c2e !important; color:#e5e7eb !important; border-color:#39465d !important;
+}
+.dark-theme .mode-switch button { background:#172236; border-color:#344156; color:#aeb8cb; }
+.dark-theme .mode-switch button.selected { background:#302d59; border-color:#514a8a; color:#d1ccff; }
+.dark-theme .upgrade-card { background:linear-gradient(145deg,#292747,#20243b); border-color:#3d3a65; }
+.dark-theme .upgrade-card strong { color:#e5e7eb; }
+.dark-theme .upgrade-card p { color:#a3afc2; }
