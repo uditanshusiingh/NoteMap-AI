@@ -6,6 +6,28 @@ const LANGUAGE_RULES = {
   english: "Write entirely in clear academic English. Do not mix Hindi or Hinglish."
 };
 
+function splitIntoBatches(text, maxChars = 7000) {
+  const paragraphs = text.split(/\n\s*\n/);
+  const batches = [];
+  let current = "";
+  for (const raw of paragraphs) {
+    const block = raw.trim();
+    if (!block) continue;
+    if (block.length > maxChars) {
+      if (current) { batches.push(current); current = ""; }
+      let part = "";
+      for (const line of block.split("\n")) {
+        if (part && part.length + line.length + 1 > maxChars) { batches.push(part); part = ""; }
+        part += (part ? "\n" : "") + line;
+      }
+      if (part) batches.push(part);
+    } else if (current && current.length + block.length + 2 > maxChars) {
+      batches.push(current); current = block;
+    } else { current += (current ? "\n\n" : "") + block; }
+  }
+  if (current) batches.push(current);
+  return batches;
+}
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed." });
@@ -49,69 +71,40 @@ export default async function handler(req, res) {
       });
     }
 
-    const prompt = `
-You are an experienced university professor, examiner, and academic answer writer.
+    const batches = splitIntoBatches(questions);
+    const answerParts = [];
+    const usedProviders = new Set();
+    const usedModels = new Set();
+    console.log("[QUESTION SOLVER] Processing " + batches.length + " batch(es).");
 
-TASK
-Read the complete question list below and write an answer for EVERY question, in the exact original order. Do not skip, merge, rename, or silently omit any question.
-
-SUBJECT (if provided): ${String(subject).slice(0, 120) || "Not specified"}
-MARKS PER ANSWER: ${marks}
-
-LANGUAGE LOCK
-${LANGUAGE_RULES[selectedLanguage]}
-Apply this language rule to headings, explanations, examples, tables, and conclusions. Do not switch languages midway.
-
-ANSWER DEPTH BY MARKS
-- 1-2 marks: direct definition or key fact, with only essential explanation.
-- 3-5 marks: definition, explanation, 3-5 important points, and a relevant example where useful.
-- 6-10 marks: structured explanation, key components/steps, example, advantages or limitations where relevant, and a short conclusion.
-- 11-20 marks: comprehensive exam-ready answer with introduction, detailed sections, working/steps, examples, comparison tables where useful, advantages, limitations, applications, and conclusion as appropriate.
-Never pad answers with irrelevant content. Match depth to the marks.
-
-ACCURACY AND COMPLETENESS
-- Answer every question independently and completely.
-- Preserve sub-question labels such as (a), (b), (i), (ii).
-- If a question contains multiple parts, answer each part.
-- Explain formulas and define symbols. Show calculation steps for numerical questions.
-- Use correct terminology and do not invent data or assumptions.
-- If essential information is missing, state the assumption clearly.
-- Use Markdown only. Do not wrap the entire response in a code block.
-- Use clear headings and numbered question labels.
-- Use tables only when they improve comparison or readability.
-
-DIAGRAMS AND VISUALS
-- If a question is meaningfully improved by a flowchart, architecture diagram, process diagram, UML-style diagram, or labeled illustration, include a valid Mermaid diagram in a fenced \`\`\`mermaid code block.
-- Prefer Mermaid flowchart, sequenceDiagram, classDiagram, or stateDiagram-v2 syntax as appropriate.
-- Inside Mermaid code fences, put every Mermaid statement on its own actual line. Never type the literal characters \\n, \\r, or HTML <br> as line separators.
-- Keep node labels simple and quote labels containing parentheses, colons, ampersands, or punctuation, for example: A[\"Android Runtime (ART/Dalvik)\"].
-- Add a short explanation before or after each diagram.
-- Do not add diagrams to questions where they are unnecessary.
-- For every answer where a labeled illustration would materially improve understanding, you MUST include ONE image placeholder (maximum TWO per complete response) using this exact Markdown format: ![Detailed self-contained educational image prompt](generate-image). Do not omit it for visually explainable topics such as anatomy, hardware, architecture, scientific concepts, UI concepts, or historical objects. Alt text must describe subject, components, essential labels, composition, and clean textbook style. Write the image prompt in English even when the answer language is Hindi or Hinglish.
-- Use Mermaid for flowcharts, architecture, sequence, process, and UML-like diagrams. Do not invent remote image URLs; the app generates images from placeholders.
-- Mermaid fences must use actual line breaks between statements, never literal backslash-n sequences.
-
-OUTPUT STRUCTURE
-Start with a short title, then answer all questions in order. Use a heading for each question, repeat the question in a concise form, then provide the answer. Finish with a brief key-points recap only if it adds value.
-
-QUESTION PAPER
----
-${questions}
----
-
-Before responding, verify that every question and sub-question above has a corresponding answer.
-`;
-
-    const generated = await generateWithFallback(aiContext, prompt, {
-      maxOutputTokens: 6000
-    });
-
-    const answerText = String(generated.text || "").trim();
-
-    if (!answerText) {
-      throw new Error("The AI provider returned an empty answer.");
+    for (let index = 0; index < batches.length; index += 1) {
+      const batchPrompt = [
+        "You are an experienced university professor, examiner, and academic answer writer.",
+        "Answer EVERY question in this batch in original order. Do not skip or merge questions.",
+        "This is batch " + (index + 1) + " of " + batches.length + ". Answer only questions in this batch.",
+        "Subject: " + (String(subject).slice(0, 120) || "Not specified"),
+        "Marks per answer: " + marks,
+        "LANGUAGE LOCK: " + LANGUAGE_RULES[selectedLanguage],
+        "Match depth to marks: 1-2 direct; 3-5 definition, explanation and points; 6-10 structured detail and example; 11-20 comprehensive exam-ready answer.",
+        "Preserve question and sub-question labels. Explain formulas and show numerical steps. Do not invent data. State assumptions when needed.",
+        "Use clear Markdown headings and tables only when useful. Do not wrap the response in a code block.",
+        "Use Mermaid fenced diagrams only when useful; each Mermaid statement must be on its own actual line.",
+        "For a visually helpful labeled illustration, include at most one placeholder in this batch: ![Detailed English image prompt](generate-image). Do not invent remote image URLs.",
+        "Start with the original question labels. Do not add a batch title or recap.",
+        "QUESTION PAPER BATCH " + (index + 1) + " OF " + batches.length + ":\n---\n" + batches[index] + "\n---",
+        "Verify that every question in this batch has a corresponding answer."
+      ].join("\n\n");
+      console.log("[QUESTION SOLVER] Generating batch " + (index + 1) + "/" + batches.length + ".");
+      const generated = await generateWithFallback(aiContext, batchPrompt, { maxOutputTokens: 6000 });
+      const answerText = String(generated.text || "").trim();
+      if (!answerText) throw new Error("AI returned an empty answer for batch " + (index + 1) + " of " + batches.length + ".");
+      answerParts.push(answerText);
+      usedProviders.add(generated.provider);
+      usedModels.add(generated.model);
     }
 
+    const answerText = answerParts.join("\n\n---\n\n").trim();
+    if (!answerText) throw new Error("The AI provider returned an empty answer.");
     return res.status(200).json({
       answers: answerText,
       provider: generated.provider,
