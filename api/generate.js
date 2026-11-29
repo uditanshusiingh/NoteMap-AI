@@ -348,7 +348,7 @@ Every table must follow this exact structure:
 - Never end with an unfinished sentence or incomplete heading.
 
 VISUAL LEARNING ASSETS
-- When a concept genuinely benefits from an illustration (not a flowchart), add at most ONE image placeholder in this transcript section using: ![Detailed self-contained educational image prompt](generate-image).
+- When a concept genuinely benefits from an illustration (not a flowchart), you MUST include ONE image placeholder in this transcript section using exactly: ![Detailed self-contained educational image prompt](generate-image). Do not omit it for visually explainable topics such as anatomy, hardware, architecture, scientific concepts, UI concepts, or historical objects.
 - Alt text must describe the subject, important components, essential labels, composition, and clean educational illustration style.
 - Use Mermaid code fences for flowcharts and architecture/process diagrams. Never invent remote image URLs.
 
