@@ -296,6 +296,7 @@ export default function App() {
   const [subjectFilter, setSubjectFilter] = useState("All");
   const [previewNote, setPreviewNote] = useState(null);
   const [editingNote, setEditingNote] = useState(null);
+  const [copyStatus, setCopyStatus] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
 
   // Notes management
@@ -471,6 +472,13 @@ export default function App() {
     [notes]
   );
   const continueNote = recentDashboardNotes[0] || null;
+  const previewHeadings = useMemo(() => {
+    if (!previewNote?.content) return [];
+    return previewNote.content.split("\n").flatMap((line) => {
+      const match = /^(#{1,3})\\s+(.+?)\\s*#*\\s*$/.exec(line.trim());
+      return match ? [{ level: match[1].length, title: match[2].replace(/\\*\\*/g, "").replace(/\\*/g, "").trim() }] : [];
+    }).map((heading, index) => ({ ...heading, id: `note-heading-${index}` }));
+  }, [previewNote?.content]);
   const chartMax = Math.max(1, ...weeklyActivity.map((day) => day.count));
   const chartPoints = weeklyActivity
     .map((day, index) => `${35 + index * 105},${106 - (day.count / chartMax) * 76}`)
@@ -1089,8 +1097,8 @@ export default function App() {
   }
 
   // PDF Download
-  async function downloadPdf() {
-    if (!result) return;
+  async function downloadPdf(content = result, title = "Your Study Notes") {
+    if (!content) return;
 
     const container = document.createElement("div");
 
@@ -1148,7 +1156,7 @@ export default function App() {
                 margin: "0 0 10px"
               }}
             >
-              📚 Your Study Notes
+              📚 {title}
             </h1>
 
             <p
@@ -1449,7 +1457,7 @@ export default function App() {
               )
             }}
           >
-            {result}
+            {content}
           </ReactMarkdown>
 
           <div
@@ -1476,7 +1484,7 @@ export default function App() {
 
       const options = {
         margin: [12, 10, 16, 10],
-        filename: "notemap-study-notes.pdf",
+        filename: `${String(title || "notemap-study-notes").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "notemap-study-notes"}.pdf`,
         image: {
           type: "jpeg",
           quality: 0.98
@@ -1552,28 +1560,67 @@ export default function App() {
   }
 
   // Markdown Download
-  function downloadTxt() {
-    if (!result) return;
+  function downloadTxt(content = result, title = "notemap-study-notes") {
+    if (!content) return;
 
-    const utf8Content = "\uFEFF" + result;
-
-    const blob = new Blob([utf8Content], {
-      type: "text/markdown;charset=utf-8"
-    });
-
+    const utf8Content = "\uFEFF" + content;
+    const blob = new Blob([utf8Content], { type: "text/markdown;charset=utf-8" });
     const a = document.createElement("a");
     const objectUrl = URL.createObjectURL(blob);
+    const filename = String(title || "notemap-study-notes").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "notemap-study-notes";
 
     a.href = objectUrl;
-    a.download = "notemap-study-notes.md";
-
+    a.download = `${filename}.md`;
     document.body.appendChild(a);
     a.click();
     a.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  }
 
-    setTimeout(() => {
-      URL.revokeObjectURL(objectUrl);
-    }, 1000);
+  async function copyNoteContent(content) {
+    if (!content) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopyStatus("Copied");
+    } catch (error) {
+      const textArea = document.createElement("textarea");
+      textArea.value = content;
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      document.body.appendChild(textArea);
+      textArea.select();
+      const copied = document.execCommand("copy");
+      textArea.remove();
+      setCopyStatus(copied ? "Copied" : "Copy failed");
+    }
+    window.setTimeout(() => setCopyStatus(""), 1800);
+  }
+
+  function toggleSectionBookmark(noteId, headingId, headingText) {
+    setNotes((previous) => previous.map((note) => {
+      if (note.id !== noteId) return note;
+      const bookmarks = note.bookmarkedSections || [];
+      const exists = bookmarks.some((item) => item.id === headingId);
+      const nextBookmarks = exists
+        ? bookmarks.filter((item) => item.id !== headingId)
+        : [...bookmarks, { id: headingId, title: headingText }];
+      return { ...note, bookmarkedSections: nextBookmarks };
+    }));
+    setPreviewNote((previous) => {
+      if (!previous || previous.id !== noteId) return previous;
+      const bookmarks = previous.bookmarkedSections || [];
+      const exists = bookmarks.some((item) => item.id === headingId);
+      return {
+        ...previous,
+        bookmarkedSections: exists
+          ? bookmarks.filter((item) => item.id !== headingId)
+          : [...bookmarks, { id: headingId, title: headingText }]
+      };
+    });
+  }
+
+  function jumpToNoteSection(headingId) {
+    document.getElementById(headingId)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // Bookmark toggle
@@ -3067,14 +3114,64 @@ export default function App() {
                 </div>
                 <button type="button" className="note-preview-close" onClick={() => setPreviewNote(null)} aria-label="Close note preview">×</button>
               </div>
-              <div className="note-preview-content">
-                {previewNote.content?.trim()
-                  ? <MarkdownWithDiagrams>{previewNote.content}</MarkdownWithDiagrams>
-                  : <div className="note-preview-empty">This starter note is a sample library item and does not contain generated note content yet. Generate a note from a YouTube lecture to see its full content here.</div>}
+              <div className="note-reader-toolbar">
+                <div className="note-reader-actions">
+                  <button type="button" onClick={() => copyNoteContent(previewNote.content)}><FiFileText /> {copyStatus || "Copy notes"}</button>
+                  <button type="button" onClick={() => downloadTxt(previewNote.content, previewNote.title)}><FiDownload /> Markdown</button>
+                  <button type="button" onClick={() => downloadPdf(previewNote.content, previewNote.title)}><FiDownload /> PDF</button>
+                </div>
+                <span className="note-reader-bookmark-count"><FiBookmark /> {(previewNote.bookmarkedSections || []).length} bookmarked sections</span>
+              </div>
+              <div className="note-reader-layout">
+                {previewHeadings.length > 0 && (
+                  <aside className="note-reader-toc">
+                    <div className="note-reader-toc-title">ON THIS PAGE</div>
+                    {previewHeadings.map((heading) => (
+                      <button type="button" key={heading.id} className={`note-reader-toc-link level-${heading.level}`} onClick={() => jumpToNoteSection(heading.id)}>{heading.title}</button>
+                    ))}
+                    {(previewNote.bookmarkedSections || []).length > 0 && (
+                      <div className="note-reader-saved">
+                        <div className="note-reader-toc-title">BOOKMARKED</div>
+                        {previewNote.bookmarkedSections.map((bookmark) => (
+                          <button type="button" key={bookmark.id} onClick={() => jumpToNoteSection(bookmark.id)}><FiBookmark /> {bookmark.title}</button>
+                        ))}
+                      </div>
+                    )}
+                  </aside>
+                )}
+                <div className="note-preview-content">
+                  {previewNote.content?.trim() ? (() => {
+                    let headingIndex = 0;
+                    const renderHeading = (Tag) => ({ children }) => {
+                      const current = previewHeadings[headingIndex++];
+                      if (!current) return <Tag>{children}</Tag>;
+                      const isBookmarked = (previewNote.bookmarkedSections || []).some((item) => item.id === current.id);
+                      return <Tag id={current.id} className="note-reader-heading">
+                        <span>{children}</span>
+                        <button type="button" className={`section-bookmark-button ${isBookmarked ? "is-bookmarked" : ""}`} title={isBookmarked ? "Remove section bookmark" : "Bookmark this section"} aria-label={isBookmarked ? "Remove section bookmark" : "Bookmark this section"} onClick={() => toggleSectionBookmark(previewNote.id, current.id, current.title)}><FiBookmark fill={isBookmarked ? "currentColor" : "none"} /></button>
+                      </Tag>;
+                    };
+                    return <ReactMarkdown components={{
+                      h1: renderHeading("h1"),
+                      h2: renderHeading("h2"),
+                      h3: renderHeading("h3"),
+                      code({ className, children, ...props }) {
+                        const match = /language-(\\w+)/.exec(className || "");
+                        const source = String(children).replace(/\\n$/, "");
+                        if (match?.[1]?.toLowerCase() === "mermaid") return <MermaidDiagram chart={source} />;
+                        return <code className={className} {...props}>{children}</code>;
+                      },
+                      img({ src, alt, ...props }) {
+                        if (src === "generate-image" || src === "notemap-ai-image") return <GeneratedImage prompt={alt} />;
+                        return <img src={src} alt={alt || ""} loading="lazy" {...props} />;
+                      }
+                    }}>{previewNote.content}</ReactMarkdown>;
+                  })() : <div className="note-preview-empty">This starter note is a sample library item and does not contain generated note content yet. Generate a note from a YouTube lecture to see its full content here.</div>}
+                </div>
               </div>
               <div className="note-preview-footer">
                 <span>{previewNote.date || "Recently added"}</span>
-                <button type="button" onClick={() => setPreviewNote(null)}>Close preview</button>
+                <button type="button" onClick={() => setPreviewNote(null)}>Close reader</button>
               </div>
             </section>
           </div>
