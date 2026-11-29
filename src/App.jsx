@@ -349,6 +349,7 @@ export default function App() {
     catch { return "grid"; }
   });
   const [subjectFilter, setSubjectFilter] = useState("All");
+  const [selectedNoteIds, setSelectedNoteIds] = useState([]);
   const [previewNote, setPreviewNote] = useState(null);
   const [editingNote, setEditingNote] = useState(null);
   const [copyStatus, setCopyStatus] = useState("");
@@ -385,11 +386,30 @@ export default function App() {
   }, [notes]);
 
   // Collections management
-  const [collections, setCollections] = useState([
-    { id: 1, name: "DSA", color: "violet" },
-    { id: 2, name: "Web Development", color: "blue" },
-    { id: 3, name: "University", color: "orange" }
-  ]);
+  const [collections, setCollections] = useState(() => {
+    try {
+      const stored = localStorage.getItem("notemap-collections");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (error) {
+      console.error("Failed to load collections:", error);
+    }
+    return [
+      { id: 1, name: "DSA", color: "violet" },
+      { id: 2, name: "Web Development", color: "blue" },
+      { id: 3, name: "University", color: "orange" }
+    ];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("notemap-collections", JSON.stringify(collections));
+    } catch (error) {
+      console.error("Failed to save collections:", error);
+    }
+  }, [collections]);
 
   const [newCollectionName, setNewCollectionName] = useState("");
   const [selectedCollection, setSelectedCollection] = useState("All");
@@ -1853,6 +1873,40 @@ export default function App() {
     );
   }
 
+  // Bulk library actions
+  function toggleNoteSelection(noteId) {
+    setSelectedNoteIds((previous) => previous.includes(noteId)
+      ? previous.filter((id) => id !== noteId)
+      : [...previous, noteId]);
+  }
+
+  function bulkMoveNotes(collectionName) {
+    if (!selectedNoteIds.length) return;
+    setNotes((previous) => previous.map((note) => selectedNoteIds.includes(note.id)
+      ? { ...note, collection: collectionName }
+      : note));
+    setSelectedNoteIds([]);
+  }
+
+  function bulkToggleSaved() {
+    if (!selectedNoteIds.length) return;
+    const selected = notes.filter((note) => selectedNoteIds.includes(note.id));
+    const shouldSave = !selected.every((note) => note.saved);
+    setNotes((previous) => previous.map((note) => selectedNoteIds.includes(note.id)
+      ? { ...note, saved: shouldSave }
+      : note));
+    setSelectedNoteIds([]);
+  }
+
+  function bulkDeleteNotes() {
+    if (!selectedNoteIds.length) return;
+    const confirmed = window.confirm(`Delete ${selectedNoteIds.length} selected notes? This cannot be undone.`);
+    if (!confirmed) return;
+    setNotes((previous) => previous.filter((note) => !selectedNoteIds.includes(note.id)));
+    if (previewNote && selectedNoteIds.includes(previewNote.id)) setPreviewNote(null);
+    setSelectedNoteIds([]);
+  }
+
   // Change note collection
   function changeNoteCollection(noteId, collectionName) {
     setNotes((previous) =>
@@ -1887,7 +1941,8 @@ export default function App() {
   // Reusable note card
   function renderNoteCard(note) {
     return (
-      <article className="note-card" key={note.id}>
+      <article className={`note-card ${selectedNoteIds.includes(note.id) ? "note-card-selected" : ""}`} key={note.id}>
+        <label className="note-select-control"><input type="checkbox" checked={selectedNoteIds.includes(note.id)} onChange={() => toggleNoteSelection(note.id)} aria-label={`Select ${note.title}`} /><span>Select</span></label>
         <div className={`note-icon ${note.color}`}>
           <FiFileText />
         </div>
@@ -2705,6 +2760,7 @@ export default function App() {
               </div>
 
               <div className="library-controls">
+                <label className="library-filter"><span>Sort by</span><select value={noteSort} onChange={(e) => setNoteSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select></label>
                 {(search || subjectFilter !== "All" || selectedCollection !== "All") && (
                   <button
                     type="button"
@@ -2746,6 +2802,16 @@ export default function App() {
               </div>
             </div>
 
+            {filtered.length > 0 && <div className="library-bulk-bar">
+              <label><input type="checkbox" checked={filtered.length > 0 && filtered.every((note) => selectedNoteIds.includes(note.id))} onChange={(e) => setSelectedNoteIds(e.target.checked ? filtered.map((note) => note.id) : [])} /> Select all visible</label>
+              <span>{selectedNoteIds.length} selected</span>
+              {selectedNoteIds.length > 0 && <>
+                <select aria-label="Move selected notes to collection" defaultValue="" onChange={(e) => { if (e.target.value) bulkMoveNotes(e.target.value); }}><option value="" disabled>Move to collection…</option><option value="Uncategorized">Uncategorized</option>{collections.map((collection) => <option key={collection.id} value={collection.name}>{collection.name}</option>)}</select>
+                <button type="button" onClick={bulkToggleSaved}>Save / unsave</button>
+                <button type="button" className="bulk-delete-button" onClick={bulkDeleteNotes}>Delete selected</button>
+                <button type="button" onClick={() => setSelectedNoteIds([])}>Clear selection</button>
+              </>}
+            </div>}
             <div className={`notes-grid ${noteView === "list" ? "notes-list-view" : ""}`}>
               {filtered.map(renderNoteCard)}
             </div>
