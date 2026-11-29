@@ -4458,3 +4458,34 @@ select:focus-visible {
   background: linear-gradient(90deg, rgba(185, 195, 215, .08) 20%, rgba(185, 195, 215, .17) 45%, rgba(185, 195, 215, .08) 70%);
   background-size: 220% 100%;
 }
+
+
+/* AI Note Generator 2.0 — subject targeting */
+.generator-subject-field {
+  display: flex; flex-direction: column; gap: 8px; margin: 17px 0 12px;
+}
+.generator-subject-field > label {
+  display: flex; align-items: center; gap: 8px;
+}
+.generator-subject-field > label span {
+  padding: 3px 7px; border: 1px solid #e7e5f7; border-radius: 20px;
+  color: #8278c8; background: #f6f5ff; font-size: 8px; letter-spacing: .6px;
+}
+.generator-subject-field > input {
+  width: 100%; min-height: 44px; padding: 0 13px; border: 1px solid var(--border-color, #e4e6ef);
+  border-radius: 10px; outline: none; background: var(--input-bg, #fff); color: var(--text-primary, #30364b);
+  font: inherit; font-size: 12px; transition: border-color .16s ease, box-shadow .16s ease;
+}
+.generator-subject-field > input:focus {
+  border-color: #8a7cf0; box-shadow: 0 0 0 3px rgba(119, 103, 230, .12);
+}
+.generator-subject-field > input::placeholder { color: #a0a3b2; }
+.generator-subject-field > small { color: var(--text-muted, #85899a); font-size: 10px; line-height: 1.5; }
+.dark-theme .generator-subject-field > label span { border-color: #46416f; color: #c3baff; background: #302d4c; }
+.dark-theme .generator-subject-field > input { border-color: #3c4960; background: #202c41; color: #edf1f8; }
+.dark-theme .generator-subject-field > input::placeholder { color: #8793a8; }
+.dark-theme .generator-subject-field > small { color: #a4aec0; }
+@media (max-width: 640px) {
+  .generator-subject-field { margin: 14px 0 10px; }
+  .generator-subject-field > input { min-height: 46px; }
+}
