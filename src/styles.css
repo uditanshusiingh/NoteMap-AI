@@ -1508,3 +1508,84 @@
   color: #c4beff;
 }
 .dark-theme .sidebar-collapse-toggle:hover { background: #302e57; }
+
+
+/* Dark theme: readable generated answers and Markdown content */
+.dark-theme .markdown-output {
+  color: #d8e0ef !important;
+  background: transparent;
+  opacity: 1;
+}
+.dark-theme .markdown-output :where(p, li, span, td, th, blockquote, dt, dd) {
+  color: #d8e0ef;
+}
+.dark-theme .markdown-output :where(h1, h2, h3, h4, h5, h6) {
+  color: #f4f5ff !important;
+}
+.dark-theme .markdown-output :where(strong, b) {
+  color: #ffffff !important;
+  font-weight: 750;
+}
+.dark-theme .markdown-output :where(em, i) {
+  color: #e8e5ff;
+}
+.dark-theme .markdown-output a {
+  color: #b8afff;
+  text-decoration-color: #8178f0;
+}
+.dark-theme .markdown-output hr {
+  border-color: #46516a;
+}
+.dark-theme .markdown-output :where(table) {
+  color: #d8e0ef;
+  border-color: #46516a;
+}
+.dark-theme .markdown-output :where(th, td) {
+  border-color: #46516a !important;
+  background: #252f43;
+  color: #e4eaf5;
+}
+.dark-theme .markdown-output th {
+  background: #303957;
+  color: #ffffff;
+}
+.dark-theme .markdown-output blockquote {
+  border-left-color: #8b80f4;
+  background: #252b42;
+  color: #d8e0ef;
+  padding: 10px 14px;
+  border-radius: 0 8px 8px 0;
+}
+.dark-theme .markdown-output :not(pre) > code {
+  color: #e6ddff;
+  background: #30304c;
+  border: 1px solid #494568;
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.dark-theme .markdown-output pre {
+  background: #111827 !important;
+  color: #e5e7eb !important;
+  border: 1px solid #39445b;
+  overflow-x: auto;
+}
+.dark-theme .markdown-output pre code {
+  color: #e5e7eb !important;
+  background: transparent;
+  border: 0;
+}
+.dark-theme .result-card .section-kicker,
+.dark-theme .result-card h2,
+.dark-theme .result-card h3,
+.dark-theme .result-card h4 {
+  color: #f1f4ff;
+}
+.dark-theme .result-card p,
+.dark-theme .result-card .question-field-help {
+  color: #c4cede;
+}
+.dark-theme .diagram-error {
+  color: #f1d7d7;
+  background: #34252f;
+  border: 1px solid #69414c;
+}
