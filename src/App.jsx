@@ -406,7 +406,8 @@ export default function App() {
         .toLowerCase()
         .includes(search.toLowerCase());
       const matchesSubject = subjectFilter === "All" || note.subject === subjectFilter;
-      return matchesSearch && matchesSubject;
+      const matchesCollection = selectedCollection === "All" || (note.collection || "Uncategorized") === selectedCollection;
+      return matchesSearch && matchesSubject && matchesCollection;
     });
 
     if (noteSort === "oldest") {
