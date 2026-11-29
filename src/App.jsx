@@ -187,7 +187,10 @@ function MarkdownWithDiagrams({ children }) {
         const match = /language-(\w+)/.exec(className || "");
         const code = String(codeChildren).replace(/\n$/, "");
         if (match?.[1]?.toLowerCase() === "mermaid") return <MermaidDiagram chart={code} />;
-        return <code className={className} {...props}>{codeChildren}</code>;
+        return <code className={`markdown-code ${className || ""}`} {...props}>{codeChildren}</code>;
+      },
+      pre({ children, ...props }) {
+        return <pre className="markdown-code-block" {...props}>{children}</pre>;
       },
       img({ src, alt, ...props }) {
         if (src === "generate-image" || src === "notemap-ai-image") {
