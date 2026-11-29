@@ -78,3 +78,45 @@ test("layout does not overflow on a narrow mobile viewport", async ({ page }) =>
   const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
+
+test("Question Solver automatically updates topic accuracy from per-question feedback", async ({ page }) => {
+  const answers = "## Q1. Explain recursion\\n\\nRecursion is a function calling itself.\\n\\n## Q2. Explain iteration\\n\\nIteration repeats a block using loops.";
+  await page.route("**/api/answer-questions", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      headers: { "Cache-Control": "no-cache" },
+      body: [
+        "event: start\\ndata: {\\"totalBatches\\":1}\\n\\n",
+        "event: progress\\ndata: {\\"currentBatch\\":1,\\"totalBatches\\":1,\\"status\\":\\"completed\\"}\\n\\n",
+        "event: complete\\ndata: " + JSON.stringify({ answers }) + "\\n\\n"
+      ].join("")
+    });
+  });
+
+  await page.locator(".sidebar .nav-link").filter({ hasText: "Question Solver" }).first().click();
+  await page.locator("#question-subject").fill("DSA");
+  await page.locator("#question-paper-text").fill("Q1. Explain recursion.\\nQ2. Explain iteration.");
+  await page.getByRole("button", { name: /generate all answers/i }).click();
+  await expect(page.getByRole("heading", { name: "All answers are ready" })).toBeVisible();
+
+  const firstQuestion = page.locator("#question-answer-0");
+  const secondQuestion = page.locator("#question-answer-1");
+  await firstQuestion.getByRole("button", { name: "Need practice" }).click();
+  await secondQuestion.getByRole("button", { name: "I understand" }).click();
+
+  let attempts = await page.evaluate(() => JSON.parse(localStorage.getItem("notemap-quiz-attempts") || "[]"));
+  let topicAttempts = attempts.filter((attempt) => attempt.source === "question-solver" && attempt.topic === "DSA");
+  expect(topicAttempts).toHaveLength(2);
+  expect(topicAttempts.reduce((sum, attempt) => sum + attempt.total, 0)).toBe(2);
+  expect(topicAttempts.reduce((sum, attempt) => sum + attempt.correct, 0)).toBe(1);
+  expect(topicAttempts.flatMap((attempt) => attempt.missedQuestions)).toContain("Q1. Explain recursion");
+
+  // Changing an answer's self-assessment updates that question's record instead of duplicating it.
+  await firstQuestion.getByRole("button", { name: "I understand" }).click();
+  attempts = await page.evaluate(() => JSON.parse(localStorage.getItem("notemap-quiz-attempts") || "[]"));
+  topicAttempts = attempts.filter((attempt) => attempt.source === "question-solver" && attempt.topic === "DSA");
+  expect(topicAttempts).toHaveLength(2);
+  expect(topicAttempts.reduce((sum, attempt) => sum + attempt.correct, 0)).toBe(2);
+  expect(topicAttempts.flatMap((attempt) => attempt.missedQuestions)).toHaveLength(0);
+});
