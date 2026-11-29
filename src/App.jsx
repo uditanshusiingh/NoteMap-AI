@@ -714,7 +714,6 @@ export default function App() {
             }
             .question-pdf-content h1,
             .question-pdf-content h2,
-            .question-pdf-content h3,
             .question-pdf-content h4 {
               display: block !important;
               width: 100% !important;
@@ -724,6 +723,25 @@ export default function App() {
               break-after: avoid-page !important;
               page-break-inside: avoid !important;
               break-inside: avoid-page !important;
+            }
+            /* Keep diagram headings independent from tall diagrams to avoid blank pages. */
+            .question-pdf-content h3 {
+              page-break-after: auto !important;
+              break-after: auto !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
+            }
+            .question-pdf-content .mermaid-diagram {
+              display: block !important;
+              width: 100% !important;
+              max-width: 100% !important;
+              page-break-inside: auto !important;
+              break-inside: auto !important;
+            }
+            .question-pdf-content .mermaid-diagram svg {
+              display: block !important;
+              max-width: 100% !important;
+              height: auto !important;
             }
             .question-pdf-content h1 { margin: 24px 0 12px !important; }
             .question-pdf-content h2 { margin: 20px 0 10px !important; }
@@ -876,7 +894,7 @@ export default function App() {
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
         pagebreak: {
           mode: ["css", "legacy"],
-          avoid: ["h1", "h2", "h3", "h4", "blockquote", "tr"]
+          avoid: ["h1", "h2", "h4", "blockquote", "tr"]
         }
       };
 
