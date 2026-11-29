@@ -1589,3 +1589,14 @@
   background: #34252f;
   border: 1px solid #69414c;
 }
+
+
+.generated-image-figure { margin: 18px 0 24px; padding: 12px; border: 1px solid #dce2ee; border-radius: 14px; background: #fff; max-width: 760px; }
+.generated-image-figure img { display: block; width: 100%; max-height: 480px; object-fit: contain; border-radius: 9px; background: #f8fafc; }
+.generated-image-figure figcaption { margin-top: 8px; color: #7b8497; font-size: 12px; text-align: center; }
+.generated-image-status, .generated-image-error { margin: 16px 0; padding: 16px; border: 1px dashed #8b83e8; border-radius: 12px; color: #655bd1; background: rgba(111,99,220,.08); font-size: 13px; }
+.generated-image-error { border-color: #d58a8a; color: #b45353; background: rgba(190,70,70,.08); }
+.dark-theme .generated-image-figure { background: #202b3e; border-color: #46536b; }
+.dark-theme .generated-image-figure figcaption { color: #aeb9cc; }
+.dark-theme .generated-image-status { color: #c4beff; background: #292747; border-color: #6b63c9; }
+.dark-theme .generated-image-error { color: #fecaca; background: #34252f; border-color: #87515d; }
