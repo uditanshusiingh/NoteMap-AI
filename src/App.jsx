@@ -953,8 +953,8 @@ export default function App() {
               display: block !important;
               width: 100% !important;
               max-width: 100% !important;
-              height: 580px !important;
-              max-height: 580px !important;
+              height: 300px !important;
+              max-height: 300px !important;
               overflow: hidden !important;
               page-break-inside: avoid !important;
               break-inside: avoid-page !important;
@@ -974,6 +974,23 @@ export default function App() {
               max-width: 100% !important;
               max-height: 100% !important;
               preserveAspectRatio: xMidYMid meet;
+            }
+            .question-pdf-content img,
+            .question-pdf-content .generated-image-figure img {
+              display: block !important;
+              width: auto !important;
+              max-width: 78% !important;
+              height: auto !important;
+              max-height: 280px !important;
+              object-fit: contain !important;
+              margin: 12px auto !important;
+            }
+            .question-pdf-content .generated-image-figure {
+              max-width: 100% !important;
+              margin: 12px auto !important;
+              padding: 8px !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
             }
             .question-pdf-content h1 { margin: 24px 0 12px !important; }
             .question-pdf-content h2 { margin: 20px 0 10px !important; }
@@ -1271,8 +1288,8 @@ export default function App() {
             .pdf-document .mermaid-diagram {
               display: block !important;
               width: 100% !important;
-              height: 580px !important;
-              max-height: 580px !important;
+              height: 300px !important;
+              max-height: 300px !important;
               overflow: hidden !important;
               page-break-inside: avoid !important;
               break-inside: avoid-page !important;
@@ -1291,6 +1308,23 @@ export default function App() {
               height: 100% !important;
               max-width: 100% !important;
               max-height: 100% !important;
+            }
+            .pdf-document img,
+            .pdf-document .generated-image-figure img {
+              display: block !important;
+              width: auto !important;
+              max-width: 78% !important;
+              height: auto !important;
+              max-height: 280px !important;
+              object-fit: contain !important;
+              margin: 12px auto !important;
+            }
+            .pdf-document .generated-image-figure {
+              max-width: 100% !important;
+              margin: 12px auto !important;
+              padding: 8px !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
             }
           `}</style>
           <ReactMarkdown
