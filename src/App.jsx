@@ -288,6 +288,7 @@ export default function App() {
     }
   });
   const [search, setSearch] = useState("");
+  const [noteSort, setNoteSort] = useState("newest");
   const [showTranscript, setShowTranscript] = useState(false);
 
   // Notes management
@@ -397,12 +398,22 @@ export default function App() {
       filteredNotes = filteredNotes.slice(0, 3);
     }
 
-    return filteredNotes.filter((note) =>
+    const matchingNotes = filteredNotes.filter((note) =>
       `${note.title} ${note.subject} ${note.tag}`
         .toLowerCase()
         .includes(search.toLowerCase())
     );
-  }, [notes, search, active, selectedCollection]);
+
+    if (noteSort === "oldest") {
+      matchingNotes.sort((a, b) => a.createdAt - b.createdAt);
+    } else if (noteSort === "title") {
+      matchingNotes.sort((a, b) => a.title.localeCompare(b.title));
+    } else {
+      matchingNotes.sort((a, b) => b.createdAt - a.createdAt);
+    }
+
+    return matchingNotes;
+  }, [notes, search, active, selectedCollection, noteSort]);
 
   // Navigation helper
   function navigateTo(page) {
@@ -1761,6 +1772,22 @@ export default function App() {
           </div>
 
           <div className="top-actions">
+            {["My notes", "Recent", "Saved"].includes(active) && (
+              <label className="notes-sort-control">
+                <FiSliders aria-hidden="true" />
+                <span className="sr-only">Sort notes</span>
+                <select
+                  aria-label="Sort notes"
+                  value={noteSort}
+                  onChange={(e) => setNoteSort(e.target.value)}
+                >
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="title">A–Z</option>
+                </select>
+              </label>
+            )}
+
             <div className="search-box">
               <FiSearch />
 
