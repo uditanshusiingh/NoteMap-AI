@@ -778,6 +778,7 @@ export default function App() {
                   if (match?.[1]?.toLowerCase() === "mermaid") {
                     return <MermaidDiagram chart={source} />;
                   }
+                  if (!className) return <code style={{ fontFamily: "monospace", fontSize: "0.92em", background: "#f1f5f9", color: "#7c3aed", padding: "2px 5px", borderRadius: "4px" }}>{children}</code>;
                   return <pre style={{ background: "#172033", color: "#e2e8f0", padding: "14px", borderRadius: "8px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "10px", lineHeight: 1.6, margin: "14px 0" }}><code>{children}</code></pre>;
                 },
                 img: ({ src, alt, ...props }) => {
@@ -958,6 +959,7 @@ export default function App() {
                   if (match?.[1]?.toLowerCase() === "mermaid") {
                     return <MermaidDiagram chart={source} />;
                   }
+                  if (!className) return <code style={{ fontFamily: "monospace", fontSize: "0.92em", background: "#f1f5f9", color: "#7c3aed", padding: "2px 5px", borderRadius: "4px" }}>{children}</code>;
                   return <pre style={{ background: "#172033", color: "#e2e8f0", padding: "14px", borderRadius: "8px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "10px", lineHeight: 1.6, margin: "14px 0" }}><code>{children}</code></pre>;
                 },
                 img: ({ src, alt, ...props }) => {
