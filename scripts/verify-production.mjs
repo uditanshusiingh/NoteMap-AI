@@ -26,11 +26,11 @@ await check("Production homepage responds", async () => {
   return "HTTP " + response.status;
 });
 await check("API routes reject unsupported methods", async () => {
-  for (const path of ["/api/generate", "/api/answer-questions", "/api/generate-image"]) {
+  for (const path of ["/api/generate", "/api/answer-questions", "/api/generate-image", "/api/generate-quiz"]) {
     const response = await request(path, { method: "GET" });
     if (response.status !== 405) throw new Error(path + " returned HTTP " + response.status + " instead of 405");
   }
-  return "All three AI routes return 405 for GET";
+  return "All four AI routes return 405 for GET";
 });
 await check("Question Solver validates short input", async () => {
   const response = await request("/api/answer-questions", {
@@ -40,6 +40,13 @@ await check("Question Solver validates short input", async () => {
   const data = await response.json().catch(() => ({}));
   if (response.status === 400 && !data.error) throw new Error("Validation response has no safe error message");
   return "Input validation returned HTTP " + response.status;
+});
+await check("Practice Quiz validates topic input", async () => {
+  const response = await request("/api/generate-quiz", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: "x", count: 5 })
+  });
+  if (response.status !== 400 && response.status !== 429) throw new Error("Expected 400 (or a rate-limit 429), got HTTP " + response.status);
+  return "Quiz input validation returned HTTP " + response.status;
 });
 await check("API security headers are present", async () => {
   const response = await request("/api/answer-questions", { method: "GET" });
