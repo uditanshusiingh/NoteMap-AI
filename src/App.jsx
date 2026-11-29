@@ -232,7 +232,7 @@ async function waitForPdfVisuals(container, timeoutMs = 65000) {
 
 function formatPastedQuestion(text) {
   const raw = String(text || "").trim();
-  const unwrapped = raw.replace(/^\*\*(.*?)\*\*$/s, "$1").replace(/&#x20;/gi, " ").trim();
+  const unwrapped = raw.replace(/&#x20;/gi, " ").trim().replace(/^\*\*(.*?)\*\*$/s, "$1").trim();
   const looksLikeCode = /(?:\b(?:const|let|var|function|return|console\.log)\b|=>)/.test(unwrapped) && /[{};]/.test(unwrapped);
   if (!looksLikeCode || unwrapped.includes("\n")) return text;
 
