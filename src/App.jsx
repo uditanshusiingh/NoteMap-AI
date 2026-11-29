@@ -252,6 +252,7 @@ function splitQuestionAnswerSections(markdown) {
 
 export default function App() {
   const [url, setUrl] = useState("");
+  const [noteSubject, setNoteSubject] = useState("");
   const [transcript, setTranscript] = useState("");
   const [mode, setMode] = useState(() => {
     try { return JSON.parse(localStorage.getItem("notemap-settings") || "{}").defaultMode || "detailed"; }
@@ -631,6 +632,7 @@ export default function App() {
         body: JSON.stringify({
           url: url.trim(),
           transcript: transcript.trim(),
+          subject: noteSubject.trim(),
           mode,
           language
         })
@@ -681,12 +683,11 @@ export default function App() {
               "YouTube Lecture"
             }`
           : "My Generated Study Notes",
-        subject:
-          mode === "interview"
-            ? "Interview Preparation"
-            : mode === "revision"
-            ? "Quick Revision"
-            : "Detailed Study Notes",
+        subject: noteSubject.trim() || (mode === "interview"
+          ? "Interview Preparation"
+          : mode === "revision"
+          ? "Quick Revision"
+          : "Detailed Study Notes"),
         date: "Just now",
         tag:
           mode === "interview"
@@ -2330,6 +2331,20 @@ export default function App() {
                 />
 
                 <span className="input-hint">YouTube</span>
+              </div>
+
+              <div className="generator-subject-field">
+                <label className="field-label" htmlFor="note-subject">SUBJECT / TOPIC <span>OPTIONAL</span></label>
+                <input
+                  id="note-subject"
+                  type="text"
+                  value={noteSubject}
+                  onChange={(event) => setNoteSubject(event.target.value)}
+                  placeholder="e.g. Operating Systems, React Hooks, DBMS..."
+                  maxLength={100}
+                  disabled={busy}
+                />
+                <small>AI notes ko is subject ke relevant concepts par focus karne mein help milegi.</small>
               </div>
 
               <div className="transcript-toggle">
