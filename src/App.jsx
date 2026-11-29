@@ -637,7 +637,7 @@ export default function App() {
       }
 
       setQuestionAnswers(data.answers);
-      setQuestionStatus(`Answers generated successfully using ${data.provider || "AI"}.`);
+      setQuestionStatus("");
     } catch (error) {
       setQuestionError(
         error.name === "AbortError"
