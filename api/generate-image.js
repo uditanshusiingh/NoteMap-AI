@@ -1,9 +1,11 @@
-import { enforceRateLimit } from "../lib/rate-limit.js";
+import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 
 const IMAGE_MODEL = process.env.IMAGE_MODEL || "gemini-3.1-flash-lite-image";
 
 export default async function handler(req, res) {
+  setApiSecurityHeaders(res);
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed." });
+  if (!enforceRequestBodySize(req, res, 4_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "image-generate", limit: 4 }))) return;
   const apiKey = process.env.IMAGE_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "Image generation is not configured. Add GEMINI_API_KEY (or IMAGE_API_KEY) to .env.local and Vercel Environment Variables." });
@@ -33,7 +35,8 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error("[IMAGE GENERATION] Failed:", error);
     const status = Number(error.status);
-    return res.status([400,401,403,429].includes(status) ? status : 502).json({ error: error.message || "Could not generate the image. Please try again." });
+    const message = status === 429 ? "Image generation is temporarily rate-limited. Please try again shortly." : status === 401 || status === 403 ? "Image generation credentials were rejected. Check the server configuration." : "Could not generate the image. Please try again.";
+    return res.status(status === 429 ? 503 : 502).json({ error: message });
   }
 }
 export const config = { maxDuration: 60 };
