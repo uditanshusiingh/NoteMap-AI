@@ -2931,3 +2931,42 @@ select:focus-visible {
     padding-right: 12px;
   }
 }
+
+
+/* Dashboard snapshot: compact four-up metric layout on desktop */
+@media (min-width: 1200px) {
+  .main-area > .workspace-snapshot {
+    max-width: 1120px;
+  }
+  .snapshot-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .snapshot-card {
+    min-height: 176px;
+    padding: 18px 16px;
+    justify-content: flex-start;
+  }
+  .snapshot-card strong {
+    font-size: 28px;
+    line-height: 1.1;
+  }
+  .snapshot-card .snapshot-action-title {
+    font-size: 18px;
+    line-height: 1.2;
+    max-width: 100%;
+  }
+  .snapshot-card .snapshot-foot {
+    margin-top: auto;
+    font-size: 10px;
+  }
+}
+@media (min-width: 641px) and (max-width: 1199px) {
+  .snapshot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .snapshot-card {
+    min-height: 150px;
+  }
+}
