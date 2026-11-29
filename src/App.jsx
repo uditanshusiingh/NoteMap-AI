@@ -750,6 +750,7 @@ export default function App() {
     setQuestionError("");
     setQuestionStatus("Preparing your questions...");
     setQuestionAnswers("");
+    setActiveQuestionIndex(0);
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 300000);
@@ -1011,10 +1012,28 @@ export default function App() {
               page-break-after: auto;
               break-after: auto;
             }
+            .question-pdf-section-label {
+              display: block;
+              margin: 18px 0 14px;
+              padding: 8px 11px;
+              border-left: 4px solid #635bdb;
+              border-radius: 4px;
+              background: #f1f0ff;
+              color: #4338a8;
+              font-size: 10px;
+              font-weight: 800;
+              letter-spacing: .7px;
+              page-break-after: avoid;
+              break-after: avoid-page;
+            }
+            .question-pdf-section-next {
+              page-break-before: always;
+              break-before: page;
+            }
           `}</style>
           <div className="question-pdf-content">
             {questionAnswerSections.map((section, sectionIndex) => (
-              <section className="question-pdf-section" key={section.id || sectionIndex}>
+              <section className={`question-pdf-section ${sectionIndex > 0 ? "question-pdf-section-next" : ""}`} key={section.id || sectionIndex}>
                 <div className="question-pdf-section-label">
                   QUESTION {String(sectionIndex + 1).padStart(2, "0")} · {section.label}
                 </div>
