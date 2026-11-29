@@ -298,6 +298,8 @@ export default function App() {
   const [questionProgress, setQuestionProgress] = useState(null);
   const [questionError, setQuestionError] = useState("");
   const [questionAnswers, setQuestionAnswers] = useState("");
+  const [questionFeedback, setQuestionFeedback] = useState({});
+  const [questionSessionId, setQuestionSessionId] = useState(() => Date.now());
   const questionAnswerSections = useMemo(
     () => splitQuestionAnswerSections(questionAnswers),
     [questionAnswers]
@@ -895,6 +897,8 @@ export default function App() {
     setQuestionError("");
     setQuestionStatus("Preparing your questions...");
     setQuestionAnswers("");
+    setQuestionFeedback({});
+    setQuestionSessionId(Date.now());
     setActiveQuestionIndex(0);
 
     const controller = new AbortController();
@@ -984,6 +988,19 @@ export default function App() {
       setQuestionBusy(false);
       setQuestionProgress(null);
     }
+  }
+
+  function recordQuestionFeedback(index, understood) {
+    const section = questionAnswerSections[index];
+    if (!section) return;
+    const attemptId = `question-feedback-${questionSessionId}-${index}`;
+    const topic = questionSubject.trim() || "Question Solver";
+    const missedQuestions = understood ? [] : [section.label || `Question ${index + 1}`];
+    setQuestionFeedback((previous) => ({ ...previous, [index]: understood ? "understood" : "practice" }));
+    setQuizAttempts((previous) => [{
+      id: attemptId, source: "question-solver", topic, total: 1,
+      correct: understood ? 1 : 0, missedQuestions, createdAt: Date.now()
+    }, ...previous.filter((attempt) => attempt.id !== attemptId)]);
   }
 
   async function copyQuestionSection(content) {
@@ -3434,6 +3451,14 @@ export default function App() {
                         ) : (
                           <MarkdownWithDiagrams>{section.content}</MarkdownWithDiagrams>
                         )}
+                        <div className="question-understanding-check" aria-label={`Self-check for ${section.label}`}>
+                          <span>How confident are you with this answer?</span>
+                          <div>
+                            <button type="button" className={questionFeedback[index] === "understood" ? "selected" : ""} aria-pressed={questionFeedback[index] === "understood"} onClick={() => recordQuestionFeedback(index, true)}>I understand</button>
+                            <button type="button" className={questionFeedback[index] === "practice" ? "selected needs-practice" : ""} aria-pressed={questionFeedback[index] === "practice"} onClick={() => recordQuestionFeedback(index, false)}>Need practice</button>
+                          </div>
+                          {questionFeedback[index] && <small>{questionFeedback[index] === "understood" ? "Saved to your topic performance." : "Added to Weak Topics for revision."}</small>}
+                        </div>
                       </article>
                     ))}
                   </div>
