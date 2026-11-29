@@ -1365,6 +1365,22 @@ export default function App() {
           </span>
 
           <button
+            className="sidebar-collapse-toggle"
+            type="button"
+            onClick={() => {
+              if (window.matchMedia("(max-width: 760px)").matches) {
+                setMobileNav(false);
+              } else {
+                setSidebarVisible(false);
+              }
+            }}
+            aria-label="Hide sidebar"
+            title="Hide sidebar"
+          >
+            <FiMenu />
+          </button>
+
+          <button
             className="mobile-close"
             onClick={() => setMobileNav(false)}
           >
@@ -1472,16 +1488,18 @@ export default function App() {
       <main className="main-area">
         {/* Topbar */}
         <header className="topbar">
-          <button
-            className="desktop-sidebar-toggle"
-            type="button"
-            onClick={() => setSidebarVisible((visible) => !visible)}
-            aria-label={sidebarVisible ? "Hide sidebar" : "Show sidebar"}
-            aria-expanded={sidebarVisible}
-            title={sidebarVisible ? "Hide sidebar" : "Show sidebar"}
-          >
-            <FiMenu />
-          </button>
+          {!sidebarVisible && (
+            <button
+              className="desktop-sidebar-toggle"
+              type="button"
+              onClick={() => setSidebarVisible(true)}
+              aria-label="Show sidebar"
+              aria-expanded={false}
+              title="Show sidebar"
+            >
+              <FiMenu />
+            </button>
+          )}
           <button
             className="mobile-menu"
             onClick={() => setMobileNav(true)}
