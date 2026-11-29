@@ -120,3 +120,42 @@ test("Question Solver automatically updates topic accuracy from per-question fee
   expect(topicAttempts.reduce((sum, attempt) => sum + attempt.correct, 0)).toBe(2);
   expect(topicAttempts.flatMap((attempt) => attempt.missedQuestions)).toHaveLength(0);
 });
+
+test("AI practice quiz is graded and saved to topic performance", async ({ page }) => {
+  await page.route("**/api/generate-quiz", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        topic: "JavaScript Closures",
+        difficulty: "intermediate",
+        questions: [
+          { id: "q1", question: "What does a closure retain?", options: ["Only arguments", "Access to its lexical scope", "Only global variables", "The call stack"], correctIndex: 1, explanation: "A closure retains access to its lexical environment." },
+          { id: "q2", question: "When is a closure created?", options: ["When a function is created", "Only on return", "At page load", "When a loop ends"], correctIndex: 0, explanation: "A function carries its lexical environment." },
+          { id: "q3", question: "Which is a common use?", options: ["CSS layout", "Database indexing", "Data privacy", "Image compression"], correctIndex: 2, explanation: "Closures can encapsulate private state." },
+          { id: "q4", question: "What can an inner function access?", options: ["Outer function variables", "Only constants", "No outer values", "Only parameters"], correctIndex: 0, explanation: "It can access variables in enclosing scopes." },
+          { id: "q5", question: "What is lexical scope based on?", options: ["Runtime call order", "Source code nesting", "Network order", "Browser history"], correctIndex: 1, explanation: "Lexical scope follows where functions are written." }
+        ]
+      })
+    });
+  });
+
+  await page.locator(".sidebar .nav-link").filter({ hasText: "Study Planner" }).first().click();
+  await page.getByPlaceholder("e.g. JavaScript Closures, DSA Arrays").fill("JavaScript Closures");
+  await page.getByRole("button", { name: /generate 5-question quiz/i }).click();
+  await expect(page.getByText("Choose one answer for every question")).toBeVisible();
+
+  const answers = [1, 0, 2, 0, 3];
+  for (let index = 0; index < answers.length; index += 1) {
+    await page.locator(`input[name="q${index + 1}"][value="${answers[index]}"]`).check();
+  }
+  await page.getByRole("button", { name: /submit answers & check score/i }).click();
+  await expect(page.getByText("4/5 correct · 80%")).toBeVisible();
+
+  const attempts = await page.evaluate(() => JSON.parse(localStorage.getItem("notemap-quiz-attempts") || "[]"));
+  const saved = attempts.find((attempt) => attempt.source === "ai-quiz" && attempt.topic === "JavaScript Closures");
+  expect(saved).toBeTruthy();
+  expect(saved.total).toBe(5);
+  expect(saved.correct).toBe(4);
+  expect(saved.missedQuestions).toHaveLength(1);
+});
