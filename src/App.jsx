@@ -650,7 +650,11 @@ export default function App() {
         });
 
         throw new Error(
-          `Server returned an invalid response (HTTP ${response.status}). Check terminal logs.`
+          response.status === 404
+            ? "Notes API route was not found (404). Run npx vercel dev so the /api routes are available, then try again."
+            : response.status === 429
+            ? "The AI service is temporarily rate-limited. Please wait a little and try again."
+            : `Server returned an invalid response (HTTP ${response.status}). Check terminal logs.`
         );
       }
 
