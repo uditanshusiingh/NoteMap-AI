@@ -289,6 +289,9 @@ export default function App() {
   });
   const [search, setSearch] = useState("");
   const [noteSort, setNoteSort] = useState("newest");
+  const [noteView, setNoteView] = useState("grid");
+  const [subjectFilter, setSubjectFilter] = useState("All");
+  const [previewNote, setPreviewNote] = useState(null);
   const [showTranscript, setShowTranscript] = useState(false);
 
   // Notes management
@@ -398,11 +401,13 @@ export default function App() {
       filteredNotes = filteredNotes.slice(0, 3);
     }
 
-    const matchingNotes = filteredNotes.filter((note) =>
-      `${note.title} ${note.subject} ${note.tag}`
+    const matchingNotes = filteredNotes.filter((note) => {
+      const matchesSearch = `${note.title} ${note.subject} ${note.tag} ${note.collection || ""}`
         .toLowerCase()
-        .includes(search.toLowerCase())
-    );
+        .includes(search.toLowerCase());
+      const matchesSubject = subjectFilter === "All" || note.subject === subjectFilter;
+      return matchesSearch && matchesSubject;
+    });
 
     if (noteSort === "oldest") {
       matchingNotes.sort((a, b) => a.createdAt - b.createdAt);
@@ -413,7 +418,7 @@ export default function App() {
     }
 
     return matchingNotes;
-  }, [notes, search, active, selectedCollection, noteSort]);
+  }, [notes, search, active, selectedCollection, noteSort, subjectFilter]);
 
   // Navigation helper
   function navigateTo(page) {
@@ -1537,6 +1542,17 @@ export default function App() {
     );
   }
 
+  function deleteNote(noteId) {
+    const noteToDelete = notes.find((note) => note.id === noteId);
+    if (!noteToDelete) return;
+
+    const confirmed = window.confirm(`Delete "${noteToDelete.title}"? This action cannot be undone.`);
+    if (!confirmed) return;
+
+    setNotes((previous) => previous.filter((note) => note.id !== noteId));
+    if (previewNote?.id === noteId) setPreviewNote(null);
+  }
+
   // Reusable note card
   function renderNoteCard(note) {
     return (
@@ -1577,6 +1593,21 @@ export default function App() {
             </option>
           ))}
         </select>
+
+        <div className="note-card-actions">
+          <button type="button" onClick={() => setPreviewNote(note)}>
+            Open note
+          </button>
+          <button
+            type="button"
+            className="note-delete-button"
+            onClick={() => deleteNote(note.id)}
+            aria-label={`Delete ${note.title}`}
+            title="Delete note"
+          >
+            Delete
+          </button>
+        </div>
 
         <div className="note-card-footer">
           <span>{note.date}</span>
@@ -2182,14 +2213,49 @@ export default function App() {
               </button>
             </div>
 
-            <div className="notes-grid">
+            <div className="library-toolbar">
+              <div className="library-result-count">
+                <strong>{filtered.length}</strong>
+                <span>{filtered.length === 1 ? "note" : "notes"} in your library</span>
+              </div>
+
+              <div className="library-controls">
+                <label className="library-filter">
+                  <span>Subject</span>
+                  <select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
+                    <option value="All">All subjects</option>
+                    {[...new Set(notes.map((note) => note.subject).filter(Boolean))].sort().map((subject) => (
+                      <option key={subject} value={subject}>{subject}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="library-filter">
+                  <span>Collection</span>
+                  <select value={selectedCollection} onChange={(e) => setSelectedCollection(e.target.value)}>
+                    <option value="All">All collections</option>
+                    <option value="Uncategorized">Uncategorized</option>
+                    {collections.map((collection) => (
+                      <option key={collection.id} value={collection.name}>{collection.name}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="library-view-toggle" role="group" aria-label="Note layout">
+                  <button type="button" className={noteView === "grid" ? "active" : ""} onClick={() => setNoteView("grid")} aria-pressed={noteView === "grid"}>Grid</button>
+                  <button type="button" className={noteView === "list" ? "active" : ""} onClick={() => setNoteView("list")} aria-pressed={noteView === "list"}>List</button>
+                </div>
+              </div>
+            </div>
+
+            <div className={`notes-grid ${noteView === "list" ? "notes-list-view" : ""}`}>
               {filtered.map(renderNoteCard)}
             </div>
 
             {filtered.length === 0 && (
               <div className="empty-state">
-                {search
-                  ? "No matching notes found."
+                {search || subjectFilter !== "All" || selectedCollection !== "All"
+                  ? "No notes match these filters. Try changing your search or filters."
                   : "Your notes library is empty. Generate your first study notes!"}
               </div>
             )}
@@ -2795,6 +2861,32 @@ export default function App() {
               Your preferences are applied to the current workspace.
             </div>
           </section>
+        )}
+
+        {previewNote && (
+          <div className="note-preview-backdrop" role="presentation" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreviewNote(null);
+          }}>
+            <section className="note-preview-modal" role="dialog" aria-modal="true" aria-labelledby="note-preview-title">
+              <div className="note-preview-header">
+                <div>
+                  <div className="section-kicker">NOTE PREVIEW</div>
+                  <h2 id="note-preview-title">{previewNote.title}</h2>
+                  <p>{previewNote.subject} · {previewNote.tag}</p>
+                </div>
+                <button type="button" className="note-preview-close" onClick={() => setPreviewNote(null)} aria-label="Close note preview">×</button>
+              </div>
+              <div className="note-preview-content">
+                {previewNote.content?.trim()
+                  ? <MarkdownWithDiagrams>{previewNote.content}</MarkdownWithDiagrams>
+                  : <div className="note-preview-empty">This starter note is a sample library item and does not contain generated note content yet. Generate a note from a YouTube lecture to see its full content here.</div>}
+              </div>
+              <div className="note-preview-footer">
+                <span>{previewNote.date || "Recently added"}</span>
+                <button type="button" onClick={() => setPreviewNote(null)}>Close preview</button>
+              </div>
+            </section>
+          </div>
         )}
 
         {/* Footer */}
