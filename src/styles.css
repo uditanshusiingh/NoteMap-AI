@@ -1376,3 +1376,135 @@
   border-color: #3a455d;
   color: #c4beff;
 }
+
+
+/* Sidebar refinement and contextual toggle placement */
+.sidebar {
+  width: 268px;
+  padding: 23px 16px 18px;
+  box-shadow: 8px 0 28px rgba(18, 24, 44, .06);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c8c5e8 transparent;
+}
+.brand {
+  min-height: 52px;
+  padding: 0 5px 25px;
+  gap: 10px;
+  font-size: 19px;
+}
+.brand-mark { flex: 0 0 38px; width: 38px; height: 38px; }
+.sidebar-collapse-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  border: 1px solid #e4e5ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #6b60df;
+  font-size: 17px;
+  cursor: pointer;
+  transition: .2s ease;
+}
+.sidebar-collapse-toggle:hover {
+  background: #f0efff;
+  border-color: #d9d4ff;
+}
+.sidebar .workspace-label {
+  padding: 12px 11px 10px;
+  font-size: 9px;
+}
+.sidebar nav { display: grid; gap: 4px; }
+.sidebar .nav-link {
+  min-height: 45px;
+  margin: 0;
+  padding: 0 13px;
+  border-radius: 11px;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.sidebar .nav-link:hover { background: #f5f4ff; color: #6559db; }
+.sidebar .nav-link.active { background: #eeecff; color: #6256d8; }
+.sidebar-divider { margin: 18px 5px 10px; }
+.sidebar-bottom { padding-top: 18px; }
+.upgrade-card {
+  padding: 16px;
+  margin-bottom: 17px;
+  box-shadow: 0 7px 18px rgba(91, 78, 180, .07);
+}
+.profile { padding: 15px 3px 2px; }
+.main-area { margin-left: 268px; transition: margin-left .25s ease; }
+.topbar { gap: 10px; padding: 0 30px; }
+.desktop-sidebar-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  margin: 0 5px 0 0;
+  border: 1px solid #e8e9f1;
+  border-radius: 9px;
+  background: #fff;
+  color: #6860d9;
+  font-size: 18px;
+  cursor: pointer;
+}
+@media (min-width: 761px) {
+  .app-shell.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+  .app-shell.sidebar-collapsed .main-area { margin-left: 0; }
+  .sidebar-collapse-toggle { display: grid; }
+}
+@media (max-width: 760px) {
+  .sidebar {
+    width: min(300px, 86vw);
+    padding: 22px 16px 16px;
+    transform: translateX(-105%);
+    transition: transform .25s ease;
+  }
+  .sidebar.sidebar-open { transform: translateX(0); }
+  .sidebar-collapse-toggle { display: none; }
+  .mobile-close {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #e4e5ef;
+    border-radius: 9px;
+    background: #fff;
+    color: #6b60df;
+    font-size: 17px;
+  }
+  .main-area { margin-left: 0; }
+  .topbar { padding: 0 15px; gap: 7px; }
+  .desktop-sidebar-toggle { display: none !important; }
+  .sidebar-backdrop { backdrop-filter: blur(2px); }
+}
+.dark-theme .sidebar {
+  background: #1b2232;
+  border-color: #343e53;
+}
+.dark-theme .sidebar .brand { color: #f1f3fb; }
+.dark-theme .sidebar .brand-ai { color: #aaa3ff; }
+.dark-theme .sidebar .workspace-label { color: #aab4c8; }
+.dark-theme .sidebar .nav-link { color: #cbd5e1; }
+.dark-theme .sidebar .nav-link:hover { background: #292e49; color: #c3bdff; }
+.dark-theme .sidebar .nav-link.active { background: #35315f; color: #c4beff; }
+.dark-theme .sidebar .sidebar-divider,
+.dark-theme .sidebar .profile { border-color: #3a455d; }
+.dark-theme .sidebar .upgrade-card {
+  background: linear-gradient(145deg, #292747, #25243e);
+  border-color: #45416d;
+}
+.dark-theme .sidebar .upgrade-card strong { color: #f1f2ff; }
+.dark-theme .sidebar .upgrade-card p { color: #c1c5d5; }
+.dark-theme .sidebar .profile strong { color: #f1f5f9; }
+.dark-theme .sidebar .profile small { color: #aab4c8; }
+.dark-theme .sidebar-collapse-toggle,
+.dark-theme .mobile-close {
+  background: #20283a;
+  border-color: #3a455d;
+  color: #c4beff;
+}
+.dark-theme .sidebar-collapse-toggle:hover { background: #302e57; }
