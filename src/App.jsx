@@ -253,7 +253,10 @@ function splitQuestionAnswerSections(markdown) {
 export default function App() {
   const [url, setUrl] = useState("");
   const [transcript, setTranscript] = useState("");
-  const [mode, setMode] = useState("detailed");
+  const [mode, setMode] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("notemap-settings") || "{}").defaultMode || "detailed"; }
+    catch { return "detailed"; }
+  });
 
   const [language, setLanguage] = useState(() => {
     try {
@@ -332,7 +335,10 @@ export default function App() {
   });
   const [search, setSearch] = useState("");
   const [noteSort, setNoteSort] = useState("newest");
-  const [noteView, setNoteView] = useState("grid");
+  const [noteView, setNoteView] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("notemap-settings") || "{}").defaultNoteView || "grid"; }
+    catch { return "grid"; }
+  });
   const [subjectFilter, setSubjectFilter] = useState("All");
   const [previewNote, setPreviewNote] = useState(null);
   const [editingNote, setEditingNote] = useState(null);
@@ -389,6 +395,8 @@ export default function App() {
             theme: "light",
             notifications: true,
             defaultLanguage: "hinglish",
+            defaultMode: "detailed",
+            defaultNoteView: "grid",
             profileName: "Uditanshu Kumar",
             ...JSON.parse(savedSettings)
           }
@@ -396,6 +404,8 @@ export default function App() {
             theme: "light",
             notifications: true,
             defaultLanguage: "hinglish",
+            defaultMode: "detailed",
+            defaultNoteView: "grid",
             profileName: "Uditanshu Kumar"
           };
     } catch (error) {
@@ -405,6 +415,8 @@ export default function App() {
         theme: "light",
         notifications: true,
         defaultLanguage: "hinglish",
+        defaultMode: "detailed",
+        defaultNoteView: "grid",
         profileName: "Uditanshu Kumar"
       };
     }
@@ -3226,6 +3238,54 @@ export default function App() {
                 This preference automatically updates the generator's
                 language selection.
               </small>
+            </div>
+
+            {/* Workspace preferences */}
+            <div className="settings-card workspace-preferences-card">
+              <div className="settings-card-heading">
+                <div className="settings-icon"><FiSliders /></div>
+                <div>
+                  <h4>Workspace preferences</h4>
+                  <p>Set how NoteMap AI behaves when you open your workspace.</p>
+                </div>
+              </div>
+              <div className="workspace-preference-grid">
+                <label className="workspace-preference-field">
+                  <span>DEFAULT AI NOTE STYLE</span>
+                  <select className="settings-input" value={settings.defaultMode || "detailed"} onChange={(event) => {
+                    const value = event.target.value;
+                    setSettings((previous) => ({ ...previous, defaultMode: value }));
+                    setMode(value);
+                  }}>
+                    <option value="detailed">Detailed notes</option>
+                    <option value="revision">Quick revision</option>
+                    <option value="interview">Interview preparation</option>
+                  </select>
+                  <small>Also updates the current note generator mode.</small>
+                </label>
+                <label className="workspace-preference-field">
+                  <span>DEFAULT NOTES LIBRARY VIEW</span>
+                  <select className="settings-input" value={settings.defaultNoteView || "grid"} onChange={(event) => {
+                    const value = event.target.value;
+                    setSettings((previous) => ({ ...previous, defaultNoteView: value }));
+                    setNoteView(value);
+                  }}>
+                    <option value="grid">Grid view</option>
+                    <option value="list">List view</option>
+                  </select>
+                  <small>Choose how saved notes are displayed.</small>
+                </label>
+              </div>
+              <div className="workspace-preference-toggle">
+                <div>
+                  <strong>Show workspace sidebar</strong>
+                  <small>Keep navigation visible while using NoteMap AI.</small>
+                </div>
+                <label className="settings-toggle">
+                  <input type="checkbox" checked={sidebarVisible} onChange={(event) => setSidebarVisible(event.target.checked)} />
+                  <span />
+                </label>
+              </div>
             </div>
 
             {/* Notifications */}
