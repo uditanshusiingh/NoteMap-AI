@@ -772,14 +772,29 @@ export default function App() {
           <div className="question-pdf-content">
             <ReactMarkdown
               components={{
-                code: ({ className, children, ...props }) => {
-                  const match = /language-(\w+)/.exec(className || "");
-                  const source = String(children).replace(/\n$/, "");
+                code: ({ className, children }) => {
+                  const match = /language-(\\w+)/.exec(className || "");
+                  const source = String(children).replace(/\\n$/, "");
                   if (match?.[1]?.toLowerCase() === "mermaid") {
                     return <MermaidDiagram chart={source} />;
                   }
-                  if (!className) return <code style={{ fontFamily: "monospace", fontSize: "0.92em", background: "#f1f5f9", color: "#7c3aed", padding: "2px 5px", borderRadius: "4px" }}>{children}</code>;
-                  return <pre style={{ background: "#172033", color: "#e2e8f0", padding: "14px", borderRadius: "8px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "10px", lineHeight: 1.6, margin: "14px 0" }}><code>{children}</code></pre>;
+                  return (
+                    <code
+                      className={className}
+                      style={{
+                        fontFamily: "monospace",
+                        fontSize: className ? "10px" : "0.92em",
+                        background: className ? "transparent" : "#f1f5f9",
+                        color: className ? "inherit" : "#7c3aed",
+                        padding: className ? 0 : "2px 5px",
+                        borderRadius: "4px",
+                        overflowWrap: "anywhere",
+                        whiteSpace: className ? "pre-wrap" : "normal"
+                      }}
+                    >
+                      {children}
+                    </code>
+                  );
                 },
                 img: ({ src, alt, ...props }) => {
                   if (src === "generate-image" || src === "notemap-ai-image") {
@@ -802,7 +817,6 @@ export default function App() {
                 th: ({ children }) => <th style={{ width: "auto", maxWidth: "100%", border: "1px solid #d6d3f0", padding: "6px 5px", textAlign: "left", verticalAlign: "top", fontWeight: 800, whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{children}</th>,
                 td: ({ children }) => <td style={{ width: "auto", maxWidth: "100%", border: "1px solid #e2e8f0", padding: "6px 5px", verticalAlign: "top", color: "#374151", whiteSpace: "normal", overflowWrap: "anywhere", wordBreak: "break-word" }}>{children}</td>,
                 pre: ({ children }) => <pre style={{ maxWidth: "100%", boxSizing: "border-box", background: "#172033", color: "#e2e8f0", padding: 14, borderRadius: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 10, lineHeight: 1.6, margin: "14px 0", pageBreakInside: "avoid" }}>{children}</pre>,
-                code: ({ children, className }) => <code style={{ fontFamily: "monospace", fontSize: "0.9em", background: className ? "transparent" : "#f1f5f9", color: className ? "inherit" : "#7c3aed", padding: className ? 0 : "2px 4px", borderRadius: 4, overflowWrap: "anywhere" }}>{children}</code>,
                 hr: () => <hr style={{ border: 0, borderTop: "1px solid #e2e8f0", margin: "22px 0" }} />,
                 a: ({ children }) => <span style={{ color: "#4f46e5" }}>{children}</span>
               }}
@@ -1193,21 +1207,6 @@ export default function App() {
                 </pre>
               ),
 
-              code: ({ children, className }) => (
-                <code
-                  style={{
-                    fontFamily: "monospace",
-                    fontSize: "0.92em",
-                    background: className ? "transparent" : "#f1f5f9",
-                    color: className ? "inherit" : "#7c3aed",
-                    padding: className ? 0 : "2px 5px",
-                    borderRadius: "4px",
-                    overflowWrap: "anywhere"
-                  }}
-                >
-                  {children}
-                </code>
-              ),
 
               hr: () => (
                 <hr
