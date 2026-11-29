@@ -4560,3 +4560,7 @@ select:focus-visible {
   .note-quality-score { min-width: 70px; padding: 8px; }
   .note-quality-score strong { font-size: 18px; }
 }
+
+
+/* Notes Library 3.0 — selection and bulk management */
+.note-card-selected{border-color:#7668e8;box-shadow:0 0 0 2px #7668e81c}.note-select-control{display:flex;align-items:center;gap:6px;margin:-3px 0 9px;color:#81869a;font-size:10px;cursor:pointer}.note-select-control input,.library-bulk-bar input{accent-color:#675be7}.library-bulk-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0;padding:12px 14px;border:1px solid #e8e9f2;border-radius:12px;background:var(--surface,#fff);color:var(--text,#343851);font-size:12px}.library-bulk-bar label{display:flex;align-items:center;gap:7px;margin-right:auto}.library-bulk-bar button,.library-bulk-bar select{border:1px solid #e3e5ef;border-radius:8px;background:var(--surface,#fff);color:inherit;padding:8px 10px;font:inherit}.library-bulk-bar .bulk-delete-button{color:#d34e5c;border-color:#f1cbd0}.library-bulk-bar button:hover{border-color:#8b80e8}@media(max-width:640px){.library-bulk-bar{align-items:stretch}.library-bulk-bar label{width:100%}.library-bulk-bar button,.library-bulk-bar select{flex:1;min-width:0}}
