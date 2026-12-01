@@ -83,8 +83,8 @@ Before making the public generation endpoint broadly available:
 - Manual transcript paste remains available. The merged source text is sent to the same notes-generation pipeline.
 
 
-## Long media (optional Google Cloud deployment)
+## Long media (zero-cost local processing)
 
-A separate background worker supports direct-to-cloud uploads for audio up to 30 MB and videos up to 2 GB / 5 hours. It transcribes audio in chunks and performs Tesseract OCR on one video frame every second (up to 18,000 frames). It uses Cloud Storage, Firestore, Pub/Sub, a Cloud Run dispatcher and a long-running Cloud Run Job. See [Long Media Worker Setup](docs/LONG_MEDIA_WORKER.md) for deployment, IAM, CORS and environment configuration.
+Long audio and video processing runs on the user's own Windows PC using local CPU Whisper, FFmpeg and Tesseract. Audio supports up to 30 MB; video supports up to 2 GB / 5 hours with OCR on one frame every second (up to 18,000 frames). No cloud storage, cloud worker, paid transcription API or GCP account is needed. Setup instructions: [Local Media Worker](docs/LONG_MEDIA_WORKER.md). The PC must remain awake with the worker window open. First setup downloads the local Whisper model.
 
-This integration is not active until Google Cloud resources and Vercel environment variables are configured. It processes uploaded media files; it does not download media from YouTube URLs or bypass YouTube restrictions.
+The local worker does not download YouTube media or bypass platform restrictions; existing caption extraction remains available.
