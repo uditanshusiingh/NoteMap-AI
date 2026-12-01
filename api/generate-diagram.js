@@ -1,0 +1,100 @@
+import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
+import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
+
+const DIAGRAM_TYPES = {
+  flowchart: "Use Mermaid flowchart TD or LR. Show decisions with diamond nodes and clearly labeled branches.",
+  sequence: "Use Mermaid sequenceDiagram. Declare participants and show messages in chronological order.",
+  mindmap: "Use Mermaid mindmap syntax with one root and a clear hierarchy of branches.",
+  class: "Use Mermaid classDiagram. Show classes, key attributes/methods and relationships only when relevant.",
+  er: "Use Mermaid erDiagram. Show entities, key attributes and cardinality relationships.",
+  state: "Use Mermaid stateDiagram-v2. Show states, transitions and meaningful event labels.",
+  timeline: "Use Mermaid timeline. Arrange the important events or stages chronologically."
+};
+
+const LANGUAGE_RULES = {
+  hinglish: "Use concise Roman Hinglish labels. Keep standard technical terms in English. Never use Devanagari.",
+  hindi: "Use concise Hindi labels in Devanagari, retaining standard technical terms in English.",
+  english: "Use concise academic English labels."
+};
+
+function extractMermaid(source) {
+  let code = String(source || "").trim();
+  const fenced = code.match(/```(?:mermaid)?\s*([\s\S]*?)\s*```/i);
+  if (fenced) code = fenced[1].trim();
+  code = code.replace(/^\s*mermaid\s*\n/i, "").trim();
+  return code;
+}
+
+export default async function handler(req, res) {
+  setApiSecurityHeaders(res);
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed." });
+  }
+  if (!enforceRequestBodySize(req, res, 5_000)) return;
+  if (!(await enforceRateLimit(req, res, { scope: "diagram-studio", limit: 10 }))) return;
+
+  const topic = String(req.body?.topic || "").trim();
+  const diagramType = String(req.body?.diagramType || "flowchart");
+  const detail = String(req.body?.detail || "balanced");
+  const language = String(req.body?.language || "hinglish");
+
+  if (topic.length < 8) return res.status(400).json({ error: "Please describe the concept in at least 8 characters." });
+  if (topic.length > 2_500) return res.status(413).json({ error: "Description is too long. Maximum 2,500 characters." });
+  if (!DIAGRAM_TYPES[diagramType]) return res.status(400).json({ error: "Choose a supported diagram type." });
+
+  const detailRule = detail === "simple"
+    ? "Keep it simple: 5-8 nodes or elements, suitable for quick revision."
+    : detail === "detailed"
+    ? "Make it detailed but readable: include the important components, relationships and steps; avoid overcrowding."
+    : "Use a balanced level of detail: include the core components and relationships without overcrowding.";
+  const languageRule = LANGUAGE_RULES[language] || LANGUAGE_RULES.hinglish;
+
+  try {
+    const aiContext = createAIContext();
+    if (!aiContext.providers.length) {
+      return res.status(503).json({ error: "No AI provider is configured. Add at least one supported free-tier provider API key in Vercel Environment Variables." });
+    }
+
+    const prompt = [
+      "You are an expert educator and technical diagram designer.",
+      "Create exactly one accurate, useful Mermaid diagram for the user's topic.",
+      "DIAGRAM TYPE: " + diagramType + ". " + DIAGRAM_TYPES[diagramType],
+      "DETAIL: " + detailRule,
+      "LABEL LANGUAGE: " + languageRule,
+      "TOPIC: " + topic,
+      "OUTPUT CONTRACT: Return ONLY valid Mermaid source code. Do not use Markdown fences, explanations, titles, or commentary.",
+      "Use a valid Mermaid diagram declaration matching the selected type. Keep node IDs simple and unique. Put each statement on its own line. Quote labels containing punctuation or special characters. Use only Mermaid syntax supported by Mermaid 11.",
+      "Do not use HTML, script tags, external links, Markdown images, or placeholder nodes. Do not invent facts. If the topic is a process, preserve the correct order and decision branches.",
+      "Before returning, verify that the diagram declaration and syntax match the selected diagram type and that every referenced node or participant is defined."
+    ].join("\n\n");
+
+    const generated = await generateWithFallback(aiContext, prompt, { maxOutputTokens: 2200 });
+    const diagram = extractMermaid(generated.text);
+    if (!diagram || diagram.length > 12_000) {
+      return res.status(502).json({ error: "The AI provider did not return a usable diagram. Please try a shorter or clearer description." });
+    }
+    const firstLine = diagram.split("\n").find((line) => line.trim()) || "";
+    const validStarts = /^(flowchart|graph|sequenceDiagram|classDiagram|erDiagram|stateDiagram-v2|stateDiagram|mindmap|timeline)\b/i;
+    if (!validStarts.test(firstLine.trim())) {
+      return res.status(502).json({ error: "The AI response was not valid Mermaid source. Please generate it again." });
+    }
+
+    return res.status(200).json({
+      diagram,
+      provider: generated.provider,
+      model: generated.model
+    });
+  } catch (error) {
+    console.error("[DIAGRAM STUDIO] Generation failed:", error);
+    const status = Number(error.status);
+    const message = status === 429 || status === 503
+      ? "AI providers are temporarily rate-limited. Please try again shortly."
+      : status === 401 || status === 403
+      ? "AI provider credentials were rejected. Check the server configuration."
+      : "Could not generate the diagram. Please try again.";
+    return res.status(status === 429 || status === 503 ? 503 : 502).json({ error: message });
+  }
+}
+
+export const config = { maxDuration: 45 };
