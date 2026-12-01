@@ -57,26 +57,6 @@ async function accessToken(cfg) {
   return tokenCache.token;
 }
 
-function signedStorageUrl(cfg, objectName, method, contentType = "") {
-  const now = new Date();
-  const date = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
-  const day = date.slice(0, 8);
-  const credential = cfg.serviceAccount.client_email + "/" + day + "/auto/storage/goog4_request";
-  const path = "/" + encodeURIComponent(cfg.bucket) + "/" + objectName.split("/").map(encodeURIComponent).join("/");
-  const query = new URLSearchParams({
-    "X-Goog-Algorithm": "GOOG4-RSA-SHA256",
-    "X-Goog-Credential": credential,
-    "X-Goog-Date": date,
-    "X-Goog-Expires": "900",
-    "X-Goog-SignedHeaders": contentType ? "content-type;host" : "host"
-  });
-  const headers = contentType ? "content-type:" + contentType + "\nhost:storage.googleapis.com\n" : "host:storage.googleapis.com\n";
-  const signedHeaders = contentType ? "content-type;host" : "host";
-  const canonicalRequest = [method, path, query.toString(), headers, signedHeaders, "UNSIGNED-PAYLOAD"].join("\n");
-  const hash = (awaitHash => awaitHash)(null);
-  return { path, query, canonicalRequest, hash };
-}
-
 async function createSignedUrl(cfg, objectName, method, contentType = "") {
   const now = new Date();
   const date = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
