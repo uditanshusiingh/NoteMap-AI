@@ -894,7 +894,7 @@ export default function App() {
         ? "Queued. Extracting audio and running OCR on one frame every second (maximum 5 hours)..."
         : "Queued. Splitting audio into safe segments and transcribing...");
       let completed = false;
-      for (let attempt = 0; attempt < 2160; attempt += 1) {
+      for (let attempt = 0; attempt < 17280; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 5000));
         const statusResponse = await fetch("/api/media-jobs", {
           method: "POST", headers: { "Content-Type": "application/json" },
