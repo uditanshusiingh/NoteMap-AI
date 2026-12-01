@@ -3,6 +3,7 @@ import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 import { YoutubeTranscript } from "youtube-transcript";
 import { extractYouTubeTranscript } from "../lib/youtube-extractor.js";
+import { mergeTranscriptSources } from "../lib/source-merger.js";
 
 // ------------------------------------------
 // 1. YouTube Video ID
@@ -539,9 +540,16 @@ export default async function handler(req, res) {
       aiContext.providers.map((provider) => provider.name).join(", ")
     );
 
-    let transcript = String(
-      suppliedTranscript
-    ).trim();
+    const sourceList = Array.isArray(req.body?.transcriptSources)
+      ? req.body.transcriptSources.slice(0, 8)
+      : [];
+    let transcript = mergeTranscriptSources([
+      { source: "Provided transcript", text: String(suppliedTranscript || "").trim() },
+      ...sourceList.map((source, index) => ({
+        source: String(source?.source || "Additional source " + (index + 1)).slice(0, 80),
+        text: String(source?.text || "").slice(0, 90000)
+      }))
+    ]);
 
     // ------------------------------------------
     // 12. YouTube Transcript Extraction
@@ -579,7 +587,8 @@ export default async function handler(req, res) {
 
         return res.status(422).json({
           code: "CAPTIONS_UNAVAILABLE",
-          error: "We couldn't retrieve captions from this video. You can still continue by pasting a transcript or uploading an audio/video file when media extraction is enabled."
+          fallbackAvailable: true,
+          error: "We couldn't retrieve captions from this video. Captions are not the only extraction method: upload the video's audio for speech-to-text, upload the video for visual/frame analysis, or paste a transcript manually. The uploaded sources will be combined before note generation."
         });
       }
     }
