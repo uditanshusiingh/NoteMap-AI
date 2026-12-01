@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, useId } from "react";
 import ReactMarkdown from "react-markdown";
 import { summarizeQuizPerformance } from "../lib/quiz-analytics.js";
 import { gradeQuiz } from "../lib/quiz-utils.js";
+import { mergeTranscriptSources } from "../lib/source-merger.js";
 
 import {
   FiBookOpen,
@@ -773,9 +774,12 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Audio transcription failed.");
-      setTranscript(data.transcript || "");
+      setTranscript((previous) => mergeTranscriptSources([
+        { source: "Existing transcript and visual content", text: previous },
+        { source: "Audio transcription", text: data.transcript || "" }
+      ]));
       setShowTranscript(true);
-      setAudioStatus("Audio transcribed successfully. Generate notes when ready.");
+      setAudioStatus("Audio transcribed successfully and merged with existing sources. Generate notes when ready.");
     } catch (error) {
       setError(error.message || "Could not transcribe this audio file.");
       setAudioStatus("");
@@ -826,10 +830,13 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Video frame analysis failed.");
-      const visualTranscript = "## Video visual content (frames analyzed with " + (data.provider || "Vision AI") + ")\n\n" + data.text;
-      setTranscript((previous) => [previous.trim(), visualTranscript].filter(Boolean).join("\n\n"));
+      const visualTranscript = data.text || "";
+      setTranscript((previous) => mergeTranscriptSources([
+        { source: "Existing transcript and audio content", text: previous },
+        { source: "Video visual analysis (" + (data.provider || "Vision AI") + ")", text: visualTranscript }
+      ]));
       setShowTranscript(true);
-      setVisualStatus("Visual content extracted. It has been added to the transcript; generate notes when ready.");
+      setVisualStatus("Visual content extracted and merged with existing sources. Generate notes when ready.");
     } catch (error) {
       setError(error.message || "Could not analyze this video.");
       setVisualStatus("");
@@ -965,11 +972,13 @@ export default function App() {
         message = error.message || "Something went wrong.";
       }
 
-      setError(message);
-
-      // Make the manual fallback immediately available when YouTube captions fail.
+      // Caption failures are recoverable: expose the audio, video-frame and
+      // manual-text fallbacks instead of presenting a dead end.
       if (/caption|transcript/i.test(message)) {
         setShowTranscript(true);
+        setError(message + " Continue without captions by uploading the video's audio, uploading the video for frame analysis, or pasting a transcript. Generate notes again after extraction.");
+      } else {
+        setError(message);
       }
     } finally {
       clearTimeout(timeoutId);
