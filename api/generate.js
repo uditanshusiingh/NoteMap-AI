@@ -2,6 +2,7 @@
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 import { YoutubeTranscript } from "youtube-transcript";
+import { extractYouTubeTranscript } from "../lib/youtube-extractor.js";
 
 // ------------------------------------------
 // 1. YouTube Video ID
@@ -558,33 +559,27 @@ export default async function handler(req, res) {
 
       try {
         const transcriptStart = Date.now();
+        console.log("[PERFORMANCE] YouTube multi-pass caption extraction started");
 
+        const extracted = await extractYouTubeTranscript(videoId, YoutubeTranscript, {
+          language: req.body?.captionLanguage || "en"
+        });
+        transcript = extracted.transcript;
+
+        console.log("[PERFORMANCE] Caption extraction source:", extracted.source);
+        console.log("[PERFORMANCE] Caption language:", extracted.language);
         console.log(
-          "[PERFORMANCE] YouTube transcript extraction started"
-        );
-
-        const lines =
-          await YoutubeTranscript.fetchTranscript(videoId);
-
-        transcript = lines
-          .map((line) => line.text)
-          .join(" ");
-
-        console.log(
-          `[PERFORMANCE] YouTube transcript extraction completed in ${
+          `[PERFORMANCE] YouTube caption extraction completed in ${
             ((Date.now() - transcriptStart) / 1000).toFixed(2)
           } seconds`
         );
 
       } catch (error) {
-        console.error(
-          "Transcript extraction failed:",
-          error
-        );
+        console.error("All YouTube caption extraction methods failed:", error);
 
         return res.status(422).json({
-          error:
-            "We couldn't access captions for this video. Try another video or paste its transcript manually."
+          code: "CAPTIONS_UNAVAILABLE",
+          error: "We couldn't retrieve captions from this video. You can still continue by pasting a transcript or uploading an audio/video file when media extraction is enabled."
         });
       }
     }
