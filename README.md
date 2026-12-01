@@ -44,7 +44,7 @@ Implemented:
 - Responsive dashboard and note-generation interface
 - YouTube URL validation and optional pasted transcript
 - YouTube caption retrieval with automatic fallback across available tracks/languages
-- Optional audio upload transcription and local video frame analysis/OCR
+- Optional audio upload transcription, local video frame analysis/OCR, PDF text extraction, scanned-PDF OCR and PowerPoint slide-text extraction
 - Detailed, revision, and interview note styles
 - Hindi, English, and Hinglish output selection
 - Multi-provider Markdown generation with automatic model/provider fallback and transcript chunking
@@ -73,8 +73,11 @@ Before making the public generation endpoint broadly available:
 
 ## Media extraction fallbacks
 
-- Caption retrieval tries the transcript library first, then discovers available YouTube caption tracks and attempts original/auto-generated tracks with language preference fallback. YouTube may still deny access or expose no captions.
-- If captions are unavailable, users can upload a short audio file (maximum 2.8 MB per request) for Groq Whisper transcription, with OpenAI Whisper as a provider fallback. Configure `GROQ_API_KEY` and/or `OPENAI_API_KEY`.
-- Users can upload a local video file for browser-side sampling of up to six frames. The frames are sent for slide/diagram/on-screen text extraction using Gemini Vision, with OpenAI Vision as fallback. Configure `GEMINI_API_KEY` and/or `OPENAI_API_KEY`.
+- Caption retrieval tries the transcript library first, then discovers available YouTube caption tracks and attempts original/auto-caption tracks with language preference fallback. YouTube may still deny access or expose no captions.
+- If captions are unavailable, users can upload a short audio file (maximum 2.8 MB per request) for Groq Whisper transcription, with OpenAI Whisper as a provider fallback.
+- Users can upload a local video file for browser-side sampling of up to six frames. The frames are analyzed with Gemini Vision, with OpenAI Vision as fallback.
+- PDF uploads extract selectable page text; scanned pages without selectable text can use Vision AI OCR on up to six pages. PowerPoint (.pptx) uploads extract slide text in the browser.
+- Audio, video visual analysis, PDF/PPT and pasted transcript content are merged with source headings. Exact repeated paragraphs are removed before note generation.
+- Frame/document OCR and media extraction use the same configured Gemini/OpenAI provider keys. Keep provider keys server-side; never add them to frontend environment variables.
 - Frame analysis does not download or bypass YouTube restrictions. For a YouTube URL, the user must provide a locally accessible video/audio file if caption extraction is unavailable.
-- Manual transcript paste remains available. Extracted audio/visual text is added to the transcript field before notes generation.
+- Manual transcript paste remains available. The merged source text is sent to the same notes-generation pipeline.
