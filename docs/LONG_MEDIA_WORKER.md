@@ -51,7 +51,7 @@ gcloud builds submit --tag REGION-docker.pkg.dev/PROJECT_ID/notemap/media-worker
 gcloud run jobs deploy notemap-media-worker \
   --image REGION-docker.pkg.dev/PROJECT_ID/notemap/media-worker:latest \
   --region REGION --task-timeout 24h --max-retries 1 --tasks 1 \
-  --service-account MEDIA_JOB_SERVICE_ACCOUNT \
+  --service-account MEDIA_JOB_SERVICE_ACCOUNT --command python --args main.py \
   --set-env-vars GCP_PROJECT_ID=PROJECT_ID,GCS_MEDIA_BUCKET=BUCKET_NAME
 
 gcloud run deploy notemap-media-dispatcher \
