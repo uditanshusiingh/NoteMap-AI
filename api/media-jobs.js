@@ -4,7 +4,7 @@ import { enforceRateLimit, setApiSecurityHeaders } from "../lib/rate-limit.js";
 const AUDIO_LIMIT = 30 * 1024 * 1024;
 const VIDEO_LIMIT = 2 * 1024 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
-  "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/webm", "audio/ogg",
+  "audio/mpeg", "audio/mp4", "audio/m4a", "audio/x-m4a", "audio/wav", "audio/x-wav", "audio/webm", "audio/ogg",
   "video/mp4", "video/webm", "video/quicktime", "video/x-matroska"
 ]);
 let tokenCache = { token: "", expiresAt: 0 };
