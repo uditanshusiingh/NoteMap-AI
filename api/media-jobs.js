@@ -14,7 +14,7 @@ function config() {
   const bucket = process.env.GCS_MEDIA_BUCKET;
   let serviceAccount;
   try { serviceAccount = JSON.parse(process.env.GCP_SERVICE_ACCOUNT_JSON || ""); }
-  catch { throw new Error("GCP_SERVICE_ACCOUNT_JSON must contain valid service-account JSON."); }
+  catch { const error = new Error("GCP_SERVICE_ACCOUNT_JSON must contain valid service-account JSON."); error.status = 503; throw error; }
   if (!projectId || !bucket || !serviceAccount.client_email || !serviceAccount.private_key) {
     const error = new Error("Long-media processing is not configured. Add GCP_PROJECT_ID, GCS_MEDIA_BUCKET and GCP_SERVICE_ACCOUNT_JSON.");
     error.status = 503;
@@ -179,10 +179,15 @@ export default async function handler(req, res) {
       if (Number(metadata.size) !== Number(job.expectedBytes) || metadata.contentType !== job.contentType) return res.status(400).json({ error: "Uploaded file size or media type does not match the upload request." });
       const topic = process.env.GCP_MEDIA_JOBS_TOPIC || "notemap-media-jobs";
       const message = Buffer.from(JSON.stringify({ jobId, bucket: job.bucket, object: job.object, language: String(req.body?.language || "").slice(0, 12) })).toString("base64");
-      await googleFetch("https://pubsub.googleapis.com/v1/projects/" + cfg.projectId + "/topics/" + encodeURIComponent(topic) + ":publish", token, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ data: message }] })
-      });
       await writeJob(cfg, token, jobId, { status: "queued", stage: "queued", updatedAt: new Date().toISOString() });
+      try {
+        await googleFetch("https://pubsub.googleapis.com/v1/projects/" + cfg.projectId + "/topics/" + encodeURIComponent(topic) + ":publish", token, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ data: message }] })
+        });
+      } catch (publishError) {
+        await writeJob(cfg, token, jobId, { status: "failed", stage: "dispatch-failed", error: String(publishError.message || publishError).slice(0, 1000) });
+        throw publishError;
+      }
       return res.status(202).json({ jobId, status: "queued" });
     }
 
