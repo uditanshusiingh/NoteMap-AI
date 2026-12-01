@@ -874,7 +874,7 @@ export default function App() {
           if (pageText) pages.push("--- PDF page " + pageNumber + " ---\n" + pageText);
           if (!pageText && visualFrames.length < 6) {
             const baseViewport = page.getViewport({ scale: 1 });
-            const scale = Math.min(1.15, 1400 / Math.max(baseViewport.width, baseViewport.height));
+            const scale = Math.min(1, 960 / Math.max(baseViewport.width, baseViewport.height));
             const viewport = page.getViewport({ scale });
             const canvas = document.createElement("canvas");
             canvas.width = Math.max(1, Math.round(viewport.width));
@@ -882,7 +882,7 @@ export default function App() {
             const context = canvas.getContext("2d");
             if (context) {
               await page.render({ canvasContext: context, viewport }).promise;
-              visualFrames.push(canvas.toDataURL("image/jpeg", 0.62));
+              visualFrames.push(canvas.toDataURL("image/jpeg", 0.5));
             }
           }
         }
