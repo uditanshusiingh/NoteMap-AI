@@ -1,3 +1,5 @@
+export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
+
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 
 const MAX_AUDIO_BYTES = 2_800_000;
