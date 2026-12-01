@@ -122,7 +122,11 @@ def process_job(payload: dict):
         source.download_to_filename(local_path)
         duration = probe_duration(local_path)
         update_job(job_id, durationSeconds=duration, stage="audio-transcription", progressPercent=2)
-        audio_text = transcribe_audio(local_path, language)
+        audio_stream = run(["ffprobe", "-v", "error", "-select_streams", "a:0",
+                            "-show_entries", "stream=codec_type", "-of", "csv=p=0", local_path])
+        audio_text = transcribe_audio(local_path, language) if audio_stream else ""
+        if content_type.startswith("audio/") and not audio_text:
+            raise RuntimeError("No audio stream or speech could be extracted from this file.")
         update_job(job_id, stage="frame-ocr", progressPercent=10, audioCharacters=len(audio_text))
         visual_text = ""
         if content_type.startswith("video/"):
