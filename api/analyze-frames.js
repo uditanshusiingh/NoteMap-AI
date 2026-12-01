@@ -17,7 +17,7 @@ async function analyzeWithGemini(apiKey, frames) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 5000 } }),
-    signal: AbortSignal.timeout(55000)
+    signal: AbortSignal.timeout(25000)
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error?.message || "Gemini vision request failed (HTTP " + response.status + ").");
@@ -33,7 +33,7 @@ async function analyzeWithOpenAI(apiKey, frames) {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
     body: JSON.stringify({ model: process.env.OPENAI_VISION_MODEL || "gpt-4o-mini", messages: [{ role: "user", content }], max_tokens: 5000, temperature: 0.1 }),
-    signal: AbortSignal.timeout(55000)
+    signal: AbortSignal.timeout(25000)
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error?.message || "OpenAI vision request failed (HTTP " + response.status + ").");
