@@ -27,6 +27,7 @@ jobs:
           node --check api/generate-quiz.js
           node --check api/generate.js
           node --check api/transcribe.js
+          node --check api/media-jobs.js
           node --check api/analyze-frames.js
           node --check lib/youtube-extractor.js
           node --check scripts/verify-production.mjs
