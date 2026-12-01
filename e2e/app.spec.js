@@ -80,7 +80,7 @@ test("layout does not overflow on a narrow mobile viewport", async ({ page }) =>
 });
 
 test("Question Solver automatically updates topic accuracy from per-question feedback", async ({ page }) => {
-  const answers = "## Q1. Explain recursion\\n\\nRecursion is a function calling itself.\\n\\n## Q2. Explain iteration\\n\\nIteration repeats a block using loops.";
+  const answers = "## Q1. Explain recursion\n\nRecursion is a function calling itself.\n\n## Q2. Explain iteration\n\nIteration repeats a block using loops.";
   await page.route("**/api/answer-questions", async (route) => {
     await route.fulfill({
       status: 200,
@@ -96,7 +96,7 @@ test("Question Solver automatically updates topic accuracy from per-question fee
 
   await page.locator(".sidebar .nav-link").filter({ hasText: "Question Solver" }).first().click();
   await page.locator("#question-subject").fill("DSA");
-  await page.locator("#question-paper-text").fill("Q1. Explain recursion.\\nQ2. Explain iteration.");
+  await page.locator("#question-paper-text").fill("Q1. Explain recursion.\nQ2. Explain iteration.");
   await page.getByRole("button", { name: /generate all answers/i }).click();
   await expect(page.getByRole("heading", { name: "All answers are ready" })).toBeVisible();
 
