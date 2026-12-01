@@ -355,6 +355,7 @@ export default function App() {
   const [questionText, setQuestionText] = useState("");
   const [questionSubject, setQuestionSubject] = useState("");
   const [questionMarks, setQuestionMarks] = useState("5");
+  const [questionDetectMarks, setQuestionDetectMarks] = useState(true);
   const [questionFileName, setQuestionFileName] = useState("");
   const [questionBusy, setQuestionBusy] = useState(false);
   const [questionStatus, setQuestionStatus] = useState("");
@@ -1242,6 +1243,7 @@ export default function App() {
         body: JSON.stringify({
           questions,
           marksPerAnswer: Number(questionMarks),
+          detectQuestionMarks: questionDetectMarks,
           language,
           subject: questionSubject.trim()
         })
@@ -3872,6 +3874,11 @@ export default function App() {
                   </select>
                 </div>
               </div>
+
+              <label className="question-mark-detection" style={{ display: "flex", alignItems: "flex-start", gap: "10px", marginTop: "14px", cursor: "pointer" }}>
+                <input type="checkbox" checked={questionDetectMarks} onChange={(event) => setQuestionDetectMarks(event.target.checked)} disabled={questionBusy} style={{ marginTop: "4px", accentColor: "var(--accent, #635bdb)" }} />
+                <span><strong>Auto-detect marks for each question</strong><small style={{ display: "block", opacity: 0.72, marginTop: "3px" }}>If a question says “10 marks” or “(5M)”, AI will use that value. Otherwise, the default marks setting above applies.</small></span>
+              </label>
 
               <div className="question-submit-row">
                 <button className="generate-button question-generate-button" onClick={generateAnswers} disabled={questionBusy || !questionText.trim()}>
