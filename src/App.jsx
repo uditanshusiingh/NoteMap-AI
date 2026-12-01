@@ -599,6 +599,7 @@ export default function App() {
     { label: "Recent", icon: <FiClock /> },
     { label: "Saved", icon: <FiBookmark /> },
     { label: "Question Solver", icon: <FiFileText /> },
+    { label: "Source Tools", icon: <FiFileText /> },
     { label: "Study Planner", icon: <FiCalendar /> }
   ];
 
@@ -2876,67 +2877,6 @@ export default function App() {
                 </span>
               </div>
 
-              <div className="manual-transcript-panel audio-transcription-panel">
-                <label className="field-label" htmlFor="audio-source">AUDIO FILE FALLBACK</label>
-                <div className="d-flex flex-wrap gap-2 align-items-center">
-                  <input
-                    id="audio-source"
-                    type="file"
-                    accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg"
-                    className="form-control"
-                    onChange={(event) => { setAudioFile(event.target.files?.[0] || null); setAudioStatus(""); }}
-                    disabled={busy || audioBusy}
-                  />
-                  <button type="button" className="btn btn-outline-primary" onClick={transcribeAudio} disabled={!audioFile || busy || audioBusy}>
-                    {audioBusy ? "Transcribing..." : "Transcribe audio"}
-                  </button>
-                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(audioFile, "audio")} disabled={!audioFile || busy || audioBusy || longMediaBusy}>
-                    {longMediaBusy ? "Processing..." : "Local audio · up to 30 MB"}
-                  </button>
-                </div>
-                <small>Quick transcription supports small files (up to 2.8 MB). Use Local audio for CPU-based Whisper transcription on your own PC. No API key or cloud worker required.</small>
-                {audioStatus && <small className="d-block mt-2" role="status">{audioStatus}</small>}
-                {longMediaBusy && audioFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
-                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
-              </div>
-
-              <div className="manual-transcript-panel video-frame-panel">
-                <label className="field-label" htmlFor="video-source">VIDEO FRAME ANALYSIS / OCR</label>
-                <div className="d-flex flex-wrap gap-2 align-items-center">
-                  <input
-                    id="video-source"
-                    type="file"
-                    accept="video/*,.mp4,.webm,.mov"
-                    className="form-control"
-                    onChange={(event) => { setVideoFile(event.target.files?.[0] || null); setVisualStatus(""); }}
-                    disabled={busy || visualBusy}
-                  />
-                  <button type="button" className="btn btn-outline-primary" onClick={analyzeVideoFrames} disabled={!videoFile || busy || visualBusy}>
-                    {visualBusy ? "Analyzing..." : "Analyze video frames"}
-                  </button>
-                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(videoFile, "video")} disabled={!videoFile || busy || visualBusy || longMediaBusy}>
-                    {longMediaBusy ? "Processing..." : "Local video OCR · 1 FPS"}
-                  </button>
-                </div>
-                <small>Quick analysis samples up to 6 frames. Local full video OCR processes up to 5 hours at one frame per second on your PC. Start the free local worker first; no cloud account or API key is used.</small>
-                {visualStatus && <small className="d-block mt-2" role="status">{visualStatus}</small>}
-                {longMediaBusy && videoFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
-                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
-              </div>
-
-              <div className="manual-transcript-panel document-source-panel">
-                <label className="field-label" htmlFor="study-document-source">PDF / POWERPOINT SOURCE</label>
-                <div className="d-flex flex-wrap gap-2 align-items-center">
-                  <input id="study-document-source" type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="form-control"
-                    onChange={(event) => { setDocumentFile(event.target.files?.[0] || null); setDocumentStatus(""); }} disabled={busy || documentBusy} />
-                  <button type="button" className="btn btn-outline-primary" onClick={extractStudyDocument} disabled={!documentFile || busy || documentBusy}>
-                    {documentBusy ? "Extracting..." : "Extract document"}
-                  </button>
-                </div>
-                <small>Extracts selectable PDF text and PowerPoint slide text. Scanned PDF pages use Vision AI OCR (up to 6 pages). Maximum file size: 20 MB.</small>
-                {documentStatus && <small className="d-block mt-2" role="status">{documentStatus}</small>}
-              </div>
-
               <div className="generator-bottom">
                 <div>
                   <label className="field-label">NOTE STYLE</label>
@@ -3232,6 +3172,82 @@ export default function App() {
               </div>
             </section>
           </>
+        )}
+
+        {/* SOURCE TOOLS PAGE */}
+        {active === "Source Tools" && (
+          <section className="page-section source-tools-page">
+            <div className="section-heading">
+              <div>
+                <div className="section-kicker">IMPORT & EXTRACT</div>
+                <h3>Source tools</h3>
+                <p>Import audio, analyze video frames, or extract text from PDF and PowerPoint files.</p>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gap: "16px" }}>
+              <div className="manual-transcript-panel audio-transcription-panel">
+                <label className="field-label" htmlFor="audio-source">AUDIO FILE FALLBACK</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input
+                    id="audio-source"
+                    type="file"
+                    accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg"
+                    className="form-control"
+                    onChange={(event) => { setAudioFile(event.target.files?.[0] || null); setAudioStatus(""); }}
+                    disabled={busy || audioBusy}
+                  />
+                  <button type="button" className="btn btn-outline-primary" onClick={transcribeAudio} disabled={!audioFile || busy || audioBusy}>
+                    {audioBusy ? "Transcribing..." : "Transcribe audio"}
+                  </button>
+                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(audioFile, "audio")} disabled={!audioFile || busy || audioBusy || longMediaBusy}>
+                    {longMediaBusy ? "Processing..." : "Local audio · up to 30 MB"}
+                  </button>
+                </div>
+                <small>Quick transcription supports small files (up to 2.8 MB). Use Local audio for CPU-based Whisper transcription on your own PC. No API key or cloud worker required.</small>
+                {audioStatus && <small className="d-block mt-2" role="status">{audioStatus}</small>}
+                {longMediaBusy && audioFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
+                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
+              </div>
+
+              <div className="manual-transcript-panel video-frame-panel">
+                <label className="field-label" htmlFor="video-source">VIDEO FRAME ANALYSIS / OCR</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input
+                    id="video-source"
+                    type="file"
+                    accept="video/*,.mp4,.webm,.mov"
+                    className="form-control"
+                    onChange={(event) => { setVideoFile(event.target.files?.[0] || null); setVisualStatus(""); }}
+                    disabled={busy || visualBusy}
+                  />
+                  <button type="button" className="btn btn-outline-primary" onClick={analyzeVideoFrames} disabled={!videoFile || busy || visualBusy}>
+                    {visualBusy ? "Analyzing..." : "Analyze video frames"}
+                  </button>
+                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(videoFile, "video")} disabled={!videoFile || busy || visualBusy || longMediaBusy}>
+                    {longMediaBusy ? "Processing..." : "Local video OCR · 1 FPS"}
+                  </button>
+                </div>
+                <small>Quick analysis samples up to 6 frames. Local full video OCR processes up to 5 hours at one frame per second on your PC. Start the free local worker first; no cloud account or API key is used.</small>
+                {visualStatus && <small className="d-block mt-2" role="status">{visualStatus}</small>}
+                {longMediaBusy && videoFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
+                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
+              </div>
+
+              <div className="manual-transcript-panel document-source-panel">
+                <label className="field-label" htmlFor="study-document-source">PDF / POWERPOINT SOURCE</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input id="study-document-source" type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="form-control"
+                    onChange={(event) => { setDocumentFile(event.target.files?.[0] || null); setDocumentStatus(""); }} disabled={busy || documentBusy} />
+                  <button type="button" className="btn btn-outline-primary" onClick={extractStudyDocument} disabled={!documentFile || busy || documentBusy}>
+                    {documentBusy ? "Extracting..." : "Extract document"}
+                  </button>
+                </div>
+                <small>Extracts selectable PDF text and PowerPoint slide text. Scanned PDF pages use Vision AI OCR (up to 6 pages). Maximum file size: 20 MB.</small>
+                {documentStatus && <small className="d-block mt-2" role="status">{documentStatus}</small>}
+              </div>
+            </div>
+          </section>
         )}
 
         {/* MY NOTES PAGE */}
