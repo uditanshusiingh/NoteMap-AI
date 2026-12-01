@@ -860,12 +860,18 @@ export default function App() {
       setActive("My notes");
       setGenerationStatus("Your notes are ready!");
     } catch (error) {
+      let message;
       if (error.name === "AbortError") {
-        setError(
-          "Generation is taking longer than expected. Please try a shorter video."
-        );
+        message = "Generation is taking longer than expected. Please try a shorter video.";
       } else {
-        setError(error.message || "Something went wrong.");
+        message = error.message || "Something went wrong.";
+      }
+
+      setError(message);
+
+      // Make the manual fallback immediately available when YouTube captions fail.
+      if (/caption|transcript/i.test(message)) {
+        setShowTranscript(true);
       }
     } finally {
       clearTimeout(timeoutId);
@@ -2616,17 +2622,6 @@ export default function App() {
                 </span>
               </div>
 
-              {showTranscript && (
-                <textarea
-                  className="transcript-area"
-                  value={transcript}
-                  onChange={(e) => setTranscript(e.target.value)}
-                  placeholder="Paste the video transcript here..."
-                  rows={5}
-                  disabled={busy}
-                />
-              )}
-
               <div className="generator-bottom">
                 <div>
                   <label className="field-label">NOTE STYLE</label>
@@ -2729,6 +2724,24 @@ export default function App() {
               {error && (
                 <div className="error-message" role="alert">
                   {error}
+                </div>
+              )}
+
+              {showTranscript && (
+                <div className="manual-transcript-panel">
+                  <label className="field-label" htmlFor="manual-transcript">
+                    PASTE TRANSCRIPT MANUALLY
+                  </label>
+                  <textarea
+                    id="manual-transcript"
+                    className="transcript-area"
+                    value={transcript}
+                    onChange={(e) => setTranscript(e.target.value)}
+                    placeholder="Paste the video transcript here..."
+                    rows={5}
+                    disabled={busy}
+                  />
+                  <small>Your transcript will be used instead of unavailable YouTube captions.</small>
                 </div>
               )}
 
