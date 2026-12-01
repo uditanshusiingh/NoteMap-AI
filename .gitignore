@@ -6,4 +6,4 @@ dist/
 .env.*.local
 
 # Local Google Cloud service account key (never commit)
-notemap-gcp-vercel-key.json
+notemap-gcp-vercel-key*.json
