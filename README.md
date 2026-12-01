@@ -8,7 +8,9 @@ AI-powered study notes from YouTube lectures or pasted transcripts.
 - Bootstrap 5 + custom CSS
 - Vercel serverless API functions
 - Multi-provider AI routing with automatic provider/model fallback (Groq, Gemini, Cerebras, OpenRouter, DeepSeek, Mistral, Together, SambaNova, Fireworks, OpenAI, Anthropic, and xAI)
-- YouTube transcript extraction
+- Multi-pass YouTube caption extraction (library + caption-track discovery, original/auto-caption and language fallback)
+- Audio-file speech-to-text fallback through Groq Whisper or OpenAI Whisper (requires provider API key)
+- Local video frame sampling with Vision AI/OCR through Gemini or OpenAI (requires provider API key)
 - Markdown rendering and TXT/PDF export
 - MongoDB + Mongoose connection helper and User/Note schemas
 
@@ -41,7 +43,8 @@ Never commit `.env.local` or any file containing real API keys.
 Implemented:
 - Responsive dashboard and note-generation interface
 - YouTube URL validation and optional pasted transcript
-- YouTube caption retrieval attempt
+- YouTube caption retrieval with automatic fallback across available tracks/languages
+- Optional audio upload transcription and local video frame analysis/OCR
 - Detailed, revision, and interview note styles
 - Hindi, English, and Hinglish output selection
 - Multi-provider Markdown generation with automatic model/provider fallback and transcript chunking
@@ -67,3 +70,11 @@ Before making the public generation endpoint broadly available:
 - Run the CI unit/build suite, Playwright browser suite, and manual live AI verification workflow after each relevant release.
 - Configure multiple AI provider keys and monitor provider quotas, latency, and billing.
 - Add error monitoring and privacy/retention controls.
+
+## Media extraction fallbacks
+
+- Caption retrieval tries the transcript library first, then discovers available YouTube caption tracks and attempts original/auto-generated tracks with language preference fallback. YouTube may still deny access or expose no captions.
+- If captions are unavailable, users can upload a short audio file (maximum 2.8 MB per request) for Groq Whisper transcription, with OpenAI Whisper as a provider fallback. Configure `GROQ_API_KEY` and/or `OPENAI_API_KEY`.
+- Users can upload a local video file for browser-side sampling of up to six frames. The frames are sent for slide/diagram/on-screen text extraction using Gemini Vision, with OpenAI Vision as fallback. Configure `GEMINI_API_KEY` and/or `OPENAI_API_KEY`.
+- Frame analysis does not download or bypass YouTube restrictions. For a YouTube URL, the user must provide a locally accessible video/audio file if caption extraction is unavailable.
+- Manual transcript paste remains available. Extracted audio/visual text is added to the transcript field before notes generation.
