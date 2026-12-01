@@ -134,6 +134,7 @@ rm -f "$CORS_FILE"
 
 # Create a key only for the Vercel API identity. Keep it out of Git.
 KEY_FILE="$REPO_ROOT/notemap-gcp-vercel-key.json"
+if [[ -e "$KEY_FILE" ]]; then KEY_FILE="$REPO_ROOT/notemap-gcp-vercel-key-$(date +%s).json"; fi
 gcloud iam service-accounts keys create "$KEY_FILE" --iam-account="$API_EMAIL" --project "$PROJECT_ID"
 chmod 600 "$KEY_FILE"
 
