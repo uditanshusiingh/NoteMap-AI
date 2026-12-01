@@ -800,17 +800,17 @@ export default function App() {
         video.onerror = () => reject(new Error("This video format could not be opened in your browser."));
       });
       if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Could not read the video duration.");
-      const timestamps = [...new Set([0, video.duration * 0.2, video.duration * 0.4, video.duration * 0.6, video.duration * 0.8, Math.max(0, video.duration - 0.25)])];
+      const timestamps = [...new Set([Math.min(0.1, video.duration / 2), video.duration * 0.2, video.duration * 0.4, video.duration * 0.6, video.duration * 0.8, Math.max(0.05, video.duration - 0.25)])];
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Your browser could not prepare video frames.");
       const frames = [];
       for (let index = 0; index < timestamps.length; index += 1) {
         setVisualStatus(`Extracting frame ${index + 1} of ${timestamps.length}...`);
-        video.currentTime = timestamps[index];
         await new Promise((resolve, reject) => {
           video.onseeked = resolve;
           video.onerror = () => reject(new Error("Could not read a frame from this video."));
+          video.currentTime = timestamps[index];
         });
         const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
         canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
