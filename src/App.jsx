@@ -22,6 +22,7 @@ import {
   FiBell,
   FiYoutube,
   FiFileText,
+  FiGitBranch,
   FiZap,
   FiDownload,
   FiArrowUpRight,
@@ -351,6 +352,16 @@ export default function App() {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
 
+  // AI diagram studio
+  const [diagramTopic, setDiagramTopic] = useState("");
+  const [diagramType, setDiagramType] = useState("flowchart");
+  const [diagramDetail, setDiagramDetail] = useState("balanced");
+  const [diagramBusy, setDiagramBusy] = useState(false);
+  const [diagramError, setDiagramError] = useState("");
+  const [diagramStatus, setDiagramStatus] = useState("");
+  const [diagramCode, setDiagramCode] = useState("");
+  const [diagramCopied, setDiagramCopied] = useState(false);
+
   // Question paper solver
   const [questionText, setQuestionText] = useState("");
   const [questionSubject, setQuestionSubject] = useState("");
@@ -600,6 +611,7 @@ export default function App() {
     { label: "Recent", icon: <FiClock /> },
     { label: "Saved", icon: <FiBookmark /> },
     { label: "Question Solver", icon: <FiFileText /> },
+    { label: "AI Diagrams", icon: <FiGitBranch /> },
     { label: "Source Tools", icon: <FiFileText /> },
     { label: "Study Planner", icon: <FiCalendar /> }
   ];
@@ -1133,6 +1145,85 @@ export default function App() {
       clearTimeout(timeoutId);
       setBusy(false);
     }
+  }
+
+  // Generate an editable Mermaid diagram through the configured multi-provider AI fallback.
+  async function generateDiagram() {
+    if (diagramBusy) return;
+    const topic = diagramTopic.trim();
+    if (topic.length < 8) {
+      setDiagramError("Please describe the concept or process in at least 8 characters.");
+      return;
+    }
+
+    setDiagramBusy(true);
+    setDiagramError("");
+    setDiagramStatus("Creating your diagram...");
+    setDiagramCode("");
+    setDiagramCopied(false);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 90000);
+
+    try {
+      const response = await fetch("/api/generate-diagram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          topic,
+          diagramType,
+          detail: diagramDetail,
+          language
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = response.status === 404
+          ? "Diagram API route was not found. Run npx vercel dev to use the /api routes locally."
+          : data?.error || `Could not generate the diagram (HTTP ${response.status}).`;
+        throw new Error(message);
+      }
+      if (!data.diagram) throw new Error("The AI provider returned an empty diagram.");
+      setDiagramCode(data.diagram);
+      setDiagramStatus("Diagram generated successfully" + (data.provider ? " · " + data.provider : "") + (data.model ? " / " + data.model : "") + ".");
+    } catch (error) {
+      setDiagramError(error.name === "AbortError" ? "Diagram generation timed out. Please try again." : error.message || "Could not generate the diagram.");
+      setDiagramStatus("");
+    } finally {
+      clearTimeout(timeoutId);
+      setDiagramBusy(false);
+    }
+  }
+
+  async function copyDiagramCode() {
+    if (!diagramCode) return;
+    try {
+      await navigator.clipboard.writeText(diagramCode);
+      setDiagramCopied(true);
+      setTimeout(() => setDiagramCopied(false), 1800);
+    } catch {
+      setDiagramError("Clipboard access was blocked. Select and copy the Mermaid source manually.");
+    }
+  }
+
+  function downloadDiagramSvg() {
+    const svg = document.querySelector("#diagram-studio-preview .mermaid-diagram svg");
+    if (!svg) {
+      setDiagramError("The diagram preview is not ready yet. Wait for it to render, then try again.");
+      return;
+    }
+    const clone = svg.cloneNode(true);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const source = new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = (diagramTopic.trim().slice(0, 48).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "notemap-diagram") + ".svg";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
   }
 
   // Question Solver: load text files or extract selectable text from a PDF
@@ -3782,6 +3873,95 @@ export default function App() {
             </section>
           );
         })()}
+
+        {/* AI DIAGRAM STUDIO PAGE */}
+        {active === "AI Diagrams" && (
+          <section className="question-solver-page diagram-studio-page">
+            <div className="question-page-heading">
+              <div>
+                <div className="section-kicker">VISUAL LEARNING WORKSPACE</div>
+                <h1>AI Diagrams &amp; Illustrations</h1>
+                <p>Turn a topic, workflow or technical concept into a clear, editable diagram.</p>
+              </div>
+              <div className="question-page-badge"><FiGitBranch /> MERMAID-POWERED VISUALS</div>
+            </div>
+
+            <div className="question-workspace-card">
+              <div className="question-card-heading">
+                <div className="question-card-icon"><FiGitBranch /></div>
+                <div>
+                  <h2>Create a diagram</h2>
+                  <p>Describe what you want to explain. AI will build a structured diagram that you can preview, copy and export.</p>
+                </div>
+              </div>
+
+              <div className="diagram-studio-controls">
+                <label className="question-field-label" htmlFor="diagram-topic">TOPIC OR DESCRIPTION</label>
+                <textarea
+                  id="diagram-topic"
+                  className="settings-input question-textarea"
+                  rows={5}
+                  maxLength={2500}
+                  value={diagramTopic}
+                  onChange={(event) => setDiagramTopic(event.target.value)}
+                  placeholder="Example: Explain how a browser loads a website — DNS lookup, TCP/TLS connection, HTTP request, server response and rendering."
+                  disabled={diagramBusy}
+                />
+                <div className="diagram-studio-options">
+                  <label>
+                    <span className="question-field-label">DIAGRAM TYPE</span>
+                    <select className="settings-input" value={diagramType} onChange={(event) => setDiagramType(event.target.value)} disabled={diagramBusy}>
+                      <option value="flowchart">Flowchart / Process</option>
+                      <option value="sequence">Sequence diagram</option>
+                      <option value="mindmap">Mind map</option>
+                      <option value="class">Class diagram</option>
+                      <option value="er">ER diagram</option>
+                      <option value="state">State diagram</option>
+                      <option value="timeline">Timeline</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span className="question-field-label">DETAIL LEVEL</span>
+                    <select className="settings-input" value={diagramDetail} onChange={(event) => setDiagramDetail(event.target.value)} disabled={diagramBusy}>
+                      <option value="simple">Simple · Quick revision</option>
+                      <option value="balanced">Balanced · Recommended</option>
+                      <option value="detailed">Detailed · Deep understanding</option>
+                    </select>
+                  </label>
+                </div>
+                <button type="button" className="generate-button question-generate-button" onClick={generateDiagram} disabled={diagramBusy || diagramTopic.trim().length < 8}>
+                  {diagramBusy ? "Generating diagram..." : <><FiGitBranch /> Generate diagram</>}
+                </button>
+                {diagramBusy && <div className="answer-loading-preview" aria-live="polite"><div className="skeleton-line skeleton-line-short" /><div className="skeleton-line" /><div className="skeleton-line skeleton-line-medium" /></div>}
+                {diagramError && <div className="error-message" role="alert">{diagramError}</div>}
+                {!diagramBusy && diagramStatus && !diagramError && <div className="generation-status success-status"><FiCheckCircle /> {diagramStatus}</div>}
+              </div>
+            </div>
+
+            {diagramCode && (
+              <section className="result-card diagram-studio-result">
+                <div className="result-toolbar">
+                  <div>
+                    <div className="section-kicker">YOUR GENERATED VISUAL</div>
+                    <h3>{diagramTopic.trim().slice(0, 90)}</h3>
+                  </div>
+                  <div className="d-flex gap-2 flex-wrap">
+                    <button type="button" className="download-button" onClick={copyDiagramCode}>{diagramCopied ? "Copied!" : "Copy source"}</button>
+                    <button type="button" className="download-button" onClick={downloadDiagramSvg}><FiDownload /> SVG</button>
+                  </div>
+                </div>
+                <div className="diagram-studio-preview" id="diagram-studio-preview">
+                  <MermaidDiagram chart={diagramCode} />
+                </div>
+                <details className="diagram-studio-source">
+                  <summary>View and edit Mermaid source</summary>
+                  <textarea className="settings-input" rows={14} value={diagramCode} onChange={(event) => setDiagramCode(event.target.value)} aria-label="Edit Mermaid diagram source" />
+                  <p>Edit the source and the preview will update automatically.</p>
+                </details>
+              </section>
+            )}
+          </section>
+        )}
 
         {/* QUESTION PAPER SOLVER PAGE */}
         {active === "Question Solver" && (
