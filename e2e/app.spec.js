@@ -87,9 +87,9 @@ test("Question Solver automatically updates topic accuracy from per-question fee
       contentType: "text/event-stream",
       headers: { "Cache-Control": "no-cache" },
       body: [
-        "event: start\\ndata: {\\"totalBatches\\":1}\\n\\n",
-        "event: progress\\ndata: {\\"currentBatch\\":1,\\"totalBatches\\":1,\\"status\\":\\"completed\\"}\\n\\n",
-        "event: complete\\ndata: " + JSON.stringify({ answers }) + "\\n\\n"
+        "event: start\ndata: {\"totalBatches\":1}\n\n",
+        "event: progress\ndata: {\"currentBatch\":1,\"totalBatches\":1,\"status\":\"completed\"}\n\n",
+        "event: complete\ndata: " + JSON.stringify({ answers }) + "\n\n"
       ].join("")
     });
   });
