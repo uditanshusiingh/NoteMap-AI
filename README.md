@@ -81,3 +81,10 @@ Before making the public generation endpoint broadly available:
 - Frame/document OCR and media extraction use the same configured Gemini/OpenAI provider keys. Keep provider keys server-side; never add them to frontend environment variables.
 - Frame analysis does not download or bypass YouTube restrictions. For a YouTube URL, the user must provide a locally accessible video/audio file if caption extraction is unavailable.
 - Manual transcript paste remains available. The merged source text is sent to the same notes-generation pipeline.
+
+
+## Long media (optional Google Cloud deployment)
+
+A separate background worker supports direct-to-cloud uploads for audio up to 30 MB and videos up to 2 GB / 5 hours. It transcribes audio in chunks and performs Tesseract OCR on one video frame every second (up to 18,000 frames). It uses Cloud Storage, Firestore, Pub/Sub, a Cloud Run dispatcher and a long-running Cloud Run Job. See [Long Media Worker Setup](docs/LONG_MEDIA_WORKER.md) for deployment, IAM, CORS and environment configuration.
+
+This integration is not active until Google Cloud resources and Vercel environment variables are configured. It processes uploaded media files; it does not download media from YouTube URLs or bypass YouTube restrictions.

@@ -432,6 +432,9 @@ export default function App() {
   const [videoFile, setVideoFile] = useState(null);
   const [visualBusy, setVisualBusy] = useState(false);
   const [visualStatus, setVisualStatus] = useState("");
+  const [longMediaBusy, setLongMediaBusy] = useState(false);
+  const [longMediaStatus, setLongMediaStatus] = useState("");
+  const [longMediaProgress, setLongMediaProgress] = useState(0);
   const [documentFile, setDocumentFile] = useState(null);
   const [documentBusy, setDocumentBusy] = useState(false);
   const [documentStatus, setDocumentStatus] = useState("");
@@ -849,6 +852,87 @@ export default function App() {
     }
   }
 
+
+  async function processLongMedia(file, kind) {
+    if (!file || longMediaBusy || busy) return;
+    setLongMediaBusy(true);
+    setLongMediaProgress(0);
+    setLongMediaStatus("Preparing secure cloud upload...");
+    setError("");
+    try {
+      const extension = file.name.split(".").pop()?.toLowerCase() || "";
+      const mimeByExtension = {
+        mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav",
+        webm: kind === "audio" ? "audio/webm" : "video/webm", ogg: "audio/ogg",
+        mp4: kind === "audio" ? "audio/mp4" : "video/mp4",
+        mov: "video/quicktime", mkv: "video/x-matroska"
+      };
+      const contentType = (file.type || mimeByExtension[extension] || "").toLowerCase();
+      if (!contentType) throw new Error("Unsupported media format. Choose MP3, WAV, M4A, OGG, WEBM, MP4, MOV or MKV.");
+      if (kind === "audio" && file.size > 30 * 1024 * 1024) throw new Error("Audio upload limit is 30 MB.");
+      if (kind === "video" && file.size > 2 * 1024 * 1024 * 1024) throw new Error("Video upload limit is 2 GB.");
+
+      const createResponse = await fetch("/api/media-jobs", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create", fileName: file.name, contentType, size: file.size })
+      });
+      const created = await createResponse.json().catch(() => ({}));
+      if (!createResponse.ok) throw new Error(created.error || "Could not create secure upload.");
+      setLongMediaStatus("Uploading media directly to secure cloud storage...");
+      const uploadResponse = await fetch(created.uploadUrl, {
+        method: "PUT", headers: created.requiredHeaders, body: file
+      });
+      if (!uploadResponse.ok) throw new Error("Cloud upload failed (HTTP " + uploadResponse.status + "). Please retry.");
+
+      const submitResponse = await fetch("/api/media-jobs", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "submit", jobId: created.jobId })
+      });
+      const submitted = await submitResponse.json().catch(() => ({}));
+      if (!submitResponse.ok) throw new Error(submitted.error || "Could not queue media processing.");
+      setLongMediaStatus(kind === "video"
+        ? "Queued. Extracting audio and running OCR on one frame every second (maximum 5 hours)..."
+        : "Queued. Splitting audio into safe segments and transcribing...");
+      let completed = false;
+      for (let attempt = 0; attempt < 17280; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        const statusResponse = await fetch("/api/media-jobs", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "status", jobId: created.jobId })
+        });
+        const statusData = await statusResponse.json().catch(() => ({}));
+        if (!statusResponse.ok) throw new Error(statusData.error || "Could not retrieve processing status.");
+        setLongMediaProgress(Number(statusData.progressPercent || 0));
+        if (statusData.status === "failed") throw new Error(statusData.error || "Background media processing failed.");
+        if (statusData.status === "completed" && statusData.downloadUrl) {
+          setLongMediaStatus("Downloading extracted transcript and OCR text...");
+          const resultResponse = await fetch(statusData.downloadUrl);
+          if (!resultResponse.ok) throw new Error("Could not download processed transcript.");
+          const extractedText = await resultResponse.text();
+          if (!extractedText.trim()) throw new Error("No readable speech or on-screen text was found.");
+          setTranscript((previous) => mergeTranscriptSources([
+            { source: "Existing transcript and extracted content", text: previous },
+            { source: kind === "video" ? "Full video audio + 1-FPS frame OCR" : "Long audio transcription", text: extractedText }
+          ]));
+          setShowTranscript(true);
+          setLongMediaProgress(100);
+          setLongMediaStatus("Completed. Extracted content has been merged with your transcript. Generate notes when ready.");
+          completed = true;
+          break;
+        }
+        setLongMediaStatus(
+          (statusData.stage || "Processing") + " · " + Math.round(Number(statusData.progressPercent || 0)) + "% · " +
+          Number(statusData.framesProcessed || 0).toLocaleString() + "/" + Number(statusData.totalFrames || 0).toLocaleString() + " frames"
+        );
+      }
+      if (!completed) throw new Error("Processing is taking longer than this progress window. You can retry the upload.");
+    } catch (error) {
+      setError(error.message || "Long-media processing failed.");
+      setLongMediaStatus("");
+    } finally {
+      setLongMediaBusy(false);
+    }
+  }
 
   async function extractStudyDocument() {
     if (!documentFile || documentBusy || busy) return;
@@ -2823,9 +2907,14 @@ export default function App() {
                   <button type="button" className="btn btn-outline-primary" onClick={transcribeAudio} disabled={!audioFile || busy || audioBusy}>
                     {audioBusy ? "Transcribing..." : "Transcribe audio"}
                   </button>
+                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(audioFile, "audio")} disabled={!audioFile || busy || audioBusy || longMediaBusy}>
+                    {longMediaBusy ? "Processing..." : "Long audio · up to 30 MB"}
+                  </button>
                 </div>
-                <small>Fallback for videos with unavailable captions: upload an audio track (up to 2.8 MB). Requires a configured Groq or OpenAI transcription key.</small>
+                <small>Quick transcription supports small files (up to 2.8 MB). Use Long audio for direct cloud upload up to 30 MB; requires the Cloud Run worker and Groq/OpenAI transcription key.</small>
                 {audioStatus && <small className="d-block mt-2" role="status">{audioStatus}</small>}
+                {longMediaBusy && audioFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
+                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
               </div>
 
               <div className="manual-transcript-panel video-frame-panel">
@@ -2842,9 +2931,14 @@ export default function App() {
                   <button type="button" className="btn btn-outline-primary" onClick={analyzeVideoFrames} disabled={!videoFile || busy || visualBusy}>
                     {visualBusy ? "Analyzing..." : "Analyze video frames"}
                   </button>
+                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(videoFile, "video")} disabled={!videoFile || busy || visualBusy || longMediaBusy}>
+                    {longMediaBusy ? "Processing..." : "Full video OCR · 1 FPS"}
+                  </button>
                 </div>
-                <small>Extracts up to 6 frames from a video file and uses Vision AI to read slides, diagrams, formulas and on-screen text. Requires Gemini or OpenAI API access.</small>
+                <small>Quick analysis samples up to 6 frames. Full video OCR processes up to 5 hours at one frame per second in a background Cloud Run job; configure the worker and transcription provider.</small>
                 {visualStatus && <small className="d-block mt-2" role="status">{visualStatus}</small>}
+                {longMediaBusy && videoFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
+                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
               </div>
 
               <div className="manual-transcript-panel document-source-panel">
