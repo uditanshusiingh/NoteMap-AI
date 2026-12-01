@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -23,9 +24,22 @@ ALLOWED_ORIGINS = {
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 }
+
+# Allow only this project's Vercel Preview deployment hostnames.
+PREVIEW_ORIGIN_PATTERN = (
+    r"^https://notemap-[a-z0-9-]+-uditsingh9939-8005s-projects\.vercel\.app$"
+)
+
+def is_allowed_origin(origin):
+    return (
+        origin in ALLOWED_ORIGINS
+        or bool(re.fullmatch(PREVIEW_ORIGIN_PATTERN, origin))
+    )
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(ALLOWED_ORIGINS),
+    allow_origin_regex=PREVIEW_ORIGIN_PATTERN,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type"],
@@ -34,7 +48,7 @@ app.add_middleware(
 @app.middleware("http")
 async def local_browser_safety(request, call_next):
     origin = request.headers.get("origin")
-    if origin and origin not in ALLOWED_ORIGINS:
+    if origin and not is_allowed_origin(origin):
         from fastapi.responses import JSONResponse
         return JSONResponse({"detail": "Origin is not allowed."}, status_code=403)
     response = await call_next(request)
