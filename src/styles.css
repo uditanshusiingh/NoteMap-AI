@@ -4750,3 +4750,71 @@ select:focus-visible {
 .dark-theme .manual-transcript-panel small {
   color: #a3afc2;
 }
+
+
+/* AI Diagram Studio */
+.diagram-studio-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.diagram-studio-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.diagram-studio-options label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.diagram-studio-options .settings-input {
+  width: 100%;
+}
+.diagram-studio-result {
+  margin-top: 24px;
+}
+.diagram-studio-preview {
+  min-height: 220px;
+  padding: 22px;
+  margin: 18px 0;
+  overflow: auto;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 16px;
+  background: var(--surface-secondary, #f8fafc);
+}
+.diagram-studio-preview .mermaid-diagram {
+  min-width: 100%;
+}
+.diagram-studio-preview .mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+.diagram-studio-source {
+  border-top: 1px solid var(--border-color, #e5e7eb);
+  padding-top: 16px;
+}
+.diagram-studio-source summary {
+  cursor: pointer;
+  font-weight: 650;
+  margin-bottom: 14px;
+}
+.diagram-studio-source textarea {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.diagram-studio-source p {
+  margin: 8px 0 0;
+  color: var(--text-muted, #64748b);
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .diagram-studio-options {
+    grid-template-columns: 1fr;
+  }
+  .diagram-studio-preview {
+    padding: 10px;
+  }
+}
