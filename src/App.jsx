@@ -425,6 +425,9 @@ export default function App() {
   const [editingNote, setEditingNote] = useState(null);
   const [copyStatus, setCopyStatus] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
+  const [audioFile, setAudioFile] = useState(null);
+  const [audioBusy, setAudioBusy] = useState(false);
+  const [audioStatus, setAudioStatus] = useState("");
 
   // Notes management
   const [notes, setNotes] = useState(() => {
@@ -739,6 +742,43 @@ export default function App() {
     setActive("My notes");
     setSearch("");
     setPreviewNote(note);
+  }
+
+  async function transcribeAudio() {
+    if (!audioFile || audioBusy || busy) return;
+    setAudioBusy(true);
+    setAudioStatus("Uploading audio for transcription...");
+    setError("");
+    try {
+      if (audioFile.size > 2_800_000) {
+        throw new Error("Audio file must be 2.8 MB or smaller. Compress it or split it into shorter parts.");
+      }
+      const bytes = new Uint8Array(await audioFile.arrayBuffer());
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+      }
+      const response = await fetch("/api/transcribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audioBase64: btoa(binary),
+          fileName: audioFile.name,
+          mimeType: audioFile.type || "audio/mpeg"
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Audio transcription failed.");
+      setTranscript(data.transcript || "");
+      setShowTranscript(true);
+      setAudioStatus("Audio transcribed successfully. Generate notes when ready.");
+    } catch (error) {
+      setError(error.message || "Could not transcribe this audio file.");
+      setAudioStatus("");
+    } finally {
+      setAudioBusy(false);
+    }
   }
 
   // AI Notes Generation
@@ -2620,6 +2660,25 @@ export default function App() {
                 <span>
                   Use this if captions aren't available
                 </span>
+              </div>
+
+              <div className="manual-transcript-panel audio-transcription-panel">
+                <label className="field-label" htmlFor="audio-source">AUDIO FILE FALLBACK</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input
+                    id="audio-source"
+                    type="file"
+                    accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg"
+                    className="form-control"
+                    onChange={(event) => { setAudioFile(event.target.files?.[0] || null); setAudioStatus(""); }}
+                    disabled={busy || audioBusy}
+                  />
+                  <button type="button" className="btn btn-outline-primary" onClick={transcribeAudio} disabled={!audioFile || busy || audioBusy}>
+                    {audioBusy ? "Transcribing..." : "Transcribe audio"}
+                  </button>
+                </div>
+                <small>Fallback for videos with unavailable captions: upload an audio track (up to 2.8 MB). Requires a configured Groq or OpenAI transcription key.</small>
+                {audioStatus && <small className="d-block mt-2" role="status">{audioStatus}</small>}
               </div>
 
               <div className="generator-bottom">
