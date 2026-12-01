@@ -432,6 +432,9 @@ export default function App() {
   const [videoFile, setVideoFile] = useState(null);
   const [visualBusy, setVisualBusy] = useState(false);
   const [visualStatus, setVisualStatus] = useState("");
+  const [documentFile, setDocumentFile] = useState(null);
+  const [documentBusy, setDocumentBusy] = useState(false);
+  const [documentStatus, setDocumentStatus] = useState("");
 
   // Notes management
   const [notes, setNotes] = useState(() => {
@@ -844,6 +847,83 @@ export default function App() {
       URL.revokeObjectURL(objectUrl);
       setVisualBusy(false);
     }
+  }
+
+
+  async function extractStudyDocument() {
+    if (!documentFile || documentBusy || busy) return;
+    const isPdf = documentFile.type === "application/pdf" || /\.pdf$/i.test(documentFile.name);
+    const isPptx = /\.pptx$/i.test(documentFile.name) || documentFile.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    if (!isPdf && !isPptx) { setError("Please upload a PDF or PowerPoint (.pptx) file."); return; }
+    if (documentFile.size > 20 * 1024 * 1024) { setError("PDF/PPTX files must be 20 MB or smaller."); return; }
+    setDocumentBusy(true); setError(""); setDocumentStatus("Reading document...");
+    try {
+      let extractedText = "";
+      let visualFrames = [];
+      if (isPdf) {
+        const pdfjs = await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs";
+        const pdf = await pdfjs.getDocument({ data: await documentFile.arrayBuffer() }).promise;
+        if (pdf.numPages > 80) throw new Error("PDF has more than 80 pages. Split it into smaller files.");
+        const pages = [];
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+          setDocumentStatus("Extracting PDF page " + pageNumber + " of " + pdf.numPages + "...");
+          const page = await pdf.getPage(pageNumber);
+          const content = await page.getTextContent();
+          const pageText = content.items.map((item) => typeof item.str === "string" ? item.str : "").filter(Boolean).join(" ").trim();
+          if (pageText) pages.push("--- PDF page " + pageNumber + " ---\n" + pageText);
+          if (!pageText && visualFrames.length < 6) {
+            const baseViewport = page.getViewport({ scale: 1 });
+            const scale = Math.min(1.15, 1400 / Math.max(baseViewport.width, baseViewport.height));
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(viewport.width));
+            canvas.height = Math.max(1, Math.round(viewport.height));
+            const context = canvas.getContext("2d");
+            if (context) {
+              await page.render({ canvasContext: context, viewport }).promise;
+              visualFrames.push(canvas.toDataURL("image/jpeg", 0.62));
+            }
+          }
+        }
+        extractedText = pages.join("\n\n").trim();
+      } else {
+        const JSZip = (await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm")).default;
+        const archive = await JSZip.loadAsync(await documentFile.arrayBuffer());
+        const slidePaths = Object.keys(archive.files).filter((path) => /^ppt\/slides\/slide\d+\.xml$/i.test(path))
+          .sort((a, b) => Number(a.match(/slide(\d+)/i)?.[1]) - Number(b.match(/slide(\d+)/i)?.[1]));
+        if (!slidePaths.length) throw new Error("No readable slides were found in this PowerPoint file.");
+        if (slidePaths.length > 100) throw new Error("PowerPoint has more than 100 slides. Split it into smaller files.");
+        const slides = [];
+        for (let index = 0; index < slidePaths.length; index += 1) {
+          setDocumentStatus("Extracting PowerPoint slide " + (index + 1) + " of " + slidePaths.length + "...");
+          const xml = await archive.file(slidePaths[index]).async("string");
+          const parsed = new DOMParser().parseFromString(xml, "application/xml");
+          const textRuns = Array.from(parsed.getElementsByTagName("a:t")).map((node) => node.textContent || "").filter(Boolean);
+          if (textRuns.length) slides.push("--- Slide " + (index + 1) + " ---\n" + textRuns.join(" "));
+        }
+        extractedText = slides.join("\n\n").trim();
+      }
+      if (visualFrames.length) {
+        setDocumentStatus("Running OCR on scanned PDF pages...");
+        const response = await fetch("/api/analyze-frames", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ frames: visualFrames }) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Scanned PDF OCR failed.");
+        extractedText = [extractedText, "--- OCR from scanned PDF pages ---\n" + data.text].filter(Boolean).join("\n\n");
+      }
+      if (!extractedText) throw new Error("No readable text was found in this document.");
+      if (extractedText.length > 80000) extractedText = extractedText.slice(0, 80000);
+      setTranscript((previous) => mergeTranscriptSources([
+        { source: "Existing video/audio sources", text: previous },
+        { source: (isPdf ? "PDF document: " : "PowerPoint: ") + documentFile.name, text: extractedText }
+      ]));
+      setShowTranscript(true);
+      setDocumentStatus("Document content extracted and merged. Generate notes when ready.");
+    } catch (error) {
+      console.error("Study document extraction failed:", error);
+      setError(error.message || "Could not extract this document.");
+      setDocumentStatus("");
+    } finally { setDocumentBusy(false); }
   }
 
   // AI Notes Generation
@@ -2765,6 +2845,19 @@ export default function App() {
                 </div>
                 <small>Extracts up to 6 frames from a video file and uses Vision AI to read slides, diagrams, formulas and on-screen text. Requires Gemini or OpenAI API access.</small>
                 {visualStatus && <small className="d-block mt-2" role="status">{visualStatus}</small>}
+              </div>
+
+              <div className="manual-transcript-panel document-source-panel">
+                <label className="field-label" htmlFor="study-document-source">PDF / POWERPOINT SOURCE</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input id="study-document-source" type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="form-control"
+                    onChange={(event) => { setDocumentFile(event.target.files?.[0] || null); setDocumentStatus(""); }} disabled={busy || documentBusy} />
+                  <button type="button" className="btn btn-outline-primary" onClick={extractStudyDocument} disabled={!documentFile || busy || documentBusy}>
+                    {documentBusy ? "Extracting..." : "Extract document"}
+                  </button>
+                </div>
+                <small>Extracts selectable PDF text and PowerPoint slide text. Scanned PDF pages use Vision AI OCR (up to 6 pages). Maximum file size: 20 MB.</small>
+                {documentStatus && <small className="d-block mt-2" role="status">{documentStatus}</small>}
               </div>
 
               <div className="generator-bottom">
