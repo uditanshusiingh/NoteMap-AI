@@ -106,13 +106,13 @@ export default async function handler(req, res) {
 
       const jobId = randomUUID();
       const object = "incoming/" + jobId + "/" + fileName;
-      const uploadUrl = signedObjectUrl(cfg, object, "PUT");
+      const uploadUrl = signedObjectUrl(cfg, object, "PUT", 3600);
       await MediaJob.create({
         jobId, status: "awaiting-upload", stage: "upload", progressPercent: 0,
         bucket: cfg.bucket, object, fileName, contentType, expectedBytes: size,
         language: String(req.body?.language || "").slice(0, 12), attempts: 0
       });
-      return res.status(200).json({ jobId, uploadUrl, method: "PUT", requiredHeaders: { "Content-Type": contentType }, expiresInSeconds: 900 });
+      return res.status(200).json({ jobId, uploadUrl, method: "PUT", requiredHeaders: { "Content-Type": contentType }, expiresInSeconds: 3600 });
     }
 
     const jobId = String(req.body?.jobId || "");
