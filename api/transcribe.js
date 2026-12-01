@@ -57,7 +57,7 @@ export default async function handler(req, res) {
           method: "POST",
           headers: { Authorization: "Bearer " + provider.key },
           body: form,
-          signal: AbortSignal.timeout(55000)
+          signal: AbortSignal.timeout(25000)
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload?.error?.message || provider.name + " transcription failed (HTTP " + response.status + ").");
