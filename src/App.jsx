@@ -428,6 +428,9 @@ export default function App() {
   const [audioFile, setAudioFile] = useState(null);
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioStatus, setAudioStatus] = useState("");
+  const [videoFile, setVideoFile] = useState(null);
+  const [visualBusy, setVisualBusy] = useState(false);
+  const [visualStatus, setVisualStatus] = useState("");
 
   // Notes management
   const [notes, setNotes] = useState(() => {
@@ -778,6 +781,61 @@ export default function App() {
       setAudioStatus("");
     } finally {
       setAudioBusy(false);
+    }
+  }
+
+  async function analyzeVideoFrames() {
+    if (!videoFile || visualBusy || busy) return;
+    setVisualBusy(true);
+    setVisualStatus("Preparing video frames...");
+    setError("");
+    const objectUrl = URL.createObjectURL(videoFile);
+    try {
+      const video = document.createElement("video");
+      video.muted = true;
+      video.preload = "auto";
+      video.src = objectUrl;
+      await new Promise((resolve, reject) => {
+        video.onloadedmetadata = resolve;
+        video.onerror = () => reject(new Error("This video format could not be opened in your browser."));
+      });
+      if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Could not read the video duration.");
+      const timestamps = [...new Set([0, video.duration * 0.2, video.duration * 0.4, video.duration * 0.6, video.duration * 0.8, Math.max(0, video.duration - 0.25)])];
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Your browser could not prepare video frames.");
+      const frames = [];
+      for (let index = 0; index < timestamps.length; index += 1) {
+        setVisualStatus(`Extracting frame ${index + 1} of ${timestamps.length}...`);
+        video.currentTime = timestamps[index];
+        await new Promise((resolve, reject) => {
+          video.onseeked = resolve;
+          video.onerror = () => reject(new Error("Could not read a frame from this video."));
+        });
+        const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+        canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        frames.push(canvas.toDataURL("image/jpeg", 0.62));
+      }
+      setVisualStatus("Analyzing slides, diagrams and on-screen text...");
+      const response = await fetch("/api/analyze-frames", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ frames })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Video frame analysis failed.");
+      const visualTranscript = "## Video visual content (frames analyzed with " + (data.provider || "Vision AI") + ")\n\n" + data.text;
+      setTranscript((previous) => [previous.trim(), visualTranscript].filter(Boolean).join("\n\n"));
+      setShowTranscript(true);
+      setVisualStatus("Visual content extracted. It has been added to the transcript; generate notes when ready.");
+    } catch (error) {
+      setError(error.message || "Could not analyze this video.");
+      setVisualStatus("");
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+      setVisualBusy(false);
     }
   }
 
@@ -2679,6 +2737,25 @@ export default function App() {
                 </div>
                 <small>Fallback for videos with unavailable captions: upload an audio track (up to 2.8 MB). Requires a configured Groq or OpenAI transcription key.</small>
                 {audioStatus && <small className="d-block mt-2" role="status">{audioStatus}</small>}
+              </div>
+
+              <div className="manual-transcript-panel video-frame-panel">
+                <label className="field-label" htmlFor="video-source">VIDEO FRAME ANALYSIS / OCR</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input
+                    id="video-source"
+                    type="file"
+                    accept="video/*,.mp4,.webm,.mov"
+                    className="form-control"
+                    onChange={(event) => { setVideoFile(event.target.files?.[0] || null); setVisualStatus(""); }}
+                    disabled={busy || visualBusy}
+                  />
+                  <button type="button" className="btn btn-outline-primary" onClick={analyzeVideoFrames} disabled={!videoFile || busy || visualBusy}>
+                    {visualBusy ? "Analyzing..." : "Analyze video frames"}
+                  </button>
+                </div>
+                <small>Extracts up to 6 frames from a video file and uses Vision AI to read slides, diagrams, formulas and on-screen text. Requires Gemini or OpenAI API access.</small>
+                {visualStatus && <small className="d-block mt-2" role="status">{visualStatus}</small>}
               </div>
 
               <div className="generator-bottom">
