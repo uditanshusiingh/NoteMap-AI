@@ -1,4 +1,4 @@
-
+﻿
 import html2pdf from "html2pdf.js";
 import { createRoot } from "react-dom/client";
 import "@fontsource/noto-sans-devanagari/400.css";
@@ -862,7 +862,7 @@ export default function App() {
     try {
       const extension = file.name.split(".").pop()?.toLowerCase() || "";
       const allowed = kind === "audio"
-        ? ["mp3", "m4a", "wav", "ogg", "webm", "mp4"]
+        ? ["mp3", "m4a", "wav", "ogg", "webm", "mp4", "aac"]
         : ["mp4", "webm", "mov", "mkv"];
       if (!allowed.includes(extension)) throw new Error("Unsupported file format. Choose " + allowed.join(", ").toUpperCase() + ".");
       if (kind === "audio" && file.size > 30 * 1024 * 1024) throw new Error("Audio upload limit is 30 MB.");
@@ -4387,3 +4387,4 @@ export default function App() {
     </div>
   );
 }
+

@@ -20,9 +20,14 @@ export default async function handler(req, res) {
     if (audio.length > MAX_AUDIO_BYTES) {
       return res.status(413).json({ error: "Audio file must be 2.8 MB or smaller for direct upload. Compress it or split it into shorter parts." });
     }
-    if (!/^audio\//i.test(String(mimeType)) && !/\.(mp3|wav|m4a|webm|ogg|mp4)$/i.test(String(fileName))) {
-      return res.status(415).json({ error: "Unsupported audio format. Use MP3, WAV, M4A, WEBM or OGG." });
-    }
+    if (
+  !/^audio\//i.test(String(mimeType)) &&
+  !/\.(mp3|wav|m4a|aac|webm|ogg|mp4|flac|opus|wma)$/i.test(String(fileName))
+) {
+  return res.status(415).json({
+    error: "Unsupported audio format. Use MP3, WAV, M4A, AAC, FLAC, WEBM, OGG, OPUS or WMA."
+  });
+}
 
     const providers = [
       process.env.GROQ_API_KEY && {
