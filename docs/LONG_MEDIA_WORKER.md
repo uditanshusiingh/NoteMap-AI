@@ -71,3 +71,19 @@ POST /api/media-jobs with action=create returns a signed upload URL; the browser
 - OCR quality depends on frame clarity and resolution. Five hours at one frame per second means up to 18,000 OCR operations; processing time and Cloud Run/GCS/Firestore/AI charges depend on media complexity and provider quotas.
 - The UI polls while the page remains open. Cloud Run processing continues if the page closes, but automatic job restoration after browser reload is not implemented yet.
 - Configure GCS lifecycle deletion and Firestore TTL for uploaded media/results according to your retention requirements.
+
+
+## One-command provisioning helper
+
+After installing and authenticating the Google Cloud CLI and Docker, run from the repository root:
+
+```bash
+export GROQ_API_KEY="your-key" # or export OPENAI_API_KEY="your-key"
+bash scripts/deploy-long-media-gcp.sh YOUR_GCP_PROJECT_ID asia-south1 YOUR_UNIQUE_GCS_BUCKET
+```
+
+The script enables APIs, creates the bucket / Firestore database / Pub/Sub topic / Artifact Registry repository and service accounts, assigns worker/dispatcher roles, builds and deploys the Cloud Run Job and dispatcher, creates the authenticated Pub/Sub push subscription, applies the production Vercel origin CORS rule, and writes a local `notemap-gcp-vercel-key.json` for the Vercel API identity. That key is git-ignored. Never upload it to GitHub or paste it into chat.
+
+The script requires an existing GCP project with billing enabled and an account authorized to create APIs, IAM bindings, service accounts, Firestore, Cloud Run and Artifact Registry resources. It can be rerun for existing named resources, but each run that supplies provider keys adds a new Secret Manager secret version.
+
+After the script completes, manually add the four printed Vercel Production variables and redeploy. Vercel credentials are not available to this repository script, so it does not mutate the Vercel project automatically.
