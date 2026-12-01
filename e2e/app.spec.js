@@ -110,7 +110,7 @@ test("Question Solver automatically updates topic accuracy from per-question fee
   expect(topicAttempts).toHaveLength(2);
   expect(topicAttempts.reduce((sum, attempt) => sum + attempt.total, 0)).toBe(2);
   expect(topicAttempts.reduce((sum, attempt) => sum + attempt.correct, 0)).toBe(1);
-  expect(topicAttempts.flatMap((attempt) => attempt.missedQuestions)).toContain("Q1. Explain recursion");
+  expect(topicAttempts.flatMap((attempt) => attempt.missedQuestions)).toContain("Q1 Explain recursion");
 
   // Changing an answer's self-assessment updates that question's record instead of duplicating it.
   await firstQuestion.getByRole("button", { name: "I understand" }).click();
