@@ -7,3 +7,6 @@ dist/
 
 # Local Google Cloud service account key (never commit)
 notemap-gcp-vercel-key*.json
+
+# Local Python environment
+local-media-worker/.venv/
