@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, useId } from "react";
 import ReactMarkdown from "react-markdown";
 import { summarizeQuizPerformance } from "../lib/quiz-analytics.js";
 import { gradeQuiz } from "../lib/quiz-utils.js";
+import { mergeTranscriptSources } from "../lib/source-merger.js";
 
 import {
   FiBookOpen,
@@ -425,6 +426,15 @@ export default function App() {
   const [editingNote, setEditingNote] = useState(null);
   const [copyStatus, setCopyStatus] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
+  const [audioFile, setAudioFile] = useState(null);
+  const [audioBusy, setAudioBusy] = useState(false);
+  const [audioStatus, setAudioStatus] = useState("");
+  const [videoFile, setVideoFile] = useState(null);
+  const [visualBusy, setVisualBusy] = useState(false);
+  const [visualStatus, setVisualStatus] = useState("");
+  const [documentFile, setDocumentFile] = useState(null);
+  const [documentBusy, setDocumentBusy] = useState(false);
+  const [documentStatus, setDocumentStatus] = useState("");
 
   // Notes management
   const [notes, setNotes] = useState(() => {
@@ -741,6 +751,181 @@ export default function App() {
     setPreviewNote(note);
   }
 
+  async function transcribeAudio() {
+    if (!audioFile || audioBusy || busy) return;
+    setAudioBusy(true);
+    setAudioStatus("Uploading audio for transcription...");
+    setError("");
+    try {
+      if (audioFile.size > 2_800_000) {
+        throw new Error("Audio file must be 2.8 MB or smaller. Compress it or split it into shorter parts.");
+      }
+      const bytes = new Uint8Array(await audioFile.arrayBuffer());
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+      }
+      const response = await fetch("/api/transcribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audioBase64: btoa(binary),
+          fileName: audioFile.name,
+          mimeType: audioFile.type || "audio/mpeg"
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Audio transcription failed.");
+      setTranscript((previous) => mergeTranscriptSources([
+        { source: "Existing transcript and visual content", text: previous },
+        { source: "Audio transcription", text: data.transcript || "" }
+      ]));
+      setShowTranscript(true);
+      setAudioStatus("Audio transcribed successfully and merged with existing sources. Generate notes when ready.");
+    } catch (error) {
+      setError(error.message || "Could not transcribe this audio file.");
+      setAudioStatus("");
+    } finally {
+      setAudioBusy(false);
+    }
+  }
+
+  async function analyzeVideoFrames() {
+    if (!videoFile || visualBusy || busy) return;
+    setVisualBusy(true);
+    setVisualStatus("Preparing video frames...");
+    setError("");
+    const objectUrl = URL.createObjectURL(videoFile);
+    try {
+      const video = document.createElement("video");
+      video.muted = true;
+      video.preload = "auto";
+      video.src = objectUrl;
+      await new Promise((resolve, reject) => {
+        video.onloadedmetadata = resolve;
+        video.onerror = () => reject(new Error("This video format could not be opened in your browser."));
+      });
+      if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Could not read the video duration.");
+      const timestamps = [...new Set([Math.min(0.1, video.duration / 2), video.duration * 0.2, video.duration * 0.4, video.duration * 0.6, video.duration * 0.8, Math.max(0.05, video.duration - 0.25)])];
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Your browser could not prepare video frames.");
+      const frames = [];
+      for (let index = 0; index < timestamps.length; index += 1) {
+        setVisualStatus(`Extracting frame ${index + 1} of ${timestamps.length}...`);
+        await new Promise((resolve, reject) => {
+          video.onseeked = resolve;
+          video.onerror = () => reject(new Error("Could not read a frame from this video."));
+          video.currentTime = timestamps[index];
+        });
+        const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+        canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        frames.push(canvas.toDataURL("image/jpeg", 0.62));
+      }
+      setVisualStatus("Analyzing slides, diagrams and on-screen text...");
+      const response = await fetch("/api/analyze-frames", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ frames })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Video frame analysis failed.");
+      const visualTranscript = data.text || "";
+      setTranscript((previous) => mergeTranscriptSources([
+        { source: "Existing transcript and audio content", text: previous },
+        { source: "Video visual analysis (" + (data.provider || "Vision AI") + ")", text: visualTranscript }
+      ]));
+      setShowTranscript(true);
+      setVisualStatus("Visual content extracted and merged with existing sources. Generate notes when ready.");
+    } catch (error) {
+      setError(error.message || "Could not analyze this video.");
+      setVisualStatus("");
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+      setVisualBusy(false);
+    }
+  }
+
+
+  async function extractStudyDocument() {
+    if (!documentFile || documentBusy || busy) return;
+    const isPdf = documentFile.type === "application/pdf" || /\.pdf$/i.test(documentFile.name);
+    const isPptx = /\.pptx$/i.test(documentFile.name) || documentFile.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    if (!isPdf && !isPptx) { setError("Please upload a PDF or PowerPoint (.pptx) file."); return; }
+    if (documentFile.size > 20 * 1024 * 1024) { setError("PDF/PPTX files must be 20 MB or smaller."); return; }
+    setDocumentBusy(true); setError(""); setDocumentStatus("Reading document...");
+    try {
+      let extractedText = "";
+      let visualFrames = [];
+      if (isPdf) {
+        const pdfjs = await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs";
+        const pdf = await pdfjs.getDocument({ data: await documentFile.arrayBuffer() }).promise;
+        if (pdf.numPages > 80) throw new Error("PDF has more than 80 pages. Split it into smaller files.");
+        const pages = [];
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+          setDocumentStatus("Extracting PDF page " + pageNumber + " of " + pdf.numPages + "...");
+          const page = await pdf.getPage(pageNumber);
+          const content = await page.getTextContent();
+          const pageText = content.items.map((item) => typeof item.str === "string" ? item.str : "").filter(Boolean).join(" ").trim();
+          if (pageText) pages.push("--- PDF page " + pageNumber + " ---\n" + pageText);
+          if (!pageText && visualFrames.length < 6) {
+            const baseViewport = page.getViewport({ scale: 1 });
+            const scale = Math.min(1, 960 / Math.max(baseViewport.width, baseViewport.height));
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(viewport.width));
+            canvas.height = Math.max(1, Math.round(viewport.height));
+            const context = canvas.getContext("2d");
+            if (context) {
+              await page.render({ canvasContext: context, viewport }).promise;
+              visualFrames.push(canvas.toDataURL("image/jpeg", 0.5));
+            }
+          }
+        }
+        extractedText = pages.join("\n\n").trim();
+      } else {
+        const JSZip = (await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm")).default;
+        const archive = await JSZip.loadAsync(await documentFile.arrayBuffer());
+        const slidePaths = Object.keys(archive.files).filter((path) => /^ppt\/slides\/slide\d+\.xml$/i.test(path))
+          .sort((a, b) => Number(a.match(/slide(\d+)/i)?.[1]) - Number(b.match(/slide(\d+)/i)?.[1]));
+        if (!slidePaths.length) throw new Error("No readable slides were found in this PowerPoint file.");
+        if (slidePaths.length > 100) throw new Error("PowerPoint has more than 100 slides. Split it into smaller files.");
+        const slides = [];
+        for (let index = 0; index < slidePaths.length; index += 1) {
+          setDocumentStatus("Extracting PowerPoint slide " + (index + 1) + " of " + slidePaths.length + "...");
+          const xml = await archive.file(slidePaths[index]).async("string");
+          const parsed = new DOMParser().parseFromString(xml, "application/xml");
+          const textRuns = Array.from(parsed.getElementsByTagName("a:t")).map((node) => node.textContent || "").filter(Boolean);
+          if (textRuns.length) slides.push("--- Slide " + (index + 1) + " ---\n" + textRuns.join(" "));
+        }
+        extractedText = slides.join("\n\n").trim();
+      }
+      if (visualFrames.length) {
+        setDocumentStatus("Running OCR on scanned PDF pages...");
+        const response = await fetch("/api/analyze-frames", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ frames: visualFrames }) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Scanned PDF OCR failed.");
+        extractedText = [extractedText, "--- OCR from scanned PDF pages ---\n" + data.text].filter(Boolean).join("\n\n");
+      }
+      if (!extractedText) throw new Error("No readable text was found in this document.");
+      if (extractedText.length > 80000) extractedText = extractedText.slice(0, 80000);
+      setTranscript((previous) => mergeTranscriptSources([
+        { source: "Existing video/audio sources", text: previous },
+        { source: (isPdf ? "PDF document: " : "PowerPoint: ") + documentFile.name, text: extractedText }
+      ]));
+      setShowTranscript(true);
+      setDocumentStatus("Document content extracted and merged. Generate notes when ready.");
+    } catch (error) {
+      console.error("Study document extraction failed:", error);
+      setError(error.message || "Could not extract this document.");
+      setDocumentStatus("");
+    } finally { setDocumentBusy(false); }
+  }
+
   // AI Notes Generation
   async function generate() {
     if (busy) return;
@@ -867,11 +1052,13 @@ export default function App() {
         message = error.message || "Something went wrong.";
       }
 
-      setError(message);
-
-      // Make the manual fallback immediately available when YouTube captions fail.
+      // Caption failures are recoverable: expose the audio, video-frame and
+      // manual-text fallbacks instead of presenting a dead end.
       if (/caption|transcript/i.test(message)) {
         setShowTranscript(true);
+        setError(message + " Continue without captions by uploading the video's audio, uploading the video for frame analysis, or pasting a transcript. Generate notes again after extraction.");
+      } else {
+        setError(message);
       }
     } finally {
       clearTimeout(timeoutId);
@@ -2620,6 +2807,57 @@ export default function App() {
                 <span>
                   Use this if captions aren't available
                 </span>
+              </div>
+
+              <div className="manual-transcript-panel audio-transcription-panel">
+                <label className="field-label" htmlFor="audio-source">AUDIO FILE FALLBACK</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input
+                    id="audio-source"
+                    type="file"
+                    accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg"
+                    className="form-control"
+                    onChange={(event) => { setAudioFile(event.target.files?.[0] || null); setAudioStatus(""); }}
+                    disabled={busy || audioBusy}
+                  />
+                  <button type="button" className="btn btn-outline-primary" onClick={transcribeAudio} disabled={!audioFile || busy || audioBusy}>
+                    {audioBusy ? "Transcribing..." : "Transcribe audio"}
+                  </button>
+                </div>
+                <small>Fallback for videos with unavailable captions: upload an audio track (up to 2.8 MB). Requires a configured Groq or OpenAI transcription key.</small>
+                {audioStatus && <small className="d-block mt-2" role="status">{audioStatus}</small>}
+              </div>
+
+              <div className="manual-transcript-panel video-frame-panel">
+                <label className="field-label" htmlFor="video-source">VIDEO FRAME ANALYSIS / OCR</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input
+                    id="video-source"
+                    type="file"
+                    accept="video/*,.mp4,.webm,.mov"
+                    className="form-control"
+                    onChange={(event) => { setVideoFile(event.target.files?.[0] || null); setVisualStatus(""); }}
+                    disabled={busy || visualBusy}
+                  />
+                  <button type="button" className="btn btn-outline-primary" onClick={analyzeVideoFrames} disabled={!videoFile || busy || visualBusy}>
+                    {visualBusy ? "Analyzing..." : "Analyze video frames"}
+                  </button>
+                </div>
+                <small>Extracts up to 6 frames from a video file and uses Vision AI to read slides, diagrams, formulas and on-screen text. Requires Gemini or OpenAI API access.</small>
+                {visualStatus && <small className="d-block mt-2" role="status">{visualStatus}</small>}
+              </div>
+
+              <div className="manual-transcript-panel document-source-panel">
+                <label className="field-label" htmlFor="study-document-source">PDF / POWERPOINT SOURCE</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input id="study-document-source" type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="form-control"
+                    onChange={(event) => { setDocumentFile(event.target.files?.[0] || null); setDocumentStatus(""); }} disabled={busy || documentBusy} />
+                  <button type="button" className="btn btn-outline-primary" onClick={extractStudyDocument} disabled={!documentFile || busy || documentBusy}>
+                    {documentBusy ? "Extracting..." : "Extract document"}
+                  </button>
+                </div>
+                <small>Extracts selectable PDF text and PowerPoint slide text. Scanned PDF pages use Vision AI OCR (up to 6 pages). Maximum file size: 20 MB.</small>
+                {documentStatus && <small className="d-block mt-2" role="status">{documentStatus}</small>}
               </div>
 
               <div className="generator-bottom">

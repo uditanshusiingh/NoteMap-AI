@@ -2,6 +2,8 @@
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 import { YoutubeTranscript } from "youtube-transcript";
+import { extractYouTubeTranscript } from "../lib/youtube-extractor.js";
+import { mergeTranscriptSources } from "../lib/source-merger.js";
 
 // ------------------------------------------
 // 1. YouTube Video ID
@@ -538,9 +540,16 @@ export default async function handler(req, res) {
       aiContext.providers.map((provider) => provider.name).join(", ")
     );
 
-    let transcript = String(
-      suppliedTranscript
-    ).trim();
+    const sourceList = Array.isArray(req.body?.transcriptSources)
+      ? req.body.transcriptSources.slice(0, 8)
+      : [];
+    let transcript = mergeTranscriptSources([
+      { source: "Provided transcript", text: String(suppliedTranscript || "").trim() },
+      ...sourceList.map((source, index) => ({
+        source: String(source?.source || "Additional source " + (index + 1)).slice(0, 80),
+        text: String(source?.text || "").slice(0, 90000)
+      }))
+    ]);
 
     // ------------------------------------------
     // 12. YouTube Transcript Extraction
@@ -558,33 +567,28 @@ export default async function handler(req, res) {
 
       try {
         const transcriptStart = Date.now();
+        console.log("[PERFORMANCE] YouTube multi-pass caption extraction started");
 
+        const extracted = await extractYouTubeTranscript(videoId, YoutubeTranscript, {
+          language: req.body?.captionLanguage || "en"
+        });
+        transcript = extracted.transcript;
+
+        console.log("[PERFORMANCE] Caption extraction source:", extracted.source);
+        console.log("[PERFORMANCE] Caption language:", extracted.language);
         console.log(
-          "[PERFORMANCE] YouTube transcript extraction started"
-        );
-
-        const lines =
-          await YoutubeTranscript.fetchTranscript(videoId);
-
-        transcript = lines
-          .map((line) => line.text)
-          .join(" ");
-
-        console.log(
-          `[PERFORMANCE] YouTube transcript extraction completed in ${
+          `[PERFORMANCE] YouTube caption extraction completed in ${
             ((Date.now() - transcriptStart) / 1000).toFixed(2)
           } seconds`
         );
 
       } catch (error) {
-        console.error(
-          "Transcript extraction failed:",
-          error
-        );
+        console.error("All YouTube caption extraction methods failed:", error);
 
         return res.status(422).json({
-          error:
-            "We couldn't access captions for this video. Try another video or paste its transcript manually."
+          code: "CAPTIONS_UNAVAILABLE",
+          fallbackAvailable: true,
+          error: "We couldn't retrieve captions from this video. Captions are not the only extraction method: upload the video's audio for speech-to-text, upload the video for visual/frame analysis, or paste a transcript manually. The uploaded sources will be combined before note generation."
         });
       }
     }
