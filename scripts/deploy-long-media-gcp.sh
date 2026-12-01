@@ -102,7 +102,7 @@ fi
 SECRET_FLAGS="$(IFS=,; echo "${JOB_SECRETS[*]}")"
 
 gcloud run jobs deploy "$JOB" --image "$IMAGE" --region "$REGION" --project "$PROJECT_ID" \
-  --tasks 1 --parallelism 1 --task-timeout 24h --max-retries 1 \
+  --tasks 1 --parallelism 1 --task-timeout 24h --max-retries 1 --cpu 4 --memory 8Gi \
   --service-account "$WORKER_EMAIL" --command python --args main.py \
   --set-env-vars "GCP_PROJECT_ID=$PROJECT_ID" --set-secrets "$SECRET_FLAGS"
 
@@ -113,6 +113,11 @@ gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --project "$PRO
 SERVICE_URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')"
 gcloud run services add-iam-policy-binding "$SERVICE" --region "$REGION" --project "$PROJECT_ID" \
   --member="serviceAccount:$PUSH_EMAIL" --role="roles/run.invoker" --quiet
+
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+PUBSUB_AGENT="service-${PROJECT_NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com"
+gcloud iam service-accounts add-iam-policy-binding "$PUSH_EMAIL" --project "$PROJECT_ID" \
+  --member="serviceAccount:$PUBSUB_AGENT" --role="roles/iam.serviceAccountTokenCreator" --quiet
 
 gcloud pubsub subscriptions describe "${TOPIC}-push" --project "$PROJECT_ID" >/dev/null 2>&1 ||
   gcloud pubsub subscriptions create "${TOPIC}-push" --project "$PROJECT_ID" \
