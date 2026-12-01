@@ -18,17 +18,28 @@ UPLOAD_DIR = Path(os.getenv("NOTEMAP_LOCAL_DATA", Path.home() / ".notemap-ai" / 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="NoteMap AI Local Media Worker")
+ALLOWED_ORIGINS = {
+    "https://notemap-ai.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+}
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://notemap-ai.vercel.app",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=list(ALLOWED_ORIGINS),
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
+
+@app.middleware("http")
+async def local_browser_safety(request, call_next):
+    origin = request.headers.get("origin")
+    if origin and origin not in ALLOWED_ORIGINS:
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": "Origin is not allowed."}, status_code=403)
+    response = await call_next(request)
+    response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
 
 jobs = {}
 jobs_lock = threading.Lock()
@@ -159,6 +170,8 @@ def process(job_id, file_path, kind, result_path):
                 ocrCharacters=len(visual_text), resultPath=str(result_path))
     except Exception as exc:
         set_job(job_id, status="failed", stage="Failed", error=str(exc)[:1200])
+    finally:
+        file_path.unlink(missing_ok=True)
 
 
 @app.get("/health")
