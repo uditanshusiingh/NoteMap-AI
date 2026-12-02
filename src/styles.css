@@ -5261,3 +5261,96 @@ select:focus-visible {
   background: #39345f;
   color: #c7c1ff;
 }
+
+
+/* Profile picture upload and shared avatar image sizing */
+.account-hero-avatar,
+.account-photo-preview,
+.profile-avatar,
+.top-avatar-button {
+  overflow: hidden;
+}
+.account-hero-avatar img,
+.account-photo-preview img,
+.profile-avatar img,
+.top-avatar-button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.account-photo-editor {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 4px 0 22px;
+}
+.account-photo-preview {
+  display: grid;
+  place-items: center;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(145deg,#7568ed,#5145c7);
+  color: #fff;
+  font: 800 20px Manrope,sans-serif;
+  box-shadow: 0 6px 16px #5b4ec833;
+}
+.account-photo-actions { min-width: 0; }
+.account-photo-actions > strong {
+  display: block;
+  color: #30344b;
+  font-size: 12px;
+  font-weight: 800;
+}
+.account-photo-actions p {
+  margin: 4px 0 9px;
+  color: #9297aa;
+  font-size: 10px;
+}
+.account-photo-buttons { display: flex; align-items: center; gap: 9px; }
+.account-photo-upload,
+.account-photo-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  padding: 0 11px;
+  border: 1px solid #dedaff;
+  border-radius: 8px;
+  background: #f4f2ff;
+  color: #6256d6;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+.account-photo-upload:hover,
+.account-photo-remove:hover { background: #eae7ff; border-color: #aaa1f3; }
+.account-photo-remove { background: transparent; color: #8990a3; border-color: #e5e7ef; }
+.account-photo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+.account-photo-upload:focus-within,
+.account-photo-input:focus-visible + .account-photo-upload {
+  outline: 2px solid #8176e9;
+  outline-offset: 3px;
+}
+.dark-theme .account-photo-actions > strong { color: #e5e7eb; }
+.dark-theme .account-photo-upload { background: #29264a; border-color: #514b86; color: #c7c1ff; }
+.dark-theme .account-photo-upload:hover { background: #37315f; }
+.dark-theme .account-photo-remove { background: transparent; border-color: #3a455d; color: #aab2c4; }
+.dark-theme .account-photo-actions p { color: #929bb0; }
+@media (max-width: 560px) {
+  .account-photo-editor { align-items: flex-start; }
+  .account-photo-preview { flex-basis: 56px; width: 56px; height: 56px; }
+}
