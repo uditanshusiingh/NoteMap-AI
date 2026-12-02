@@ -51,7 +51,7 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
-  if (!enforceRequestBodySize(req, res, 5_000)) return;
+  if (!enforceRequestBodySize(req, res, 20_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "diagram-studio", limit: 10, fallbackOnStoreError: true }))) return;
 
   const topic = String(req.body?.topic || "").trim();
