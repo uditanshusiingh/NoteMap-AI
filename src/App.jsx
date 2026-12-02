@@ -2812,9 +2812,9 @@ export default function App() {
           <button
             className="breadcrumb topbar-brand"
             type="button"
-            onClick={() => navigateTo("Overview")}
-            aria-label="Go to NoteMap AI home"
-            title="Go to home"
+            onClick={() => window.location.replace(window.location.href)}
+            aria-label="Refresh NoteMap AI"
+            title="Refresh page"
           >
             <span className="brand">
               <span className="brand-mark">
