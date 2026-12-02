@@ -5709,3 +5709,37 @@ select:focus-visible {
   margin-top: auto;
   flex-shrink: 0;
 }
+
+
+/* Reuse the sidebar's complete brand lockup in the top navigation. */
+.topbar .topbar-brand {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  overflow: visible;
+  text-overflow: clip;
+}
+.topbar .topbar-brand .brand {
+  min-height: 0;
+  padding: 0;
+  gap: 10px;
+  font-size: 19px;
+  line-height: 1;
+  color: #252943;
+  letter-spacing: -.8px;
+}
+.topbar .topbar-brand .brand-mark {
+  flex: 0 0 39px;
+  width: 39px;
+  height: 39px;
+}
+.dark-theme .topbar .topbar-brand .brand { color: #f1f3fb; }
+@media (max-width: 760px) {
+  .topbar .topbar-brand .brand { font-size: 17px; gap: 8px; }
+  .topbar .topbar-brand .brand-mark {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+  }
+}
