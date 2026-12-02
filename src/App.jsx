@@ -372,6 +372,21 @@ export default function App() {
     catch { return []; }
   });
 
+  // Keep custom dropdowns mutually exclusive without changing their values or handlers.
+  useEffect(() => {
+    const closeOtherDropdowns = (event) => {
+      const summary = event.target.closest(".generator-custom-dropdown > summary");
+      if (!summary) return;
+      const currentDropdown = summary.parentElement;
+      document.querySelectorAll(".generator-custom-dropdown[open]").forEach((dropdown) => {
+        if (dropdown !== currentDropdown) dropdown.open = false;
+      });
+    };
+
+    document.addEventListener("click", closeOtherDropdowns, true);
+    return () => document.removeEventListener("click", closeOtherDropdowns, true);
+  }, []);
+
   // Lock the page behind the mobile/tablet drawer while it is open.
   useEffect(() => {
     if (!mobileNav) return;
