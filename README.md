@@ -1,90 +1,251 @@
 # NoteMap AI
 
-AI-powered study notes from YouTube lectures or pasted transcripts.
+<p align="center">
+  <strong>Turn lectures into structured notes, diagrams, and revision material.</strong><br />
+  An AI-powered learning workspace for converting video lessons and study material into useful learning resources.
+</p>
 
-## Stack
+<p align="center">
+  <a href="https://notemap-ai.vercel.app/">Live Application</a> ·
+  <a href="https://github.com/uditanshusiingh/NoteMap-AI/issues">Report a Bug</a> ·
+  <a href="https://github.com/uditanshusiingh/NoteMap-AI/issues">Request a Feature</a>
+</p>
 
-- React 19 + Vite 7
-- Bootstrap 5 + custom CSS
-- Vercel serverless API functions
-- Multi-provider AI routing with automatic provider/model fallback (Groq, Gemini, Cerebras, OpenRouter, DeepSeek, Mistral, Together, SambaNova, Fireworks, OpenAI, Anthropic, and xAI)
-- Multi-pass YouTube caption extraction (library + caption-track discovery, original/auto-caption and language fallback)
-- Audio-file speech-to-text fallback through Groq Whisper or OpenAI Whisper (requires provider API key)
-- Local video frame sampling with Vision AI/OCR through Gemini or OpenAI (requires provider API key)
-- Markdown rendering and TXT/PDF export
-- MongoDB + Mongoose connection helper and User/Note schemas
+---
 
-## Run locally
+## Overview
 
-1. Install Node.js 20 or newer.
-2. Install dependencies:
-   `npm install`
-3. Copy `.env.example` to `.env.local` and add API keys for the providers you want to enable. At least one provider key is required.
-4. Start the Vite frontend:
-   `npm run dev`
-5. To run the Vercel API routes locally, install the Vercel CLI and run:
-   `npx vercel dev`
+**NoteMap AI** helps students turn learning content into material they can revise and practice. Provide a YouTube link, paste a transcript, or upload supported study files. NoteMap extracts available content and uses a configured AI provider to generate structured notes.
 
-The Vite development server alone does not execute the `api/` serverless functions.
+The workspace also includes tools for asking questions, creating Mermaid diagrams, generating practice quizzes, tracking study tasks, and organizing saved notes.
+
+**Live app:** https://notemap-ai.vercel.app/
+
+## Features
+
+### Learning and note generation
+- Generate structured notes from accessible YouTube transcripts, pasted text, and supported study files.
+- Choose detailed, revision-focused, or interview-oriented note styles.
+- Generate content in English, Hindi, or Hinglish.
+- Render generated Markdown, including headings, lists, tables, and code blocks.
+- Export notes as TXT or PDF.
+
+### Content extraction
+- Retrieve available YouTube captions/transcripts, with fallback attempts across caption tracks and languages.
+- Upload audio for speech-to-text through configured AI provider credentials.
+- Analyze selected frames from a locally supplied video using Vision AI/OCR.
+- Extract selectable text from PDF documents and PowerPoint (.pptx) slides.
+- Use Vision AI/OCR for supported scanned PDF pages.
+- Paste a transcript manually whenever automatic extraction is unavailable.
+
+### Study workspace
+- **Question Solver** — ask questions and receive generated explanations.
+- **AI Diagram Studio** — create flowcharts, sequence diagrams, mindmaps, class diagrams, ER diagrams, state diagrams, and timelines.
+- **Practice Quizzes** — generate questions, submit answers, and review explanations.
+- **Study Planner** — organize study tasks and track completion.
+- **Notes Library** — save notes and organize them into collections.
+- **Learning analytics** — review quiz performance and weak-topic trends.
+
+### Flexible AI providers
+NoteMap supports configurable provider priority and model preferences. Providers without credentials are skipped, and the generation layer can fall back to another configured provider when a request fails or a provider is unavailable.
+
+Supported integrations include Groq, Google Gemini, Cerebras, OpenRouter, DeepSeek, Mistral, Together AI, SambaNova, Fireworks, OpenAI, Anthropic, and xAI. Model availability depends on each provider account and its current API offering.
+
+### Optional local long-media processing (Windows)
+For longer audio/video files, NoteMap includes an optional workflow that processes media on the user's own computer:
+- Audio files up to 30 MB.
+- Video files up to 2 GB and 5 hours.
+- Local Whisper transcription using CPU processing.
+- FFmpeg audio segmentation and video frame sampling.
+- Tesseract OCR on sampled frames, including English and Hindi language packs.
+
+This workflow uses the user's computer rather than a hosted transcription worker. See **[Local Media Worker Setup](docs/LONG_MEDIA_WORKER.md)** for requirements, installation, and troubleshooting.
+
+---
+
+## Tech stack
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, Vite 7, JavaScript |
+| UI | Bootstrap 5, custom CSS |
+| API | Vercel serverless functions |
+| AI | Multi-provider API integration and model fallback |
+| Content | Markdown rendering, TXT/PDF export |
+| Database utilities | MongoDB, Mongoose |
+| Local media tools | Python, faster-whisper, FFmpeg, Tesseract OCR |
+
+---
+
+## Getting started
+
+### Prerequisites
+- Node.js 20 or newer
+- npm and Git
+- At least one API key from a supported AI provider
+- Vercel CLI for local development of the serverless API routes
+
+The optional local long-media workflow has additional Windows requirements documented in **[docs/LONG_MEDIA_WORKER.md](docs/LONG_MEDIA_WORKER.md)**.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/uditanshusiingh/NoteMap-AI.git
+cd NoteMap-AI
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure environment variables
+
+Create a local environment file from the example.
+
+**Windows PowerShell**
+```powershell
+Copy-Item .env.example .env.local
+```
+
+**macOS / Linux**
+```bash
+cp .env.example .env.local
+```
+
+Open `.env.local` and add at least one valid AI provider API key. Configure only the providers you intend to use.
+
+### 4. Start the frontend
+
+```bash
+npm run dev
+```
+
+Vite starts the frontend development server. The functions in `api/` are Vercel serverless functions, so running Vite alone does **not** execute those API routes.
+
+### 5. Run the app with API routes locally
+
+Install the Vercel CLI if needed:
+
+```bash
+npm install --global vercel
+```
+
+Then run:
+
+```bash
+npx vercel dev
+```
+
+Use the local URL printed by the Vercel CLI. This runs the frontend together with the Vercel API routes.
+
+---
 
 ## Environment variables
 
-- `AI_PROVIDER_ORDER` — optional provider priority list; providers without keys are skipped.
-- `AI_PROVIDER_TIMEOUT_MS` — optional per-provider request timeout (default 20,000 ms).
-- Provider keys: `GROQ_API_KEY`, `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `TOGETHER_API_KEY`, `SAMBANOVA_API_KEY`, `FIREWORKS_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and `XAI_API_KEY`. Configure only providers for which you have valid credentials.
-- Optional model overrides: `GROQ_MODELS`, `GEMINI_MODELS`, etc. Use comma-separated model IDs in priority order. Keep every key server-side; never use a `VITE_` prefix.
-- `MONGODB_URI` — required by `/api/health` for the MongoDB ping check.
-- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` — recommended shared sliding-window rate limiting for public AI endpoints. Without these, only an instance-local best-effort limit is applied; it is not reliable across Vercel serverless instances.
+The full commented template is available in **[.env.example](.env.example)**.
 
-Never commit `.env.local` or any file containing real API keys.
+| Variable | Purpose |
+| --- | --- |
+| `AI_PROVIDER_ORDER` | Optional comma-separated provider priority order. |
+| `AI_PROVIDER_TIMEOUT_MS` | Optional timeout per provider request; defaults to 20,000 ms. |
+| `GROQ_API_KEY`, `GEMINI_API_KEY`, etc. | Credentials for the AI providers you want to enable. |
+| `*_MODELS` | Optional comma-separated model preference list for a provider. |
+| `MONGODB_URI` | MongoDB connection string for database-backed endpoints/utilities. |
+| `GROQ_TRANSCRIPTION_MODEL` | Optional Groq transcription model override. |
+| `OPENAI_TRANSCRIPTION_MODEL` | Optional OpenAI transcription model override. |
+| `OPENAI_VISION_MODEL` | Optional OpenAI vision model override. |
 
-## Current implementation
+### Security notes
+- Keep API keys in server-side environment variables only.
+- **Never** expose provider credentials using a `VITE_`-prefixed variable.
+- Do not commit `.env.local`, secrets, access tokens, or private connection strings.
+- Configure production secrets in your hosting provider's environment-variable settings.
 
-Implemented:
-- Responsive dashboard and note-generation interface
-- YouTube URL validation and optional pasted transcript
-- YouTube caption retrieval with automatic fallback across available tracks/languages
-- Optional audio upload transcription, local video frame analysis/OCR, PDF text extraction, scanned-PDF OCR and PowerPoint slide-text extraction
-- Detailed, revision, and interview note styles
-- Hindi, English, and Hinglish output selection
-- Multi-provider Markdown generation with automatic model/provider fallback and transcript chunking
-- Markdown rendering, TXT download, and PDF export
-- MongoDB connection helper, health endpoint, and User/Note schemas
+---
 
-Not yet implemented:
-- Signup/login and server-side authentication
-- Persisting generated notes and collections to MongoDB
-- Cross-device note sync
-- Server-side authentication, per-user quotas, and durable abuse protection (shared IP rate limiting is available when Upstash is configured)
-- Billing, admin controls, and automated tests
+## Available scripts
 
-Notes, collections, study plans, quiz attempts, and settings are currently stored in browser `localStorage`; there is no cross-device account sync yet. Question Solver self-check feedback feeds topic-level weak-topic analytics.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite frontend development server. |
+| `npm run build` | Create the production frontend build. |
+| `npm run preview` | Preview the generated Vite build locally. |
+| `npm test` | Run the Node.js test suite. |
 
-## Verification workflows\n\n- `npm test` runs unit and API contract tests.\n- `.github/workflows/e2e.yml` runs Playwright browser flows for navigation, Question Solver streaming, self-check persistence, PDF download, API error handling, and mobile overflow.\n- `.github/workflows/security-audit.yml` audits production dependencies. jsPDF is pinned to the patched 4.2.1 line.\n- `.github/workflows/production-check.yml` can be run manually with the deployed base URL; enable live AI tests only when you want real provider calls and accept provider usage.\n- `NOTEMAP_BASE_URL=https://your-deployment.example node scripts/verify-production.mjs` runs the deployment/API smoke checks. Set `RUN_LIVE_AI_TESTS=1` to test actual note, question, and image generation.\n\n## Production checklist
+Before submitting a change, run:
 
-Before making the public generation endpoint broadly available:
-- Add authentication and authorize every note read/write by verified user ID.
-- Configure the shared Upstash Redis rate limiter for cross-instance IP limits; add verified-user quotas after authentication exists.
-- Add usage quotas, cost monitoring, and abuse protection.
-- Validate and constrain all request fields on the server.
-- Run the CI unit/build suite, Playwright browser suite, and manual live AI verification workflow after each relevant release.
-- Configure multiple AI provider keys and monitor provider quotas, latency, and billing.
-- Add error monitoring and privacy/retention controls.
+```bash
+npm test
+npm run build
+```
 
-## Media extraction fallbacks
+---
 
-- Caption retrieval tries the transcript library first, then discovers available YouTube caption tracks and attempts original/auto-caption tracks with language preference fallback. YouTube may still deny access or expose no captions.
-- If captions are unavailable, users can upload a short audio file (maximum 2.8 MB per request) for Groq Whisper transcription, with OpenAI Whisper as a provider fallback.
-- Users can upload a local video file for browser-side sampling of up to six frames. The frames are analyzed with Gemini Vision, with OpenAI Vision as fallback.
-- PDF uploads extract selectable page text; scanned pages without selectable text can use Vision AI OCR on up to six pages. PowerPoint (.pptx) uploads extract slide text in the browser.
-- Audio, video visual analysis, PDF/PPT and pasted transcript content are merged with source headings. Exact repeated paragraphs are removed before note generation.
-- Frame/document OCR and media extraction use the same configured Gemini/OpenAI provider keys. Keep provider keys server-side; never add them to frontend environment variables.
-- Frame analysis does not download or bypass YouTube restrictions. For a YouTube URL, the user must provide a locally accessible video/audio file if caption extraction is unavailable.
-- Manual transcript paste remains available. The merged source text is sent to the same notes-generation pipeline.
+## Project structure
 
+```text
+NoteMap-AI/
+├── api/                    # Vercel serverless API endpoints
+├── docs/                   # Project and setup documentation
+│   └── LONG_MEDIA_WORKER.md
+├── lib/                    # Shared server-side utilities
+├── local-media-worker/     # Optional Windows local media processor
+├── public/                 # Static public assets
+├── scripts/                # Verification and utility scripts
+├── src/                    # React application source
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── styles.css
+├── .env.example            # Environment variable template
+├── index.html
+├── package.json
+└── vercel.json             # Vercel deployment configuration
+```
 
-## Long media (zero-cost local processing)
+---
 
-Long audio and video processing runs on the user's own Windows PC using local CPU Whisper, FFmpeg and Tesseract. Audio supports up to 30 MB; video supports up to 2 GB / 5 hours with OCR on one frame every second (up to 18,000 frames). No cloud storage, cloud worker, paid transcription API or GCP account is needed. Setup instructions: [Local Media Worker](docs/LONG_MEDIA_WORKER.md). The PC must remain awake with the worker window open. First setup downloads the local Whisper model.
+## Deployment
 
-The local worker does not download YouTube media or bypass platform restrictions; existing caption extraction remains available.
+The project is configured for **Vercel**.
+
+1. Push the repository to GitHub.
+2. Import the repository into [Vercel](https://vercel.com/).
+3. Add the required AI provider keys in the Vercel project environment variables.
+4. Add any optional database or service configuration required by the features you enable.
+5. Deploy and verify the production URL.
+
+The Vercel configuration applies security-related response headers and sets the configured serverless function duration. Keep production secrets in Vercel settings rather than source files.
+
+---
+
+## Media extraction notes and limitations
+
+- YouTube transcript extraction depends on captions being available and accessible. A video may have no captions, or YouTube may restrict transcript access.
+- Audio transcription and Vision AI features require valid credentials for a supported provider unless you use the optional local long-media workflow.
+- Local video analysis samples frames from a file supplied by the user; it does not download YouTube videos or bypass platform restrictions.
+- PDF text extraction works best with selectable text. Scanned pages may require the supported OCR path.
+- PowerPoint extraction targets `.pptx` files.
+- Notes, collections, study plans, quiz attempts, and preferences are stored in browser `localStorage`. They are not currently synchronized across devices through a user account.
+- The local media worker runs on the user's Windows computer. The computer must remain awake and the worker terminal must stay open during processing. Jobs are local to that machine.
+
+For detailed local processing requirements and troubleshooting, read **[docs/LONG_MEDIA_WORKER.md](docs/LONG_MEDIA_WORKER.md)**.
+
+---
+
+## Contributing
+
+Contributions, bug reports, and feature suggestions are welcome.
+
+1. Fork the repository.
+2. Create a branch for your change.
+3. Make focused changes and add or update tests where appropriate.
+4. Run `npm test` and `npm run build`.
+5. Open a pull request describing the change and its verification.
+
+For bug reports, include reproduction steps, expected behavior, actual behavior, and relevant error messages. Do not include API keys or personal data in issue reports.
+
+## License
+
+No license file is currently included in this repository. Until a license is added, the default copyright rules apply and reuse is not automatically granted.
