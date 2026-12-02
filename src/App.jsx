@@ -2800,7 +2800,7 @@ export default function App() {
           </button>
 
           <div className="breadcrumb">
-            Workspace <span>/</span> <strong>{active}</strong>
+            <strong>NoteMap AI</strong>
           </div>
 
           <div className="top-actions">
