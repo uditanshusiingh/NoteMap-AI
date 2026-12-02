@@ -4189,14 +4189,6 @@ export default function App() {
                         ) : (
                           <MarkdownWithDiagrams>{section.content}</MarkdownWithDiagrams>
                         )}
-                        <div className="question-understanding-check" aria-label={`Self-check for ${section.label}`}>
-                          <span>How confident are you with this answer?</span>
-                          <div>
-                            <button type="button" className={questionFeedback[index] === "understood" ? "selected" : ""} aria-pressed={questionFeedback[index] === "understood"} onClick={() => recordQuestionFeedback(index, true)}>I understand</button>
-                            <button type="button" className={questionFeedback[index] === "practice" ? "selected needs-practice" : ""} aria-pressed={questionFeedback[index] === "practice"} onClick={() => recordQuestionFeedback(index, false)}>Need practice</button>
-                          </div>
-                          {questionFeedback[index] && <small>{questionFeedback[index] === "understood" ? "Saved to your topic performance." : "Added to Weak Topics for revision."}</small>}
-                        </div>
                       </article>
                     ))}
                   </div>
