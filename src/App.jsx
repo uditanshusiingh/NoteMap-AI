@@ -2799,16 +2799,22 @@ export default function App() {
             <FiMenu />
           </button>
 
-          <div className="breadcrumb topbar-brand">
-            <div className="brand">
-              <div className="brand-mark">
+          <button
+            className="breadcrumb topbar-brand"
+            type="button"
+            onClick={() => navigateTo("Overview")}
+            aria-label="Go to NoteMap AI home"
+            title="Go to home"
+          >
+            <span className="brand">
+              <span className="brand-mark">
                 <FiBookOpen />
-              </div>
+              </span>
               <span>
                 NoteMap<span className="brand-ai"> AI</span>
               </span>
-            </div>
-          </div>
+            </span>
+          </button>
 
           <div className="top-actions">
             {["My notes", "Recent", "Saved"].includes(active) && (
