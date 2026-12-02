@@ -5632,14 +5632,21 @@ select:focus-visible {
 }
 
 
-/* Refined app footer */
+/* Shared footer: consistent baseline on every page, with content-driven height. */
 .footer {
+  width: 100%;
+  max-width: 1250px;
+  min-height: 76px;
+  height: auto;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  margin: 38px 43px 0;
-  padding: 20px 0 22px;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  row-gap: 12px;
+  margin: 38px auto 0;
+  padding: 18px 43px 20px;
   border-top: 1px solid #e9eaf1;
   color: #9297aa;
   font-size: 10px;
@@ -5673,14 +5680,18 @@ select:focus-visible {
 .dark-theme .footer-brand-mark { background: #302d50; color: #b9b1ff; }
 .dark-theme .footer-brand-name { color: #e0e5f2; }
 .dark-theme .footer-tagline { color: #929db2; }
+@media (max-width: 1050px) {
+  .footer { padding-right: 25px; padding-left: 25px; }
+}
 @media (max-width: 760px) {
   .footer {
-    margin: 28px 16px 0;
-    padding: 17px 0 20px;
+    min-height: 104px;
+    margin: 28px auto 0;
+    padding: 17px 16px 20px;
     align-items: flex-start;
     flex-direction: column;
     gap: 10px;
   }
-  .footer-meta { width: 100%; justify-content: space-between; gap: 10px; }
+  .footer-meta { width: 100%; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .footer-tagline { font-size: 10px; }
 }
