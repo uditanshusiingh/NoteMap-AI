@@ -4937,3 +4937,37 @@ select:focus-visible {
   .generator-options-row .mode-switch button { min-height: 40px; }
   .generator-options-row .generator-option-button { width: 100%; }
 }
+
+/* My Notes: keep bulk selection and note tags readable in dark mode. */
+.dark-theme .library-bulk-bar {
+  background: #20283a;
+  border-color: #39445b;
+  color: #e2e7f0;
+}
+.dark-theme .library-bulk-bar label {
+  color: #e2e7f0;
+}
+.dark-theme .library-bulk-bar input,
+.dark-theme .note-select-control input {
+  accent-color: #9b8cff;
+}
+.dark-theme .library-bulk-bar button,
+.dark-theme .library-bulk-bar select {
+  background: #172236;
+  border-color: #3d4961;
+  color: #dce3ef;
+}
+.dark-theme .library-bulk-bar button:hover {
+  background: #252e46;
+  border-color: #8175df;
+}
+.dark-theme .library-bulk-bar .bulk-delete-button {
+  background: #38252f;
+  border-color: #70404d;
+  color: #ff9aa8;
+}
+.dark-theme .note-tag {
+  background: #34304f;
+  color: #d0c9ff;
+  border: 1px solid #4b456f;
+}
