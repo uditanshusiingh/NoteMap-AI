@@ -4068,7 +4068,7 @@ export default function App() {
 
               <label className="question-mark-detection" style={{ display: "flex", alignItems: "flex-start", gap: "10px", marginTop: "14px", cursor: "pointer" }}>
                 <input type="checkbox" checked={questionDetectMarks} onChange={(event) => setQuestionDetectMarks(event.target.checked)} disabled={questionBusy} style={{ marginTop: "4px", accentColor: "var(--accent, #635bdb)" }} />
-                <span><strong>Auto-detect marks for each question</strong><small style={{ display: "block", opacity: 0.72, marginTop: "3px" }}>If a question says “10 marks” or “(5M)”, AI will use that value. Otherwise, the default marks setting above applies.</small></span>
+                <span><strong>Auto-detect marks for each question</strong></span>
               </label>
 
               <div className="question-submit-row">
