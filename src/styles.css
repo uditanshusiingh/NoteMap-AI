@@ -5057,3 +5057,98 @@ select:focus-visible {
 .dark-theme .sidebar .brand {
   background: #161e2e !important;
 }
+
+
+/* Sidebar account card: clear identity, plan status and a direct settings action. */
+.sidebar .profile.profile-card {
+  width: 100%;
+  min-width: 0;
+  gap: 9px;
+  padding: 14px 9px 4px;
+  margin-top: 2px;
+  border: 0;
+  border-top: 1px solid #ececf4;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease, border-radius .18s ease;
+}
+.sidebar .profile.profile-card:hover {
+  background: #f7f6ff;
+  border-radius: 11px;
+}
+.sidebar .profile-avatar {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(145deg, #7568ed, #5145c7);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(91, 78, 200, .2);
+  font-size: 12px;
+}
+.sidebar .profile-copy {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+.sidebar .profile-copy strong {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  color: #30344b;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar .profile-copy small {
+  display: block;
+  margin-top: 3px;
+  color: #9297aa;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.sidebar .profile-plan {
+  flex: 0 0 auto;
+  padding: 4px 6px;
+  border: 1px solid #e5e1ff;
+  border-radius: 6px;
+  background: #f2f0ff;
+  color: #685be0;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .55px;
+}
+.sidebar .profile-open {
+  flex: 0 0 auto;
+  color: #9a9daf;
+  font-size: 13px;
+  transition: transform .18s ease, color .18s ease;
+}
+.sidebar .profile-card:hover .profile-open {
+  color: #6658e8;
+  transform: translate(2px, -2px);
+}
+.sidebar .profile-card:focus-visible {
+  outline: 2px solid #8176e9;
+  outline-offset: 3px;
+}
+.dark-theme .sidebar .profile.profile-card {
+  border-top-color: #3a455d;
+  background: transparent;
+}
+.dark-theme .sidebar .profile.profile-card:hover {
+  background: #202a40;
+}
+.dark-theme .sidebar .profile-copy strong { color: #f1f5f9; }
+.dark-theme .sidebar .profile-copy small { color: #aab4c8; }
+.dark-theme .sidebar .profile-plan {
+  border-color: #514a83;
+  background: #302d59;
+  color: #d1ccff;
+}
+.dark-theme .sidebar .profile-open { color: #9ba8bd; }
+.dark-theme .sidebar .profile-card:hover .profile-open { color: #c7c2ff; }
