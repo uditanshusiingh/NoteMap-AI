@@ -5797,3 +5797,24 @@ select:focus-visible {
     max-width: none;
   }
 }
+
+
+/* Make the topbar brand a reset-styled, keyboard-accessible home button. */
+.topbar button.topbar-brand {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.topbar button.topbar-brand:focus-visible {
+  outline: 3px solid rgba(111, 96, 228, .32);
+  outline-offset: 5px;
+  border-radius: 8px;
+}
+.topbar button.topbar-brand:hover .brand {
+  opacity: .88;
+}
