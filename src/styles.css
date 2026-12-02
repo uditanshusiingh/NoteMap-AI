@@ -5831,3 +5831,25 @@ select:focus-visible {
 .dark-theme .topbar .topbar-brand .brand-ai {
   color: #aaa3ff;
 }
+
+
+/* Generate your study notes: match the language dropdown to dark mode. */
+.dark-theme .generator-card .language-selector label {
+  color: #aeb8cc;
+}
+.dark-theme .generator-card .language-selector select {
+  color: #e5eaf4;
+  background-color: #182235;
+  border-color: #3b465d;
+  color-scheme: dark;
+}
+.dark-theme .generator-card .language-selector select:focus {
+  color: #f1f3fb;
+  background-color: #202b40;
+  border-color: #8178f0;
+  box-shadow: 0 0 0 3px rgba(129, 120, 240, .16);
+}
+.dark-theme .generator-card .language-selector select option {
+  color: #e5eaf4;
+  background-color: #182235;
+}
