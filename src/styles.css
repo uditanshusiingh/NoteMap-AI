@@ -4859,3 +4859,81 @@ select:focus-visible {
   .url-input input{font-size:11px}
   .input-hint{padding:6px 7px;font-size:8px}
 }
+
+
+/* Keep all note-generation settings aligned in one clean desktop row. */
+.generator-options-row {
+  display: grid;
+  grid-template-columns: minmax(245px, 1.45fr) minmax(145px, 1fr) minmax(145px, 1fr) minmax(125px, .82fr) auto;
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+  margin-top: 18px;
+}
+.generator-options-row .generator-option { min-width: 0; }
+.generator-options-row .generator-customization-field { margin: 0; gap: 7px; }
+.generator-options-row .generator-customization-field > span,
+.generator-options-row .language-selector label,
+.generator-options-row > .generator-mode-option > .field-label {
+  display: block;
+  margin: 0 0 7px;
+  color: var(--text-muted, #85899a);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .75px;
+  white-space: nowrap;
+}
+.generator-options-row .mode-switch { display: flex; flex-wrap: nowrap; gap: 4px; }
+.generator-options-row .mode-switch button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 6px;
+  line-height: 1.25;
+  white-space: normal;
+  border-radius: 8px;
+}
+.generator-options-row .generator-customization-field select,
+.generator-options-row .language-selector select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 9px;
+  font-size: 11px;
+  border-radius: 9px;
+}
+.generator-options-row .language-selector { min-width: 0; gap: 0; }
+.generator-options-row .generate-button {
+  min-height: 42px;
+  height: 42px;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  white-space: nowrap;
+}
+.dark-theme .generator-options-row .mode-switch button {
+  border-color: #3b4058;
+  background: #202337;
+  color: #aeb4c8;
+}
+.dark-theme .generator-options-row .mode-switch button.selected {
+  border-color: #655bb4;
+  background: #373253;
+  color: #ded9ff;
+}
+@media (max-width: 1050px) {
+  .generator-options-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  .generator-options-row .generator-mode-option { grid-column: 1 / -1; }
+  .generator-options-row .generator-option-button { width: 100%; }
+}
+@media (max-width: 560px) {
+  .generator-options-row { grid-template-columns: 1fr; gap: 12px; }
+  .generator-options-row .generator-mode-option { grid-column: auto; }
+  .generator-options-row .mode-switch { flex-wrap: wrap; }
+  .generator-options-row .mode-switch button { min-height: 40px; }
+  .generator-options-row .generator-option-button { width: 100%; }
+}
