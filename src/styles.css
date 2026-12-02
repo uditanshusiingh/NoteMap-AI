@@ -5963,3 +5963,27 @@ select:focus-visible {
   border-color: #8178f0;
   box-shadow: 0 0 0 3px rgba(129, 120, 240, .14);
 }
+
+/* Sidebar wordmark reloads the current page when clicked. */
+.sidebar .sidebar-brand-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sidebar .sidebar-brand-home:focus-visible {
+  outline: 2px solid #8176e9;
+  outline-offset: 5px;
+  border-radius: 8px;
+}
+
