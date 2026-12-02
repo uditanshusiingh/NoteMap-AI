@@ -6177,3 +6177,113 @@ select optgroup {
 @media (prefers-reduced-motion: reduce) {
   select { transition: none; }
 }
+
+
+/* Consistent dropdown treatment on My notes, Collections, Study planner and AI Diagrams.
+   These rules only affect presentation; native select values, options and onChange handlers remain intact. */
+.notes-section select,
+.notes-sort-control select,
+.planner-page select,
+.diagram-studio-page select {
+  min-height: 42px !important;
+  padding: 10px 42px 10px 14px !important;
+  border: 1px solid #dfe2ef !important;
+  border-radius: 12px !important;
+  background-color: #ffffff !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237770e8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  background-size: 15px 15px !important;
+  color: #292b40 !important;
+  font: inherit !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-shadow: 0 2px 7px rgba(31, 38, 75, .045) !important;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease !important;
+}
+.notes-section select:hover:not(:disabled),
+.notes-sort-control select:hover:not(:disabled),
+.planner-page select:hover:not(:disabled),
+.diagram-studio-page select:hover:not(:disabled) {
+  border-color: #aaa3f5 !important;
+  box-shadow: 0 3px 10px rgba(119, 112, 232, .10) !important;
+}
+.notes-section select:focus,
+.notes-section select:focus-visible,
+.notes-sort-control select:focus,
+.notes-sort-control select:focus-visible,
+.planner-page select:focus,
+.planner-page select:focus-visible,
+.diagram-studio-page select:focus,
+.diagram-studio-page select:focus-visible {
+  border-color: #8178f0 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(129, 120, 240, .16) !important;
+}
+.notes-section select option,
+.notes-section select optgroup,
+.planner-page select option,
+.planner-page select optgroup,
+.diagram-studio-page select option,
+.diagram-studio-page select optgroup {
+  background: #ffffff;
+  color: #292b40;
+}
+.dark-theme .notes-section select,
+.dark-theme .notes-sort-control select,
+.dark-theme .planner-page select,
+.dark-theme .diagram-studio-page select {
+  color: #e5eaf4 !important;
+  background-color: #182235 !important;
+  border-color: #3b465d !important;
+  color-scheme: dark;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .14) !important;
+}
+.dark-theme .notes-section select:hover:not(:disabled),
+.dark-theme .notes-sort-control select:hover:not(:disabled),
+.dark-theme .planner-page select:hover:not(:disabled),
+.dark-theme .diagram-studio-page select:hover:not(:disabled) {
+  border-color: #8178f0 !important;
+  background-color: #202b40 !important;
+}
+.dark-theme .notes-section select:focus,
+.dark-theme .notes-section select:focus-visible,
+.dark-theme .notes-sort-control select:focus,
+.dark-theme .notes-sort-control select:focus-visible,
+.dark-theme .planner-page select:focus,
+.dark-theme .planner-page select:focus-visible,
+.dark-theme .diagram-studio-page select:focus,
+.dark-theme .diagram-studio-page select:focus-visible {
+  border-color: #9a91ff !important;
+  box-shadow: 0 0 0 3px rgba(129, 120, 240, .2) !important;
+}
+.dark-theme .notes-section select option,
+.dark-theme .notes-section select optgroup,
+.dark-theme .planner-page select option,
+.dark-theme .planner-page select optgroup,
+.dark-theme .diagram-studio-page select option,
+.dark-theme .diagram-studio-page select optgroup {
+  background: #182235;
+  color: #e5eaf4;
+}
+.notes-section .note-collection-select {
+  width: 100%;
+  min-width: 0;
+}
+.notes-section .library-filter select {
+  min-width: 145px;
+}
+.planner-page .planner-confidence-control select {
+  min-width: 130px;
+}
+.diagram-studio-page .diagram-studio-options select {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .notes-section .library-filter select { min-width: 0; width: 100%; }
+  .notes-section .library-filter { min-width: 0; }
+}
