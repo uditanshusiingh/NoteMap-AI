@@ -25,7 +25,7 @@ import {
   FiGitBranch,
   FiZap,
   FiDownload,
-  FiArrowUpRight,
+
   FiCheckCircle,
   FiCalendar,
   FiTarget,
@@ -2722,7 +2722,7 @@ export default function App() {
                 alert("Plans will be available in a future release.")
               }
             >
-              Explore Pro <FiArrowUpRight />
+              Explore Pro 
             </button>
           </div>
 
@@ -2751,7 +2751,6 @@ export default function App() {
             </span>
 
             <span className="profile-plan">FREE</span>
-            <span className="profile-open" aria-hidden="true">↗</span>
           </button>
         </div>
       </aside>
@@ -3010,25 +3009,25 @@ export default function App() {
                   <span className="snapshot-icon"><FiBookOpen /></span>
                   <span className="snapshot-label">Total notes</span>
                   <strong>{notes.length}</strong>
-                  <span className="snapshot-foot">In your library <FiArrowUpRight /></span>
+                  <span className="snapshot-foot">In your library </span>
                 </button>
                 <button className="snapshot-card snapshot-blue" onClick={() => navigateTo("Saved")}>
                   <span className="snapshot-icon"><FiBookmark /></span>
                   <span className="snapshot-label">Saved notes</span>
                   <strong>{notes.filter((note) => note.saved).length}</strong>
-                  <span className="snapshot-foot">Quick access <FiArrowUpRight /></span>
+                  <span className="snapshot-foot">Quick access </span>
                 </button>
                 <button className="snapshot-card snapshot-orange" onClick={() => navigateTo("Collections")}>
                   <span className="snapshot-icon"><FiGrid /></span>
                   <span className="snapshot-label">Collections</span>
                   <strong>{collections.length}</strong>
-                  <span className="snapshot-foot">Organize topics <FiArrowUpRight /></span>
+                  <span className="snapshot-foot">Organize topics </span>
                 </button>
                 <button className="snapshot-card snapshot-dark" onClick={() => navigateTo("Question Solver")}>
                   <span className="snapshot-icon"><FiFileText /></span>
                   <span className="snapshot-label">Need exam help?</span>
                   <strong className="snapshot-action-title">Solve a paper</strong>
-                  <span className="snapshot-foot">Open Question Solver <FiArrowUpRight /></span>
+                  <span className="snapshot-foot">Open Question Solver </span>
                 </button>
               </div>
             </section>
@@ -3178,7 +3177,7 @@ export default function App() {
                     </>
                   ) : (
                     <>
-                      Generate notes <FiArrowUpRight />
+                      Generate notes 
                     </>
                   )}
                 </button>
@@ -3377,7 +3376,7 @@ export default function App() {
                         <strong>{continueNote.title}</strong>
                         <span>{continueNote.date || "Recently added"} · {continueNote.tag || "Personal notes"}</span>
                       </div>
-                      <button type="button" onClick={() => setPreviewNote(continueNote)}>Continue <FiArrowUpRight /></button>
+                      <button type="button" onClick={() => setPreviewNote(continueNote)}>Continue </button>
                     </div>
                   ) : (
                     <div className="dashboard-empty">Your next learning session starts with your first set of notes.</div>
@@ -3387,7 +3386,7 @@ export default function App() {
                 <article className="recently-generated-card">
                   <div className="dashboard-card-heading">
                     <div><div className="section-kicker">FRESH FROM YOUR WORKSPACE</div><h3>Recently generated</h3></div>
-                    <button className="dashboard-view-all" type="button" onClick={() => navigateTo("My notes")}>View all <FiArrowUpRight /></button>
+                    <button className="dashboard-view-all" type="button" onClick={() => navigateTo("My notes")}>View all </button>
                   </div>
                   {recentDashboardNotes.length ? (
                     <div className="dashboard-recent-list">
@@ -3395,7 +3394,7 @@ export default function App() {
                         <button type="button" className="dashboard-recent-item" key={note.id} onClick={() => setPreviewNote(note)}>
                           <span className={`dashboard-recent-icon ${note.color || "violet"}`}><FiFileText /></span>
                           <span className="dashboard-recent-copy"><strong>{note.title}</strong><small>{note.subject || "Study notes"} · {note.date || "Recently added"}</small></span>
-                          <FiArrowUpRight />
+                          
                         </button>
                       ))}
                     </div>
@@ -3501,7 +3500,7 @@ export default function App() {
                 className="text-link"
                 onClick={() => navigateTo("Overview")}
               >
-                Create new notes <FiArrowUpRight />
+                Create new notes 
               </button>
             </div>
 
@@ -3576,7 +3575,7 @@ export default function App() {
                 {search || subjectFilter !== "All" || selectedCollection !== "All" ? (
                   <button type="button" onClick={() => { setSearch(""); setSubjectFilter("All"); setSelectedCollection("All"); }}>Clear all filters</button>
                 ) : (
-                  <button type="button" onClick={() => navigateTo("Overview")}>Create your first notes <FiArrowUpRight /></button>
+                  <button type="button" onClick={() => navigateTo("Overview")}>Create your first notes </button>
                 )}
               </div>
             )}
@@ -3600,7 +3599,7 @@ export default function App() {
                 className="text-link"
                 onClick={() => navigateTo("My notes")}
               >
-                All notes <FiArrowUpRight />
+                All notes 
               </button>
             </div>
 
@@ -3782,7 +3781,7 @@ export default function App() {
                     </div>
 
                     <strong>{collection.name}</strong>
-                    {collection.parentId && <small className="collection-parent-label">↳ {collections.find((item) => item.id === collection.parentId)?.name || "Subcollection"}</small>}
+                    {collection.parentId && <small className="collection-parent-label">{collections.find((item) => item.id === collection.parentId)?.name || "Subcollection"}</small>}
 
                     <span>
                       {
@@ -3961,7 +3960,7 @@ export default function App() {
                   <label>Total questions<input type="number" min="1" max="500" value={quizTotal} onChange={(event) => setQuizTotal(event.target.value)} required /></label>
                   <label>Correct answers<input type="number" min="0" max={quizTotal || 500} value={quizCorrect} onChange={(event) => setQuizCorrect(event.target.value)} required /></label>
                   <label className="quiz-missed-field">Missed question numbers (comma-separated)<input value={quizMissed} onChange={(event) => setQuizMissed(event.target.value)} placeholder="e.g. Q2, Q5, Q8" maxLength={500} /></label>
-                  <button type="submit" disabled={!quizResultTopic.trim() || Number(quizTotal) < 1 || Number(quizCorrect) < 0 || Number(quizCorrect) > Number(quizTotal)}>Save quiz result <FiArrowUpRight /></button>
+                  <button type="submit" disabled={!quizResultTopic.trim() || Number(quizTotal) < 1 || Number(quizCorrect) < 0 || Number(quizCorrect) > Number(quizTotal)}>Save quiz result </button>
                 </form>
                 {quizPerformance.length ? <div className="quiz-performance-list">{quizPerformance.map((item) => <article key={item.topic}><div><strong>{item.topic}</strong><small>{item.attempts} attempt(s) · {item.correct}/{item.total} correct · Missed: {item.missedQuestions.length ? [...new Set(item.missedQuestions)].slice(0, 8).join(", ") : "none logged"}</small></div><span className={item.accuracy < 70 ? "is-low" : "is-good"}>{item.accuracy}%</span></article>)}</div> : <div className="quiz-performance-empty">No quiz results yet. Add your first topic score to start tracking accuracy.</div>}
               </section>
@@ -3981,7 +3980,7 @@ export default function App() {
                   <input id="planner-deadline" type="date" min={todayKey} value={plannerDeadline} onChange={(event) => setPlannerDeadline(event.target.value)} required />
                   <label htmlFor="planner-minutes">Estimated study time (minutes)</label>
                   <input id="planner-minutes" type="number" min="5" max="10000" step="5" value={plannerMinutes} onChange={(event) => setPlannerMinutes(event.target.value)} required />
-                  <button type="submit" disabled={!plannerTitle.trim() || !plannerDeadline || Number(plannerMinutes) < 5}>Add to my plan <FiArrowUpRight /></button>
+                  <button type="submit" disabled={!plannerTitle.trim() || !plannerDeadline || Number(plannerMinutes) < 5}>Add to my plan </button>
                   <p className="planner-form-note">Your plan is saved in this browser. Daily time estimates are based on the remaining days until each deadline.</p>
                 </form>
 
@@ -4198,7 +4197,7 @@ export default function App() {
 
               <div className="question-submit-row">
                 <button className="generate-button question-generate-button" onClick={generateAnswers} disabled={questionBusy || !questionText.trim()}>
-                  {questionBusy ? <><span className="spinner-border spinner-border-sm" /> Generating answers...</> : <>Generate all answers <FiArrowUpRight /></>}
+                  {questionBusy ? <><span className="spinner-border spinner-border-sm" /> Generating answers...</> : <>Generate all answers </>}
                 </button>
                 <span className="question-language"><FiCheckCircle /> Output language: <strong>{language === "hinglish" ? "Hinglish" : language === "hindi" ? "Hindi" : "English"}</strong></span>
               </div>
@@ -4408,9 +4407,9 @@ export default function App() {
             <section className="account-panel account-shortcuts">
               <div className="account-panel-heading"><div><h3>Quick access</h3><p>Jump to the parts of NoteMap AI you use most.</p></div></div>
               <div className="account-shortcut-actions">
-                <button type="button" onClick={() => navigateTo("Settings")}><FiSettings /><span><strong>Workspace settings</strong><small>Theme, language and preferences</small></span><FiArrowUpRight /></button>
-                <button type="button" onClick={() => navigateTo("My notes")}><FiBookOpen /><span><strong>My notes</strong><small>Browse your saved learning notes</small></span><FiArrowUpRight /></button>
-                <button type="button" onClick={() => navigateTo("Collections")}><FiBookmark /><span><strong>Collections</strong><small>Organize notes into folders</small></span><FiArrowUpRight /></button>
+                <button type="button" onClick={() => navigateTo("Settings")}><FiSettings /><span><strong>Workspace settings</strong><small>Theme, language and preferences</small></span></button>
+                <button type="button" onClick={() => navigateTo("My notes")}><FiBookOpen /><span><strong>My notes</strong><small>Browse your saved learning notes</small></span></button>
+                <button type="button" onClick={() => navigateTo("Collections")}><FiBookmark /><span><strong>Collections</strong><small>Organize notes into folders</small></span></button>
               </div>
             </section>
           </section>
@@ -4731,7 +4730,7 @@ export default function App() {
                         ["Settings", "Personalize workspace", <FiSettings />]
                       ].map(([page, description, icon]) => (
                         <button type="button" className="command-action" key={page} onClick={() => { navigateTo(page); setCommandOpen(false); }}>
-                          <span>{icon}</span><span><strong>{page}</strong><small>{description}</small></span><FiArrowUpRight className="command-action-arrow" />
+                          <span>{icon}</span><span><strong>{page}</strong><small>{description}</small></span>
                         </button>
                       ))}
                     </div>
@@ -4752,7 +4751,7 @@ export default function App() {
                       <button type="button" className="command-note-result" key={note.id} onClick={() => openCommandNote(note, commandQuery)}>
                         <span className={"command-note-icon " + (note.color || "violet")}><FiFileText /></span>
                         <span><strong>{note.title}</strong><small>{note.subject || "Study notes"} · {note.collection || "Uncategorized"}</small></span>
-                        <FiArrowUpRight />
+                        
                       </button>
                     ))}
                     {!notes.some((note) => (String(note.title || "") + " " + String(note.subject || "") + " " + String(note.tag || "") + " " + String(note.collection || "") + " " + String(note.content || "")).toLowerCase().includes(commandQuery.trim().toLowerCase())) && (
