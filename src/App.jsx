@@ -4796,13 +4796,15 @@ export default function App() {
 
         {/* Footer */}
         <footer className="footer">
-          <span>© 2026 NoteMap AI</span>
-
-          <span>
-            Made for curious minds <b>✦</b>
-          </span>
-
-          <span>Learn a little. Remember a lot.</span>
+          <div className="footer-brand">
+            <span className="footer-brand-mark">N</span>
+            <span className="footer-brand-name">NoteMap <b>AI</b></span>
+          </div>
+          <p className="footer-tagline">Turn every lesson into lasting knowledge.</p>
+          <div className="footer-meta">
+            <span>Made for curious minds <b>✦</b></span>
+            <span>© 2026 NoteMap AI</span>
+          </div>
         </footer>
       </main>
     </div>
