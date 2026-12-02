@@ -3987,11 +3987,6 @@ export default function App() {
                 <div className="diagram-studio-preview" id="diagram-studio-preview">
                   <MermaidDiagram chart={diagramCode} onRenderError={repairDiagram} />
                 </div>
-                <details className="diagram-studio-source">
-                  <summary>View and edit Mermaid source</summary>
-                  <textarea className="settings-input" rows={14} value={diagramCode} onChange={(event) => setDiagramCode(event.target.value)} aria-label="Edit Mermaid diagram source" />
-                  <p>Edit the source and the preview will update automatically.</p>
-                </details>
               </section>
             )}
           </section>
