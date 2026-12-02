@@ -4655,7 +4655,7 @@ export default function App() {
                 </div>
               </div>
 
-              <select
+              <StyledSelect
                 className="settings-input"
                 value={settings.defaultLanguage}
                 onChange={(e) => {
@@ -4672,7 +4672,7 @@ export default function App() {
                 <option value="hinglish">Hinglish</option>
                 <option value="hindi">Hindi (हिन्दी)</option>
                 <option value="english">English</option>
-              </select>
+              </StyledSelect>
 
               <small className="settings-hint">
                 This preference automatically updates the generator's
@@ -4692,7 +4692,7 @@ export default function App() {
               <div className="workspace-preference-grid">
                 <label className="workspace-preference-field">
                   <span>DEFAULT AI NOTE STYLE</span>
-                  <select className="settings-input" value={settings.defaultMode || "detailed"} onChange={(event) => {
+                  <StyledSelect className="settings-input" value={settings.defaultMode || "detailed"} onChange={(event) => {
                     const value = event.target.value;
                     setSettings((previous) => ({ ...previous, defaultMode: value }));
                     setMode(value);
@@ -4700,19 +4700,19 @@ export default function App() {
                     <option value="detailed">Detailed notes</option>
                     <option value="revision">Quick revision</option>
                     <option value="interview">Interview preparation</option>
-                  </select>
+                  </StyledSelect>
                   <small>Also updates the current note generator mode.</small>
                 </label>
                 <label className="workspace-preference-field">
                   <span>DEFAULT NOTES LIBRARY VIEW</span>
-                  <select className="settings-input" value={settings.defaultNoteView || "grid"} onChange={(event) => {
+                  <StyledSelect className="settings-input" value={settings.defaultNoteView || "grid"} onChange={(event) => {
                     const value = event.target.value;
                     setSettings((previous) => ({ ...previous, defaultNoteView: value }));
                     setNoteView(value);
                   }}>
                     <option value="grid">Grid view</option>
                     <option value="list">List view</option>
-                  </select>
+                  </StyledSelect>
                   <small>Choose how saved notes are displayed.</small>
                 </label>
               </div>
