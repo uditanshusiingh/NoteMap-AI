@@ -363,7 +363,6 @@ export default function App() {
 
   const [active, setActive] = useState("Overview");
   const [mobileNav, setMobileNav] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState(() => {
@@ -2673,13 +2672,11 @@ export default function App() {
           </div>
 
           <button
-            className={"profile profile-card" + (profileMenuOpen ? " is-open" : "")}
+            className="profile profile-card"
             type="button"
-            onClick={() => setProfileMenuOpen((open) => !open)}
-            aria-expanded={profileMenuOpen}
-            aria-controls="sidebar-profile-menu"
-            aria-label="Open account menu"
-            title="Account menu"
+            onClick={() => navigateTo("Profile")}
+            aria-label="Open profile page"
+            title="Open profile"
           >
             <span className="avatar profile-avatar">
               {(settings.profileName.trim() || "U")
@@ -2697,25 +2694,6 @@ export default function App() {
             <span className="profile-plan">FREE</span>
             <span className="profile-open" aria-hidden="true">↗</span>
           </button>
-
-          {profileMenuOpen && (
-            <div className="profile-menu" id="sidebar-profile-menu">
-              <div className="profile-menu-heading">
-                <span className="profile-menu-eyebrow">YOUR ACCOUNT</span>
-                <strong>{settings.profileName.trim() || "Your name"}</strong>
-                <span className="profile-menu-subtitle">Personal workspace</span>
-              </div>
-
-              <div className="profile-menu-details">
-                <div><span>Workspace</span><strong>Personal</strong></div>
-                <div><span>Current plan</span><strong><span className="profile-menu-free-dot" /> Free</strong></div>
-              </div>
-
-              <button className="profile-menu-action" type="button" onClick={() => { setProfileMenuOpen(false); navigateTo("Settings"); }}>
-                <FiSettings /><span>Settings</span><FiArrowUpRight className="profile-menu-action-arrow" />
-              </button>
-            </div>
-          )}
         </div>
       </aside>
 
@@ -4210,6 +4188,65 @@ export default function App() {
           </section>
         )}
 
+        {/* PROFILE PAGE */}
+        {active === "Profile" && (
+          <section className="account-page page-section">
+            <div className="account-page-heading">
+              <div>
+                <div className="section-kicker">YOUR ACCOUNT</div>
+                <h1>Profile</h1>
+                <p>Manage your personal identity and see your learning workspace at a glance.</p>
+              </div>
+              <span className="account-plan-pill">FREE PLAN</span>
+            </div>
+
+            <div className="account-hero-card">
+              <div className="account-hero-avatar">
+                {(settings.profileName.trim() || "U").split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}
+              </div>
+              <div className="account-hero-copy">
+                <span className="account-overline">PERSONAL WORKSPACE</span>
+                <h2>{settings.profileName.trim() || "Your name"}</h2>
+                <p>Your NoteMap AI learning space</p>
+              </div>
+              <span className="account-status"><i /> Active workspace</span>
+            </div>
+
+            <div className="account-stats-grid">
+              <article className="account-stat-card"><span>NOTES CREATED</span><strong>{notes.length}</strong><small>Your saved learning material</small></article>
+              <article className="account-stat-card"><span>COLLECTIONS</span><strong>{collections.length}</strong><small>Organized study folders</small></article>
+              <article className="account-stat-card"><span>STUDY PLANS</span><strong>{studyPlans.length}</strong><small>Your learning goals</small></article>
+              <article className="account-stat-card"><span>QUIZ ATTEMPTS</span><strong>{quizAttempts.length}</strong><small>Your practice activity</small></article>
+            </div>
+
+            <div className="account-content-grid">
+              <section className="account-panel">
+                <div className="account-panel-heading"><div><h3>Personal information</h3><p>Update the name shown across your workspace.</p></div><span className="account-panel-icon"><FiBookOpen /></span></div>
+                <label className="settings-label" htmlFor="account-display-name">DISPLAY NAME</label>
+                <input id="account-display-name" className="settings-input" value={settings.profileName} maxLength={50} onChange={(event) => setSettings((previous) => ({ ...previous, profileName: event.target.value }))} placeholder="Enter your name" />
+                <div className="account-field-note">Your profile name is saved automatically on this device.</div>
+              </section>
+
+              <section className="account-panel">
+                <div className="account-panel-heading"><div><h3>Workspace details</h3><p>Current workspace and subscription information.</p></div><span className="account-panel-icon"><FiGrid /></span></div>
+                <div className="account-detail-row"><span>Workspace</span><strong>Personal</strong></div>
+                <div className="account-detail-row"><span>Plan</span><strong><i className="account-plan-dot" /> Free</strong></div>
+                <div className="account-detail-row"><span>Data storage</span><strong>This browser</strong></div>
+                <p className="account-notice">Your notes, collections and preferences are currently stored in this browser. Account sync and billing are not enabled.</p>
+              </section>
+            </div>
+
+            <section className="account-panel account-shortcuts">
+              <div className="account-panel-heading"><div><h3>Quick access</h3><p>Jump to the parts of NoteMap AI you use most.</p></div></div>
+              <div className="account-shortcut-actions">
+                <button type="button" onClick={() => navigateTo("Settings")}><FiSettings /><span><strong>Workspace settings</strong><small>Theme, language and preferences</small></span><FiArrowUpRight /></button>
+                <button type="button" onClick={() => navigateTo("My notes")}><FiBookOpen /><span><strong>My notes</strong><small>Browse your saved learning notes</small></span><FiArrowUpRight /></button>
+                <button type="button" onClick={() => navigateTo("Collections")}><FiBookmark /><span><strong>Collections</strong><small>Organize notes into folders</small></span><FiArrowUpRight /></button>
+              </div>
+            </section>
+          </section>
+        )}
+
         {/* SETTINGS PAGE */}
         {active === "Settings" && (
           <section className="settings-page page-section">
@@ -4222,55 +4259,6 @@ export default function App() {
             <p className="settings-description">
               Manage your profile and customize your NoteMap AI experience.
             </p>
-
-            {/* Profile */}
-            <div className="settings-card">
-              <div className="settings-card-heading">
-                <div className="settings-icon">
-                  <FiBookOpen />
-                </div>
-
-                <div>
-                  <h4>Profile</h4>
-                  <p>Manage your workspace identity.</p>
-                </div>
-              </div>
-
-              <label className="settings-label">
-                DISPLAY NAME
-              </label>
-
-              <input
-                className="settings-input"
-                value={settings.profileName}
-                maxLength={50}
-                onChange={(e) =>
-                  setSettings((previous) => ({
-                    ...previous,
-                    profileName: e.target.value
-                  }))
-                }
-                placeholder="Enter your name"
-              />
-
-              <div className="settings-profile-preview">
-                <div className="avatar">
-                  {(settings.profileName.trim() || "U")
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((part) => part[0]?.toUpperCase())
-                    .join("")}
-                </div>
-
-                <div>
-                  <strong>
-                    {settings.profileName.trim() || "Your name"}
-                  </strong>
-
-                  <small>Free workspace</small>
-                </div>
-              </div>
-            </div>
 
             {/* Appearance */}
             <div className="settings-card">
