@@ -2799,21 +2799,8 @@ export default function App() {
             <FiMenu />
           </button>
 
-          <div className="topbar-page-navigation">
-            <button
-              className="page-back-button"
-              type="button"
-              onClick={navigateBack}
-              disabled={pageHistory.length === 0}
-              aria-label="Go back to previous page"
-              title={pageHistory.length ? `Back to ${pageHistory[pageHistory.length - 1]}` : "No previous page"}
-            >
-              <FiArrowLeft />
-              <span>Back</span>
-            </button>
-            <div className="breadcrumb">
-              Workspace <span>/</span> <strong>{active}</strong>
-            </div>
+          <div className="breadcrumb">
+            Workspace <span>/</span> <strong>{active}</strong>
           </div>
 
           <div className="top-actions">
@@ -2930,6 +2917,21 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        {active !== "Overview" && pageHistory.length > 0 && (
+          <div className="page-back-row">
+            <button
+              className="page-back-button"
+              type="button"
+              onClick={navigateBack}
+              aria-label={`Go back to ${pageHistory[pageHistory.length - 1]}`}
+              title={`Back to ${pageHistory[pageHistory.length - 1]}`}
+            >
+              <FiArrowLeft />
+              <span>Back</span>
+            </button>
+          </div>
+        )}
 
         {/* OVERVIEW PAGE */}
         {active === "Overview" && (
