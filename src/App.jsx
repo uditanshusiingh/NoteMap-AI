@@ -2799,8 +2799,15 @@ export default function App() {
             <FiMenu />
           </button>
 
-          <div className="breadcrumb">
-            <strong>NoteMap AI</strong>
+          <div className="breadcrumb topbar-brand">
+            <div className="brand">
+              <div className="brand-mark">
+                <FiBookOpen />
+              </div>
+              <span>
+                NoteMap<span className="brand-ai"> AI</span>
+              </span>
+            </div>
           </div>
 
           <div className="top-actions">
