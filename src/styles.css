@@ -5192,3 +5192,50 @@ select:focus-visible {
 .dark-theme .profile-menu-action { background: #302d59; color: #d1ccff; }
 .dark-theme .profile-menu-action:hover { background: #3a356c; }
 @media (max-width: 760px) { .profile-menu { left: 0; right: 0; } }
+
+
+/* Dedicated account profile page */
+.account-page { max-width: 1040px; margin: 8px auto 42px; }
+.account-page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:22px; }
+.account-page-heading h1 { margin:7px 0 5px; color:#252943; font:800 29px Manrope,sans-serif; letter-spacing:-.8px; }
+.account-page-heading p { margin:0; color:#9297aa; font-size:12px; }
+.account-plan-pill { flex:0 0 auto; padding:7px 11px; border:1px solid #e5e1ff; border-radius:8px; background:#f2f0ff; color:#685be0; font-size:9px; font-weight:800; letter-spacing:.7px; }
+.account-hero-card { display:flex; align-items:center; gap:17px; padding:24px; border:1px solid #e8e7f3; border-radius:16px; background:linear-gradient(115deg,#fff 0%,#f7f6ff 100%); }
+.account-hero-avatar { display:grid; place-items:center; flex:0 0 66px; width:66px; height:66px; border-radius:20px; background:linear-gradient(145deg,#7568ed,#5145c7); color:#fff; font:800 20px Manrope,sans-serif; box-shadow:0 8px 20px #5b4ec833; }
+.account-hero-copy { min-width:0; flex:1; }
+.account-overline { color:#9297aa; font-size:9px; font-weight:800; letter-spacing:1.2px; }
+.account-hero-copy h2 { margin:5px 0 3px; color:#292d48; font:800 21px Manrope,sans-serif; overflow-wrap:anywhere; }
+.account-hero-copy p { margin:0; color:#9297aa; font-size:11px; }
+.account-status { display:flex; align-items:center; gap:7px; padding:7px 10px; border-radius:20px; background:#edf9f3; color:#328b68; font-size:10px; font-weight:700; white-space:nowrap; }
+.account-status i,.account-plan-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#49b987; }
+.account-stats-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin:16px 0; }
+.account-stat-card,.account-panel { min-width:0; padding:19px; border:1px solid #e8e9f1; border-radius:14px; background:#fff; }
+.account-stat-card > span { display:block; color:#9297aa; font-size:9px; font-weight:800; letter-spacing:.8px; }
+.account-stat-card strong { display:block; margin:9px 0 3px; color:#292d48; font:800 26px Manrope,sans-serif; }
+.account-stat-card small { color:#9a9daf; font-size:10px; }
+.account-content-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+.account-panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:17px; }
+.account-panel-heading h3 { margin:0 0 5px; color:#292d48; font:800 14px Manrope,sans-serif; }
+.account-panel-heading p { margin:0; color:#9297aa; font-size:10px; line-height:1.5; }
+.account-panel-icon { display:grid; place-items:center; flex:0 0 35px; width:35px; height:35px; border-radius:10px; background:#f0efff; color:#685be0; }
+.account-field-note { margin-top:9px; color:#9297aa; font-size:10px; }
+.account-detail-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid #eff0f5; color:#9297aa; font-size:11px; }
+.account-detail-row strong { display:flex; align-items:center; gap:7px; color:#42465d; font-size:11px; }
+.account-plan-dot { background:#887bea; }
+.account-notice { margin:13px 0 0; color:#9297aa; font-size:10px; line-height:1.6; }
+.account-shortcuts { margin-top:15px; }
+.account-shortcut-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.account-shortcut-actions button { display:flex; align-items:center; gap:10px; min-width:0; padding:12px; border:1px solid #ececf4; border-radius:10px; background:#fff; color:#7064df; text-align:left; cursor:pointer; }
+.account-shortcut-actions button:hover { border-color:#d8d3ff; background:#f8f7ff; }
+.account-shortcut-actions button > span { display:flex; flex:1; flex-direction:column; min-width:0; gap:4px; }
+.account-shortcut-actions button strong { color:#42465d; font-size:10px; }
+.account-shortcut-actions button small { color:#9297aa; font-size:9px; line-height:1.4; }
+@media (max-width:850px) { .account-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:600px) { .account-page-heading { align-items:flex-start; } .account-page-heading h1 { font-size:25px; } .account-hero-card { flex-wrap:wrap; padding:18px; } .account-status { margin-left:83px; } .account-content-grid { grid-template-columns:1fr; } .account-shortcut-actions { grid-template-columns:1fr; } }
+.dark-theme .account-page-heading h1,.dark-theme .account-hero-copy h2,.dark-theme .account-stat-card strong,.dark-theme .account-panel-heading h3 { color:#e5e7eb; }
+.dark-theme .account-hero-card { background:linear-gradient(115deg,#20283a,#252b48); border-color:#343e53; }
+.dark-theme .account-stat-card,.dark-theme .account-panel { background:#20283a; border-color:#343e53; }
+.dark-theme .account-detail-row { border-color:#343e53; color:#a5aec0; }
+.dark-theme .account-detail-row strong,.dark-theme .account-shortcut-actions button strong { color:#e5e7eb; }
+.dark-theme .account-shortcut-actions button { background:#182033; border-color:#3a455d; }
+.dark-theme .account-shortcut-actions button:hover { background:#292b4c; border-color:#655bd1; }
