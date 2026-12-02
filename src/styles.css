@@ -4974,7 +4974,7 @@ select:focus-visible {
 
 
 /* Source Tools: keep every form control readable in dark mode. */
-.dark-theme .source-tools-page input:not([type="checkbox]):not([type="radio]),
+.dark-theme .source-tools-page input:not([type="checkbox"]):not([type="radio"]),
 .dark-theme .source-tools-page select,
 .dark-theme .source-tools-page textarea,
 .dark-theme .source-tools-page .form-control {
