@@ -5818,3 +5818,16 @@ select:focus-visible {
 .topbar button.topbar-brand:hover .brand {
   opacity: .88;
 }
+
+
+/* Keep "NoteMap AI" as one continuous wordmark and match sidebar AI accent. */
+.topbar .topbar-brand .brand > span,
+.topbar .topbar-brand .brand .brand-ai {
+  padding: 0;
+}
+.topbar .topbar-brand .brand-ai {
+  color: #7568ed;
+}
+.dark-theme .topbar .topbar-brand .brand-ai {
+  color: #aaa3ff;
+}
