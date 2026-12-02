@@ -372,19 +372,28 @@ export default function App() {
     catch { return []; }
   });
 
-  // Keep custom dropdowns mutually exclusive without changing their values or handlers.
+  // Keep custom dropdowns mutually exclusive and close them on outside clicks.
   useEffect(() => {
-    const closeOtherDropdowns = (event) => {
-      const summary = event.target.closest(".generator-custom-dropdown > summary");
-      if (!summary) return;
-      const currentDropdown = summary.parentElement;
-      document.querySelectorAll(".generator-custom-dropdown[open]").forEach((dropdown) => {
-        if (dropdown !== currentDropdown) dropdown.open = false;
-      });
+    const manageCustomDropdowns = (event) => {
+      const clickedDropdown = event.target.closest(".generator-custom-dropdown");
+      const clickedSummary = event.target.closest(".generator-custom-dropdown > summary");
+
+      if (!clickedDropdown) {
+        document.querySelectorAll(".generator-custom-dropdown[open]").forEach((dropdown) => {
+          dropdown.open = false;
+        });
+        return;
+      }
+
+      if (clickedSummary) {
+        document.querySelectorAll(".generator-custom-dropdown[open]").forEach((dropdown) => {
+          if (dropdown !== clickedDropdown) dropdown.open = false;
+        });
+      }
     };
 
-    document.addEventListener("click", closeOtherDropdowns, true);
-    return () => document.removeEventListener("click", closeOtherDropdowns, true);
+    document.addEventListener("click", manageCustomDropdowns, true);
+    return () => document.removeEventListener("click", manageCustomDropdowns, true);
   }, []);
 
   // Lock the page behind the mobile/tablet drawer while it is open.
