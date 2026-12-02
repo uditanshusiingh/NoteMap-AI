@@ -5586,7 +5586,7 @@ select:focus-visible {
   display: flex;
   align-items: center;
   min-height: 36px;
-  margin: 0 0 14px 18px;
+  margin: 12px 0 14px 18px;
 }
 .page-back-button {
   display: inline-flex;
@@ -5627,6 +5627,6 @@ select:focus-visible {
   color: #d1ccff;
 }
 @media (max-width: 560px) {
-  .page-back-row { margin: 0 0 11px 12px; }
+  .page-back-row { margin: 10px 0 11px 12px; }
   .page-back-button { min-height: 33px; padding: 0 11px; }
 }
