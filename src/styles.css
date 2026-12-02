@@ -5935,3 +5935,31 @@ select:focus-visible {
     transform: none;
   }
 }
+
+
+/* Keep the top navigation search input visually integrated with its rounded container. */
+.topbar .search-box {
+  overflow: hidden;
+  border-radius: 12px;
+}
+.topbar .search-box input,
+.topbar .search-box input:focus,
+.topbar .search-box input:focus-visible,
+.topbar .search-box input:active {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.topbar .search-box:focus-within {
+  border-radius: 12px;
+  outline: 0;
+}
+.dark-theme .topbar .search-box:focus-within {
+  background: #1c2739;
+  border-color: #8178f0;
+  box-shadow: 0 0 0 3px rgba(129, 120, 240, .14);
+}
