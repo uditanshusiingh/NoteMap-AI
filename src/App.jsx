@@ -1167,7 +1167,7 @@ export default function App() {
       };
 
       setNotes((previous) => [newNote, ...previous]);
-      setActive("My notes");
+      navigateTo("My notes");
       setGenerationStatus("Your notes are ready!");
     } catch (error) {
       let message;
