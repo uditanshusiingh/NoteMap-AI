@@ -6480,3 +6480,36 @@ select optgroup {
   border-color: transparent;
   box-shadow: none;
 }
+
+
+/* Remove decorative V-shaped indicators from every dropdown without changing behavior. */
+/* Native select controls: remove the CSS-drawn chevron and browser arrow. */
+select,
+select:hover,
+select:focus,
+select:focus-visible,
+.dark-theme select,
+.notes-section select,
+.notes-sort-control select,
+.planner-page select,
+.diagram-studio-page select {
+  background-image: none !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+
+/* Custom dropdown controls: keep the trigger and menu interactions intact. */
+.app-custom-select-chevron,
+.generator-dropdown-chevron {
+  display: none !important;
+}
+
+/* Remove any native disclosure marker used by custom details-based dropdowns. */
+.generator-custom-dropdown > summary::-webkit-details-marker,
+.app-custom-select > summary::-webkit-details-marker {
+  display: none !important;
+}
+.generator-custom-dropdown > summary::marker,
+.app-custom-select > summary::marker {
+  content: "" !important;
+}
