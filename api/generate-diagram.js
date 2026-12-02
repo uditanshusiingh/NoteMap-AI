@@ -25,6 +25,26 @@ function extractMermaid(source) {
   return code;
 }
 
+
+export function validateMindmap(source) {
+  const code = extractMermaid(source).replace(/\r\n?/g, "\n");
+  const lines = code.split("\n").map((raw) => ({ raw, text: raw.trim() })).filter(({ text }) => text && !text.startsWith("%%"));
+  if (!/^mindmap\s*$/i.test(lines[0]?.text || "")) return { valid: false, error: "Missing mindmap declaration." };
+  const nodes = lines.slice(1);
+  if (!nodes.length) return { valid: false, error: "Mindmap needs exactly one root node." };
+  let roots = 0, previous = 0;
+  for (let i = 0; i < nodes.length; i += 1) {
+    const raw = nodes[i].raw, indent = raw.length - raw.trimStart().length;
+    if (raw.includes("\t") || indent % 2) return { valid: false, error: "Use spaces in two-space indentation increments (line " + (i + 2) + ")." };
+    if (i === 0 && indent !== 2) return { valid: false, error: "Root must be indented by exactly two spaces after mindmap." };
+    if (indent === 2) roots += 1;
+    if (indent < 2 || (i > 0 && indent > previous + 2)) return { valid: false, error: "Invalid hierarchy or skipped parent level at line " + (i + 2) + "." };
+    previous = indent;
+  }
+  if (roots !== 1) return { valid: false, error: "Exactly one root node is allowed." };
+  return { valid: true, error: "" };
+}
+
 export default async function handler(req, res) {
   setApiSecurityHeaders(res);
   if (req.method !== "POST") {
