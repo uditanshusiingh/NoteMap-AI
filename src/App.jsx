@@ -2679,11 +2679,15 @@ export default function App() {
             title="Open profile"
           >
             <span className="avatar profile-avatar">
-              {(settings.profileName.trim() || "U")
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part[0]?.toUpperCase())
-                .join("")}
+              {settings.profilePicture ? (
+                <img src={settings.profilePicture} alt="" />
+              ) : (
+                (settings.profileName.trim() || "U")
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase())
+                  .join("")
+              )}
             </span>
 
             <span className="profile-copy">
@@ -2785,11 +2789,15 @@ export default function App() {
               aria-label="Open profile page"
               title="Open profile"
             >
-              {(settings.profileName.trim() || "U")
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part[0]?.toUpperCase())
-                .join("")}
+              {settings.profilePicture ? (
+                <img src={settings.profilePicture} alt="" />
+              ) : (
+                (settings.profileName.trim() || "U")
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase())
+                  .join("")
+              )}
             </button>
           </div>
         </header>
@@ -4208,7 +4216,11 @@ export default function App() {
 
             <div className="account-hero-card">
               <div className="account-hero-avatar">
-                {(settings.profileName.trim() || "U").split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}
+                {settings.profilePicture ? (
+                  <img src={settings.profilePicture} alt="Profile" />
+                ) : (
+                  (settings.profileName.trim() || "U").split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")
+                )}
               </div>
               <div className="account-hero-copy">
                 <span className="account-overline">PERSONAL WORKSPACE</span>
@@ -4228,9 +4240,57 @@ export default function App() {
             <div className="account-content-grid">
               <section className="account-panel">
                 <div className="account-panel-heading"><div><h3>Personal information</h3><p>Update the name shown across your workspace.</p></div><span className="account-panel-icon"><FiBookOpen /></span></div>
+                <div className="account-photo-editor">
+                  <div className="account-photo-preview">
+                    {settings.profilePicture ? (
+                      <img src={settings.profilePicture} alt="Your profile" />
+                    ) : (
+                      (settings.profileName.trim() || "U").split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")
+                    )}
+                  </div>
+                  <div className="account-photo-actions">
+                    <strong>Profile picture</strong>
+                    <p>Choose a JPG, PNG, WEBP or GIF image (up to 2 MB).</p>
+                    <div className="account-photo-buttons">
+                      <label className="account-photo-upload" htmlFor="account-profile-picture">Upload picture</label>
+                      {settings.profilePicture && (
+                        <button type="button" className="account-photo-remove" onClick={() => setSettings((previous) => ({ ...previous, profilePicture: "" }))}>Remove</button>
+                      )}
+                    </div>
+                    <input
+                      id="account-profile-picture"
+                      className="account-photo-input"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        if (!file.type.startsWith("image/") || !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+                          alert("Please choose a JPG, PNG, WEBP or GIF image.");
+                          event.target.value = "";
+                          return;
+                        }
+                        if (file.size > 2 * 1024 * 1024) {
+                          alert("Image size must be 2 MB or less.");
+                          event.target.value = "";
+                          return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === "string") {
+                            setSettings((previous) => ({ ...previous, profilePicture: reader.result }));
+                          }
+                        };
+                        reader.onerror = () => alert("Could not read this image. Please try another file.");
+                        reader.readAsDataURL(file);
+                        event.target.value = "";
+                      }}
+                    />
+                  </div>
+                </div>
                 <label className="settings-label" htmlFor="account-display-name">DISPLAY NAME</label>
                 <input id="account-display-name" className="settings-input" value={settings.profileName} maxLength={50} onChange={(event) => setSettings((previous) => ({ ...previous, profileName: event.target.value }))} placeholder="Enter your name" />
-                <div className="account-field-note">Your profile name is saved automatically on this device.</div>
+                <div className="account-field-note">Your profile name and picture are saved automatically on this device.</div>
               </section>
 
               <section className="account-panel">
