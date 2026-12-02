@@ -6287,3 +6287,177 @@ select optgroup {
   .notes-section .library-filter select { min-width: 0; width: 100%; }
   .notes-section .library-filter { min-width: 0; }
 }
+
+
+/* App-wide custom dropdown menu used by My notes, Collections, Study planner and AI Diagrams. */
+.app-custom-select {
+  position: relative;
+  display: inline-block;
+  width: auto;
+  min-width: 150px;
+  max-width: 100%;
+  color: #292b40;
+  font: inherit;
+  vertical-align: middle;
+}
+.app-custom-select > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  width: 100%;
+  padding: 10px 13px 10px 14px;
+  list-style: none;
+  border: 1px solid #dfe2ef;
+  border-radius: 12px;
+  background: #fff;
+  color: #292b40;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 2px 7px rgba(31, 38, 75, .045);
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.app-custom-select > summary::-webkit-details-marker { display: none; }
+.app-custom-select > summary::marker { content: ""; }
+.app-custom-select > summary:hover {
+  border-color: #aaa3f5;
+  box-shadow: 0 3px 10px rgba(119, 112, 232, .10);
+}
+.app-custom-select[open] { z-index: 80; }
+.app-custom-select[open] > summary,
+.app-custom-select > summary:focus-visible {
+  border-color: #8178f0;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(129, 120, 240, .15);
+}
+.app-custom-select[aria-disabled="true"] > summary {
+  opacity: .58;
+  cursor: not-allowed;
+}
+.app-custom-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-custom-select-chevron {
+  flex: 0 0 auto;
+  color: #7770e8;
+  font-size: 18px;
+  line-height: .8;
+  transform: rotate(0deg);
+  transition: transform .18s ease;
+}
+.app-custom-select[open] .app-custom-select-chevron { transform: rotate(180deg); }
+.app-custom-select-menu {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 7px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: min(300px, 55vh);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #e0e2f0;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(34, 31, 75, .16), 0 3px 9px rgba(34, 31, 75, .07);
+  animation: app-select-menu-in .14s ease-out;
+}
+.app-custom-select-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #41445a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  transition: color .15s ease, background .15s ease;
+}
+.app-custom-select-menu button:hover:not(:disabled) {
+  background: #f1efff;
+  color: #655bd4;
+}
+.app-custom-select-menu button.is-selected {
+  background: #eeecff;
+  color: #655bd4;
+  font-weight: 750;
+}
+.app-custom-select-menu button.is-selected svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+.app-custom-select-menu button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.dark-theme .app-custom-select { color: #e5eaf4; }
+.dark-theme .app-custom-select > summary {
+  color: #e5eaf4;
+  background: #182235;
+  border-color: #3b465d;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .14);
+}
+.dark-theme .app-custom-select > summary:hover,
+.dark-theme .app-custom-select[open] > summary {
+  background: #202b40;
+  border-color: #8178f0;
+}
+.dark-theme .app-custom-select-chevron { color: #aaa3ff; }
+.dark-theme .app-custom-select-menu {
+  background: #182235;
+  border-color: #3b465d;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .38);
+}
+.dark-theme .app-custom-select-menu button { color: #dce4f2; }
+.dark-theme .app-custom-select-menu button:hover:not(:disabled) {
+  background: #29294a;
+  color: #c7c1ff;
+}
+.dark-theme .app-custom-select-menu button.is-selected {
+  background: #34305b;
+  color: #d2cdff;
+}
+.notes-section .app-custom-select.note-collection-select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.notes-sort-control .app-custom-select { min-width: 92px; }
+.library-filter .app-custom-select { min-width: 145px; }
+.collection-create .app-custom-select { min-width: 190px; }
+.quiz-generator-controls .app-custom-select { min-width: 150px; }
+.planner-confidence-control .app-custom-select { min-width: 130px; }
+.diagram-studio-options .app-custom-select { display: block; width: 100%; min-width: 0; }
+@keyframes app-select-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 640px) {
+  .library-filter .app-custom-select { width: 100%; min-width: 0; }
+  .collection-create .app-custom-select { width: 100%; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-custom-select > summary,
+  .app-custom-select-chevron,
+  .app-custom-select-menu,
+  .app-custom-select-menu button { transition: none; animation: none; }
+}
