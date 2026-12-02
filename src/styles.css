@@ -4384,7 +4384,6 @@ select:focus-visible {
 .command-action > span:nth-child(2), .command-note-result > span:nth-child(2) { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .command-action strong, .command-note-result strong { overflow: hidden; color: #34384e; font-size: 11px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .command-action small, .command-note-result small { overflow: hidden; color: #8b8fa2; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-.command-action-arrow { margin-left: auto; color: #a5a0d7; font-size: 13px; }
 .command-recent-label { margin-top: 19px; }
 .command-recent-list { display: flex; flex-wrap: wrap; gap: 7px; }
 .command-recent-list button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid #e9e9f1; border-radius: 20px; background: #fafaff; color: #666b80; font-size: 10px; cursor: pointer; }
@@ -5122,16 +5121,6 @@ select:focus-visible {
   font-weight: 800;
   letter-spacing: .55px;
 }
-.sidebar .profile-open {
-  flex: 0 0 auto;
-  color: #9a9daf;
-  font-size: 13px;
-  transition: transform .18s ease, color .18s ease;
-}
-.sidebar .profile-card:hover .profile-open {
-  color: #6658e8;
-  transform: translate(2px, -2px);
-}
 .sidebar .profile-card:focus-visible {
   outline: 2px solid #8176e9;
   outline-offset: 3px;
@@ -5150,14 +5139,9 @@ select:focus-visible {
   background: #302d59;
   color: #d1ccff;
 }
-.dark-theme .sidebar .profile-open { color: #9ba8bd; }
-.dark-theme .sidebar .profile-card:hover .profile-open { color: #c7c2ff; }
-
-/* Sidebar account dropdown */
+.dark-theme .dark-theme /* Sidebar account dropdown */
 .sidebar-bottom { position: relative; }
 .sidebar .profile.profile-card.is-open { background: #f7f6ff; border-radius: 11px; }
-.sidebar .profile-open { transition: transform .18s ease; }
-.sidebar .profile-card.is-open .profile-open { transform: rotate(180deg); }
 .profile-menu {
   position: absolute;
   z-index: 30;
@@ -5183,7 +5167,6 @@ select:focus-visible {
 .profile-menu-free-dot { width: 7px; height: 7px; border-radius: 50%; background: #8b80ed; }
 .profile-menu-action { width: 100%; display: flex; align-items: center; gap: 9px; margin-top: 10px; padding: 9px 8px; border: 0; border-radius: 8px; background: #f6f5ff; color: #6255d9; font-size: 11px; font-weight: 700; text-align: left; cursor: pointer; }
 .profile-menu-action:hover { background: #eeecff; }
-.profile-menu-action-arrow { margin-left: auto; font-size: 12px; }
 .dark-theme .sidebar .profile.profile-card.is-open { background: #202a40; }
 .dark-theme .profile-menu { background: #1b2639; border-color: #39465d; box-shadow: 0 16px 38px rgba(0,0,0,.38); }
 .dark-theme .profile-menu-eyebrow, .dark-theme .profile-menu-subtitle, .dark-theme .profile-menu-details > div > span { color: #9aa8bd; }
