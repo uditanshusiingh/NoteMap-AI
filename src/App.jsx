@@ -641,7 +641,9 @@ export default function App() {
       nextDay.setDate(day.getDate() + 1);
       const count = notes.filter((note) => {
         const createdAt = Number(note.createdAt);
-        return Number.isFinite(createdAt) && createdAt >= day.getTime() && createdAt < nextDay.getTime();
+        const hasRealContent = String(note.content || "").trim().length > 0;
+        return hasRealContent && !String(note.id || "").startsWith("starter-")
+          && Number.isFinite(createdAt) && createdAt >= day.getTime() && createdAt < nextDay.getTime();
       }).length;
       return {
         label: day.toLocaleDateString("en-US", { weekday: "short" }),
@@ -3230,7 +3232,7 @@ export default function App() {
                   </div>
                   <div className="weekly-stat">
                     <span className="weekly-stat-icon orange"><FiBookmark /></span>
-                    <div><strong>{notes.filter((note) => note.saved).length}</strong><small>Saved for revision</small></div>
+                    <div><strong>{notes.filter((note) => note.saved && String(note.content || "").trim() && !String(note.id || "").startsWith("starter-")).length}</strong><small>Saved for revision</small></div>
                   </div>
                   <p className="weekly-stats-foot">Keep showing up. Small sessions add up.</p>
                 </article>
