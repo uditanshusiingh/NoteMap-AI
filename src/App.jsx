@@ -73,7 +73,7 @@ function MermaidDiagram({ chart, onRenderError }) {
     .replace(/\u00a0/g, " ")
     .trim()
     .split("\n")
-    .map((line) => line.trim())
+    .map((line) => line.replace(/[ \\t]+$/, ""))
     .filter(Boolean)
     .map((line) => line.replace(/\b([A-Za-z][\w-]*)\[([^\]\n]*[():&][^\]\n]*)\]/g, (_, id, label) => id + '["' + label.replace(/"/g, "'") + '"]'))
     .join("\n");
@@ -111,7 +111,7 @@ function MermaidDiagram({ chart, onRenderError }) {
   }, [normalizedChart, containerId]);
 
   if (renderError) {
-    return <div className="diagram-error" role="status">{renderError}<pre>{normalizedChart}</pre></div>;
+    return <div className="diagram-error" role="status">{renderError}</div>;
   }
 
   return (
