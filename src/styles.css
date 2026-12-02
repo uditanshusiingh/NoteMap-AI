@@ -2183,20 +2183,18 @@ body {
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-gutter: stable;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scrollbar-gutter: auto;
 }
 .sidebar > * {
   flex-shrink: 0;
 }
+/* Hide the visual scrollbar without disabling sidebar scrolling. */
 .sidebar::-webkit-scrollbar {
-  width: 5px;
-}
-.sidebar::-webkit-scrollbar-thumb {
-  background: rgba(125, 130, 158, .28);
-  border-radius: 999px;
-}
-.sidebar::-webkit-scrollbar-track {
-  background: transparent;
+  display: none;
+  width: 0;
+  height: 0;
 }
 @media (max-width: 1024px) {
   body.sidebar-drawer-open {
