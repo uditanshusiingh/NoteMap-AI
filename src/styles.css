@@ -2222,6 +2222,13 @@ body {
   background: rgba(102, 88, 232, .18);
   color: #29264e;
 }
+
+/* Keep highlighted text readable against dark surfaces. */
+.dark-theme ::selection {
+  background: #7568ed;
+  color: #ffffff;
+  text-shadow: none;
+}
 html {
   scroll-behavior: smooth;
   scrollbar-color: #c8c5e9 #f3f4fa;
