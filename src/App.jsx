@@ -2671,22 +2671,29 @@ export default function App() {
             </button>
           </div>
 
-          <div className="profile">
-            <div className="avatar">
+          <button
+            className="profile profile-card"
+            type="button"
+            onClick={() => navigateTo("Settings")}
+            aria-label="Manage profile and workspace settings"
+            title="Manage profile"
+          >
+            <span className="avatar profile-avatar">
               {(settings.profileName.trim() || "U")
                 .split(/\s+/)
                 .slice(0, 2)
                 .map((part) => part[0]?.toUpperCase())
                 .join("")}
-            </div>
+            </span>
 
-            <div>
-              <strong>{settings.profileName || "Your name"}</strong>
-              <small>Free workspace</small>
-            </div>
+            <span className="profile-copy">
+              <strong>{settings.profileName.trim() || "Your name"}</strong>
+              <small>Personal workspace</small>
+            </span>
 
-            <span className="profile-dots">•••</span>
-          </div>
+            <span className="profile-plan">FREE</span>
+            <span className="profile-open" aria-hidden="true">↗</span>
+          </button>
         </div>
       </aside>
 
