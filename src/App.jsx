@@ -4570,6 +4570,82 @@ export default function App() {
         )}
 
         {/* SETTINGS PAGE */}
+        {active === "Pro" && (
+          <section className="pro-page page-section">
+            <div className="pro-hero">
+              <div className="pro-hero-copy">
+                <span className="pro-eyebrow"><FiZap /> NOTEMAP AI PRO</span>
+                <h1>Study without limits.<br /><span>Learn without boundaries.</span></h1>
+                <p>Unlock a smarter way to learn with more AI-powered notes, deeper explanations and revision tools built around your goals.</p>
+                <div className="pro-hero-actions">
+                  <button type="button" className="pro-primary-button" disabled>Upgrade to Pro <FiZap /></button>
+                  <span>Premium plans are coming soon</span>
+                </div>
+                <div className="pro-trust-points">
+                  <span><FiCheckCircle /> Learn at your own pace</span>
+                  <span><FiCheckCircle /> Your notes stay yours</span>
+                </div>
+              </div>
+              <div className="pro-hero-art" aria-hidden="true">
+                <div className="pro-orbit pro-orbit-one" />
+                <div className="pro-orbit pro-orbit-two" />
+                <div className="pro-glow-card">
+                  <div className="pro-glow-icon"><FiZap /></div>
+                  <span>YOUR LEARNING, LEVELLED UP</span>
+                  <strong>Make every<br />study session count.</strong>
+                  <div className="pro-mini-bars"><i /><i /><i /><i /><i /><i /><i /></div>
+                  <small>AI-powered learning experience</small>
+                </div>
+                <div className="pro-float-chip pro-chip-notes"><FiBookOpen /> AI Notes</div>
+                <div className="pro-float-chip pro-chip-revision"><FiTarget /> Smart revision</div>
+              </div>
+            </div>
+
+            <div className="pro-section-heading">
+              <span>WHY GO PRO</span>
+              <h2>Everything you need to learn better</h2>
+              <p>Spend less time organizing and more time understanding what matters.</p>
+            </div>
+            <div className="pro-benefit-grid">
+              <article className="pro-benefit-card"><div className="pro-benefit-icon purple"><FiBookOpen /></div><h3>More AI-generated notes</h3><p>Create more detailed notes from your learning sources and keep your study momentum going.</p><span>AI NOTES</span></article>
+              <article className="pro-benefit-card"><div className="pro-benefit-icon blue"><FiTarget /></div><h3>Smarter revision</h3><p>Turn important concepts into focused revision material and practice more effectively.</p><span>REVISION</span></article>
+              <article className="pro-benefit-card"><div className="pro-benefit-icon orange"><FiZap /></div><h3>Deeper explanations</h3><p>Explore concepts with structured explanations designed to make complex topics easier.</p><span>UNDERSTANDING</span></article>
+              <article className="pro-benefit-card"><div className="pro-benefit-icon green"><FiClock /></div><h3>More room to grow</h3><p>More flexibility for your learning workflow, so your ideas and study plans can keep growing.</p><span>FLEXIBILITY</span></article>
+            </div>
+
+            <div className="pro-comparison-card">
+              <div className="pro-section-heading compact">
+                <span>CHOOSE YOUR EXPERIENCE</span>
+                <h2>Free to start. More with Pro.</h2>
+                <p>Keep using NoteMap AI for free, or get ready for an expanded learning experience.</p>
+              </div>
+              <div className="pro-comparison-table">
+                <div className="pro-comparison-row pro-comparison-header"><span>FEATURE</span><strong>FREE</strong><strong className="pro-column-highlight">PRO <FiZap /></strong></div>
+                <div className="pro-comparison-row"><span>Study notes and library</span><strong><FiCheckCircle /></strong><strong className="pro-column-highlight"><FiCheckCircle /></strong></div>
+                <div className="pro-comparison-row"><span>AI note generation</span><strong>Included</strong><strong className="pro-column-highlight">More access*</strong></div>
+                <div className="pro-comparison-row"><span>Revision tools</span><strong>Core tools</strong><strong className="pro-column-highlight">Enhanced*</strong></div>
+                <div className="pro-comparison-row"><span>Advanced learning features</span><strong>—</strong><strong className="pro-column-highlight">Planned*</strong></div>
+              </div>
+              <small className="pro-comparison-note">*Planned Pro benefits. Exact limits and feature availability will be announced before launch.</small>
+            </div>
+
+            <div className="pro-launch-banner">
+              <div><span>COMING SOON</span><h2>Your next level of learning is on the way.</h2><p>We're shaping a Pro experience that helps you study smarter. Pricing and plan details will be shared soon.</p></div>
+              <button type="button" disabled>Pro plans coming soon <FiZap /></button>
+            </div>
+
+            <div className="pro-faq-section">
+              <div className="pro-section-heading compact"><span>GOOD TO KNOW</span><h2>Frequently asked questions</h2></div>
+              <div className="pro-faq-list">
+                <details><summary>Can I continue using NoteMap AI for free?</summary><p>Yes. Your existing free workspace and its core features will remain available.</p></details>
+                <details><summary>Is NoteMap AI Pro available right now?</summary><p>Not yet. This page is an early preview. Subscription plans and upgrade functionality will be announced later.</p></details>
+                <details><summary>Will I lose my notes if I don't upgrade?</summary><p>No. Your existing notes and saved learning material will remain part of your workspace.</p></details>
+                <details><summary>How will billing and subscriptions work?</summary><p>Plan pricing, payment methods, billing controls and cancellation details will be provided when Pro launches.</p></details>
+              </div>
+            </div>
+          </section>
+        )}
+
         {active === "Settings" && (
           <section className="settings-page page-section">
             <div className="section-kicker">
