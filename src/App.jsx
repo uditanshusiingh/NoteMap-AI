@@ -2638,10 +2638,9 @@ export default function App() {
         }`}
       >
         <div className="brand">
-          <button
+          <a
             className="sidebar-brand-home"
-            type="button"
-            onClick={() => window.location.reload()}
+            href={window.location.pathname + window.location.search + window.location.hash}
             aria-label="Refresh NoteMap AI"
             title="Refresh page"
           >
@@ -2651,7 +2650,7 @@ export default function App() {
             <span>
               NoteMap<span className="brand-ai"> AI</span>
             </span>
-          </button>
+          </a>
 
           <button
             className="sidebar-collapse-toggle"
