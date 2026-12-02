@@ -5002,7 +5002,9 @@ select:focus-visible {
   border-color: #49436f;
 }
 .dark-theme .source-tools-page input[type="file"]::file-selector-button:hover {
-  background: #3a345b;
+  color: #ffffff !important;
+  background: #514879 !important;
+  border-color: #7165a8 !important;
 }
 .dark-theme .source-tools-page input:disabled,
 .dark-theme .source-tools-page select:disabled,
