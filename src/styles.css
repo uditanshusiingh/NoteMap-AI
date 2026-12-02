@@ -5239,3 +5239,25 @@ select:focus-visible {
 .dark-theme .account-detail-row strong,.dark-theme .account-shortcut-actions button strong { color:#e5e7eb; }
 .dark-theme .account-shortcut-actions button { background:#182033; border-color:#3a455d; }
 .dark-theme .account-shortcut-actions button:hover { background:#292b4c; border-color:#655bd1; }
+
+
+/* Top navigation initials button opens the same dedicated profile page */
+.top-avatar-button {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.top-avatar-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 3px rgba(102, 88, 232, .13);
+}
+.top-avatar-button:focus-visible {
+  outline: 2px solid #8176e9;
+  outline-offset: 3px;
+}
+.dark-theme .top-avatar-button {
+  background: #39345f;
+  color: #c7c1ff;
+}
