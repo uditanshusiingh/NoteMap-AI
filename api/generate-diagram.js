@@ -58,6 +58,9 @@ export default async function handler(req, res) {
   const diagramType = String(req.body?.diagramType || "flowchart");
   const detail = String(req.body?.detail || "balanced");
   const language = String(req.body?.language || "hinglish");
+  const repair = req.body?.repair === true;
+  const previousDiagram = String(req.body?.diagram || "").slice(0, 12000);
+  const repairReason = String(req.body?.repairReason || "").slice(0, 1000);
 
   if (topic.length < 8) return res.status(400).json({ error: "Please describe the concept in at least 8 characters." });
   if (topic.length > 2_500) return res.status(413).json({ error: "Description is too long. Maximum 2,500 characters." });
@@ -78,22 +81,34 @@ export default async function handler(req, res) {
 
     const prompt = [
       "You are an expert educator and technical diagram designer.",
-      "Create exactly one accurate, useful Mermaid diagram for the user's topic.",
+      repair ? "Repair the supplied Mermaid diagram and preserve its meaning." : "Create exactly one accurate, useful Mermaid diagram for the user's topic.",
       "DIAGRAM TYPE: " + diagramType + ". " + DIAGRAM_TYPES[diagramType],
       "DETAIL: " + detailRule,
       "LABEL LANGUAGE: " + languageRule,
       "TOPIC: " + topic,
+      ...(repair ? ["ORIGINAL SOURCE:\n" + previousDiagram, "RENDER/VALIDATION ERROR:\n" + repairReason] : []),
       "OUTPUT CONTRACT: Return ONLY valid Mermaid source code. Do not use Markdown fences, explanations, titles, or commentary.",
+      ...(diagramType === "mindmap" ? ["MINDMAP RULES: exactly one root node indented by two spaces after mindmap. Every child level adds exactly two spaces. Never skip a parent level or create a second root."] : []),
       "Use a valid Mermaid diagram declaration matching the selected type. Keep node IDs simple and unique. Never use Mermaid reserved words such as end, subgraph, graph, flowchart, class, state, or direction keywords as node IDs; use alternatives such as finishNode. Put each statement on its own line. Quote labels containing punctuation or special characters. Use only Mermaid syntax supported by Mermaid 11.",
       "Do not use HTML, script tags, external links, Markdown images, or placeholder nodes. Do not invent facts. If the topic is a process, preserve the correct order and decision branches.",
       "Before returning, verify that the diagram declaration and syntax match the selected diagram type and that every referenced node or participant is defined."
     ].join("\n\n");
 
-    const generated = await generateWithFallback(aiContext, prompt, { maxOutputTokens: 2200 });
-    const diagram = extractMermaid(generated.text);
+    let generated = await generateWithFallback(aiContext, prompt, { maxOutputTokens: 2200 });
+    let diagram = extractMermaid(generated.text);
     if (!diagram || diagram.length > 12_000) {
       return res.status(502).json({ error: "The AI provider did not return a usable diagram. Please try a shorter or clearer description." });
     }
+    if (diagramType === "mindmap") {
+      let check = validateMindmap(diagram);
+      for (let attempt = 0; !check.valid && attempt < 2; attempt += 1) {
+        generated = await generateWithFallback(aiContext, prompt + "\n\nFix this validation error: " + check.error + "\nOriginal source:\n" + diagram + "\nReturn only corrected Mermaid mindmap source. Exactly one root; two-space indentation per level.", { maxOutputTokens: 2200 });
+        diagram = extractMermaid(generated.text);
+        check = validateMindmap(diagram);
+      }
+      if (!check.valid) return res.status(502).json({ error: "Mindmap hierarchy could not be repaired automatically. Please try again.", validationError: check.error });
+    }
+
     const firstLine = diagram.split("\n").find((line) => line.trim()) || "";
     const validStarts = /^(flowchart|graph|sequenceDiagram|classDiagram|erDiagram|stateDiagram-v2|stateDiagram|mindmap|timeline)\b/i;
     if (!validStarts.test(firstLine.trim())) {
@@ -102,6 +117,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       diagram,
+      validation: diagramType === "mindmap" ? validateMindmap(diagram) : undefined,
       provider: generated.provider,
       model: generated.model
     });
