@@ -492,6 +492,7 @@ export default function App() {
   const [plannerMinutes, setPlannerMinutes] = useState("30");
   const [quizAttempts, setQuizAttempts] = useState(() => { try { const stored = JSON.parse(localStorage.getItem("notemap-quiz-attempts") || "[]"); return Array.isArray(stored) ? stored : []; } catch { return []; } });
   const [quizTopic, setQuizTopic] = useState("");
+  const [quizResultTopic, setQuizResultTopic] = useState("");
   const [quizTotal, setQuizTotal] = useState("10");
   const [quizCorrect, setQuizCorrect] = useState("7");
   const [quizMissed, setQuizMissed] = useState("");
@@ -3826,17 +3827,17 @@ export default function App() {
                 )}
                 <form className="quiz-performance-form" onSubmit={(event) => {
                   event.preventDefault();
-                  const topic = quizTopic.trim(), total = Number(quizTotal), correct = Number(quizCorrect);
+                  const topic = quizResultTopic.trim(), total = Number(quizTotal), correct = Number(quizCorrect);
                   if (!topic || !Number.isInteger(total) || total < 1 || total > 500 || !Number.isInteger(correct) || correct < 0 || correct > total) return;
                   const missedQuestions = quizMissed.split(",").map((value) => value.trim()).filter(Boolean).slice(0, 500);
                   setQuizAttempts((previous) => [{ id: Date.now(), topic, total, correct, missedQuestions, createdAt: Date.now() }, ...previous]);
-                  setQuizTopic(""); setQuizMissed(""); setQuizTotal("10"); setQuizCorrect("7");
+                  setQuizResultTopic(""); setQuizMissed(""); setQuizTotal("10"); setQuizCorrect("7");
                 }}>
-                  <label>Topic<input value={quizTopic} onChange={(event) => setQuizTopic(event.target.value)} placeholder="e.g. JavaScript Closures" maxLength={100} required /></label>
+                  <label>Topic<input value={quizResultTopic} onChange={(event) => setQuizResultTopic(event.target.value)} placeholder="e.g. JavaScript Closures" maxLength={100} required /></label>
                   <label>Total questions<input type="number" min="1" max="500" value={quizTotal} onChange={(event) => setQuizTotal(event.target.value)} required /></label>
                   <label>Correct answers<input type="number" min="0" max={quizTotal || 500} value={quizCorrect} onChange={(event) => setQuizCorrect(event.target.value)} required /></label>
                   <label className="quiz-missed-field">Missed question numbers (comma-separated)<input value={quizMissed} onChange={(event) => setQuizMissed(event.target.value)} placeholder="e.g. Q2, Q5, Q8" maxLength={500} /></label>
-                  <button type="submit" disabled={!quizTopic.trim() || Number(quizTotal) < 1 || Number(quizCorrect) < 0 || Number(quizCorrect) > Number(quizTotal)}>Save quiz result <FiArrowUpRight /></button>
+                  <button type="submit" disabled={!quizResultTopic.trim() || Number(quizTotal) < 1 || Number(quizCorrect) < 0 || Number(quizCorrect) > Number(quizTotal)}>Save quiz result <FiArrowUpRight /></button>
                 </form>
                 {quizPerformance.length ? <div className="quiz-performance-list">{quizPerformance.map((item) => <article key={item.topic}><div><strong>{item.topic}</strong><small>{item.attempts} attempt(s) · {item.correct}/{item.total} correct · Missed: {item.missedQuestions.length ? [...new Set(item.missedQuestions)].slice(0, 8).join(", ") : "none logged"}</small></div><span className={item.accuracy < 70 ? "is-low" : "is-good"}>{item.accuracy}%</span></article>)}</div> : <div className="quiz-performance-empty">No quiz results yet. Add your first topic score to start tracking accuracy.</div>}
               </section>
