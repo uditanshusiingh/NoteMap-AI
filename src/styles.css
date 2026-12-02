@@ -5979,6 +5979,8 @@ select:focus-visible {
   font: inherit;
   letter-spacing: inherit;
   text-align: left;
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 .sidebar .sidebar-brand-home:focus-visible {
