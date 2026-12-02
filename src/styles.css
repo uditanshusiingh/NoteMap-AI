@@ -5013,3 +5013,22 @@ select:focus-visible {
   background-color: #202337;
   opacity: .72;
 }
+
+
+/* Collections: style the parent collection dropdown for dark mode. */
+.dark-theme .collection-create select {
+  background-color: #182033;
+  color: #e5e7eb;
+  border-color: #3a455d;
+  color-scheme: dark;
+}
+.dark-theme .collection-create select:focus {
+  background-color: #20283a;
+  border-color: #8178f0;
+  box-shadow: 0 0 0 3px rgba(129, 120, 240, .15);
+  outline: none;
+}
+.dark-theme .collection-create select option {
+  background: #182033;
+  color: #e5e7eb;
+}
