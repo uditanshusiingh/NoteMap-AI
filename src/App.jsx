@@ -3184,37 +3184,62 @@ export default function App() {
                   </div>
                 </div>
 
-                <label className="generator-customization-field generator-option">
-                  <span>EXPLANATION LEVEL</span>
-                  <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)} disabled={busy}>
-                    <option value="beginner">Beginner-friendly</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced / Technical</option>
-                  </select>
-                </label>
+                <div className="generator-customization-field generator-option">
+                  <span className="generator-control-label">EXPLANATION LEVEL</span>
+                  <details className="generator-custom-dropdown">
+                    <summary><span>{difficulty === "beginner" ? "Beginner-friendly" : difficulty === "intermediate" ? "Intermediate" : "Advanced / Technical"}</span><span className="generator-dropdown-chevron">⌄</span></summary>
+                    <div className="generator-dropdown-menu">
+                      {[
+                        ["beginner", "Beginner-friendly", "Start with fundamentals and simple examples."],
+                        ["intermediate", "Intermediate", "Build on core concepts with practical detail."],
+                        ["advanced", "Advanced / Technical", "Go deeper into technical concepts."]
+                      ].map(([value, label, hint]) => (
+                        <button type="button" key={value} className={difficulty === value ? "active" : ""} onClick={(event) => { setDifficulty(value); event.currentTarget.closest("details").open = false; }} disabled={busy}>
+                          <span className="generator-dropdown-option-copy"><strong>{label}</strong><small>{hint}</small></span>
+                          {difficulty === value && <FiCheckCircle />}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                </div>
 
-                <label className="generator-customization-field generator-option">
-                  <span>OUTPUT STRUCTURE</span>
-                  <select value={outputStructure} onChange={(event) => setOutputStructure(event.target.value)} disabled={busy}>
-                    <option value="balanced">Balanced notes</option>
-                    <option value="exam">Exam preparation</option>
-                    <option value="stepwise">Step-by-step learning</option>
-                    <option value="quick">Key points only</option>
-                  </select>
-                </label>
+                <div className="generator-customization-field generator-option">
+                  <span className="generator-control-label">OUTPUT STRUCTURE</span>
+                  <details className="generator-custom-dropdown">
+                    <summary><span>{outputStructure === "balanced" ? "Balanced notes" : outputStructure === "exam" ? "Exam preparation" : outputStructure === "stepwise" ? "Step-by-step learning" : "Key points only"}</span><span className="generator-dropdown-chevron">⌄</span></summary>
+                    <div className="generator-dropdown-menu">
+                      {[
+                        ["balanced", "Balanced notes", "Concepts, examples and clear explanations."],
+                        ["exam", "Exam preparation", "Definitions, key points and exam-focused answers."],
+                        ["stepwise", "Step-by-step learning", "Learn topics in a logical sequence."],
+                        ["quick", "Key points only", "A concise summary for quick revision."]
+                      ].map(([value, label, hint]) => (
+                        <button type="button" key={value} className={outputStructure === value ? "active" : ""} onClick={(event) => { setOutputStructure(value); event.currentTarget.closest("details").open = false; }} disabled={busy}>
+                          <span className="generator-dropdown-option-copy"><strong>{label}</strong><small>{hint}</small></span>
+                          {outputStructure === value && <FiCheckCircle />}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                </div>
 
                 <div className="language-selector generator-option">
-                  <label htmlFor="notes-language">NOTES LANGUAGE</label>
-                  <select
-                    id="notes-language"
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
-                    disabled={busy}
-                  >
-                    <option value="hindi">Hindi (हिन्दी)</option>
-                    <option value="english">English</option>
-                    <option value="hinglish">Hinglish</option>
-                  </select>
+                  <label className="generator-control-label" htmlFor="notes-language">NOTES LANGUAGE</label>
+                  <details className="generator-custom-dropdown">
+                    <summary id="notes-language"><span>{language === "hindi" ? "Hindi (हिन्दी)" : language === "english" ? "English" : "Hinglish"}</span><span className="generator-dropdown-chevron">⌄</span></summary>
+                    <div className="generator-dropdown-menu">
+                      {[
+                        ["hindi", "Hindi (हिन्दी)", "Notes in Hindi."],
+                        ["english", "English", "Notes in English."],
+                        ["hinglish", "Hinglish", "Hindi + English in Roman script."]
+                      ].map(([value, label, hint]) => (
+                        <button type="button" key={value} className={language === value ? "active" : ""} onClick={(event) => { setLanguage(value); event.currentTarget.closest("details").open = false; }} disabled={busy}>
+                          <span className="generator-dropdown-option-copy"><strong>{label}</strong><small>{hint}</small></span>
+                          {language === value && <FiCheckCircle />}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
                 </div>
 
                 <button
