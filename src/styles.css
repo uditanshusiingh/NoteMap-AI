@@ -5579,3 +5579,56 @@ select:focus-visible {
     max-width: none;
   }
 }
+
+
+/* Previous-page navigation shared by every workspace page */
+.topbar-page-navigation {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.page-back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #e5e6ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #5f6478;
+  font: 700 11px "DM Sans", sans-serif;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.page-back-button:hover:not(:disabled) {
+  border-color: #d7d2ff;
+  background: #f5f3ff;
+  color: #6659dc;
+}
+.page-back-button:focus-visible {
+  outline: 2px solid #8176e9;
+  outline-offset: 2px;
+}
+.page-back-button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+.page-back-button svg { font-size: 14px; }
+.dark-theme .page-back-button {
+  border-color: #3a455d;
+  background: #20283a;
+  color: #aab4c8;
+}
+.dark-theme .page-back-button:hover:not(:disabled) {
+  border-color: #655bd1;
+  background: #302d50;
+  color: #d1ccff;
+}
+@media (max-width: 560px) {
+  .topbar-page-navigation { gap: 8px; }
+  .page-back-button { min-height: 32px; padding: 0 9px; }
+}
