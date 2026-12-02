@@ -2640,7 +2640,11 @@ export default function App() {
         <div className="brand">
           <a
             className="sidebar-brand-home"
-            href={window.location.pathname + window.location.search + window.location.hash}
+            href={window.location.href}
+            onClick={(event) => {
+              event.preventDefault();
+              window.location.replace(window.location.href);
+            }}
             aria-label="Refresh NoteMap AI"
             title="Refresh page"
           >
