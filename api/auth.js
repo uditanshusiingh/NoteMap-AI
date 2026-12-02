@@ -74,12 +74,16 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") {
     try {
+      if (!process.env.MONGODB_URI || !process.env.AUTH_JWT_SECRET || process.env.AUTH_JWT_SECRET.length < 32) {
+        return res.status(503).json({ error: "Account service needs MONGODB_URI and an AUTH_JWT_SECRET of at least 32 characters." });
+      }
+      await connectDB();
       const user = await getAuthenticatedUser(req);
       if (!user) return res.status(200).json({ authenticated: false, user: null });
       return res.status(200).json({ authenticated: true, user: publicUser(user) });
     } catch (error) {
       console.error("[AUTH] Session lookup failed:", error.message);
-      return res.status(503).json({ error: "Authentication service is temporarily unavailable." });
+      return res.status(503).json({ error: "Authentication service is temporarily unavailable. Check MongoDB and authentication configuration." });
     }
   }
 
