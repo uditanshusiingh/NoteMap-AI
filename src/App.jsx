@@ -363,6 +363,7 @@ export default function App() {
 
   const [active, setActive] = useState("Overview");
   const [mobileNav, setMobileNav] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState(() => {
@@ -2672,11 +2673,13 @@ export default function App() {
           </div>
 
           <button
-            className="profile profile-card"
+            className={"profile profile-card" + (profileMenuOpen ? " is-open" : "")}
             type="button"
-            onClick={() => navigateTo("Settings")}
-            aria-label="Manage profile and workspace settings"
-            title="Manage profile"
+            onClick={() => setProfileMenuOpen((open) => !open)}
+            aria-expanded={profileMenuOpen}
+            aria-controls="sidebar-profile-menu"
+            aria-label="Open account menu"
+            title="Account menu"
           >
             <span className="avatar profile-avatar">
               {(settings.profileName.trim() || "U")
@@ -2694,6 +2697,25 @@ export default function App() {
             <span className="profile-plan">FREE</span>
             <span className="profile-open" aria-hidden="true">↗</span>
           </button>
+
+          {profileMenuOpen && (
+            <div className="profile-menu" id="sidebar-profile-menu">
+              <div className="profile-menu-heading">
+                <span className="profile-menu-eyebrow">YOUR ACCOUNT</span>
+                <strong>{settings.profileName.trim() || "Your name"}</strong>
+                <span className="profile-menu-subtitle">Personal workspace</span>
+              </div>
+
+              <div className="profile-menu-details">
+                <div><span>Workspace</span><strong>Personal</strong></div>
+                <div><span>Current plan</span><strong><span className="profile-menu-free-dot" /> Free</strong></div>
+              </div>
+
+              <button className="profile-menu-action" type="button" onClick={() => { setProfileMenuOpen(false); navigateTo("Settings"); }}>
+                <FiSettings /><span>Settings</span><FiArrowUpRight className="profile-menu-action-arrow" />
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 
