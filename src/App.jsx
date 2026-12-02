@@ -2916,7 +2916,7 @@ export default function App() {
                   <option value="newest">Newest</option>
                   <option value="oldest">Oldest</option>
                   <option value="title">A–Z</option>
-                </select>
+                </StyledSelect>
               </label>
             )}
 
