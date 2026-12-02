@@ -5743,3 +5743,38 @@ select:focus-visible {
     border-radius: 11px;
   }
 }
+
+
+/* Keep the NoteMap AI lockup horizontally centered in the topbar,
+   independent of the left menu control and right-side actions. */
+.topbar {
+  position: sticky;
+}
+.topbar .topbar-brand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(100% - 300px);
+  flex: 0 0 auto;
+  margin: 0;
+  white-space: nowrap;
+  z-index: 1;
+}
+@media (max-width: 760px) {
+  .topbar .topbar-brand {
+    max-width: calc(100% - 190px);
+  }
+}
+@media (max-width: 390px) {
+  .topbar .topbar-brand .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .topbar .topbar-brand .brand-mark {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+  }
+}
