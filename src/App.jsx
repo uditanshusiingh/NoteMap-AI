@@ -3,7 +3,7 @@ import html2pdf from "html2pdf.js";
 import { createRoot } from "react-dom/client";
 import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/700.css";
-import { useEffect, useMemo, useState, useId, useRef } from "react";
+import { Children, isValidElement, useEffect, useMemo, useState, useId, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import { summarizeQuizPerformance } from "../lib/quiz-analytics.js";
 import { gradeQuiz } from "../lib/quiz-utils.js";
@@ -33,6 +33,59 @@ import {
   FiX,
   FiArrowLeft
 } from "react-icons/fi";
+
+
+function StyledSelect({ value, defaultValue = "", onChange, children, disabled = false, className = "", id, "aria-label": ariaLabel }) {
+  const [internalValue, setInternalValue] = useState(String(defaultValue));
+  const selectedValue = value !== undefined ? String(value) : internalValue;
+  const options = Children.toArray(children)
+    .filter((child) => isValidElement(child) && child.type === "option")
+    .map((child, index) => ({
+      key: child.key || `${child.props.value ?? index}-${index}`,
+      value: String(child.props.value ?? ""),
+      label: child.props.children,
+      disabled: Boolean(child.props.disabled)
+    }));
+  const selectedOption = options.find((option) => option.value === selectedValue) || options[0];
+
+  return (
+    <details className={`app-custom-select ${className}`} aria-disabled={disabled || undefined}>
+      <summary
+        id={id}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={undefined}
+        onClick={(event) => {
+          if (disabled) event.preventDefault();
+        }}
+      >
+        <span className="app-custom-select-value">{selectedOption?.label ?? "Choose an option"}</span>
+        <span className="app-custom-select-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div className="app-custom-select-menu" role="listbox" aria-label={ariaLabel}>
+        {options.map((option) => (
+          <button
+            type="button"
+            role="option"
+            aria-selected={option.value === selectedValue}
+            className={option.value === selectedValue ? "is-selected" : ""}
+            key={option.key}
+            disabled={disabled || option.disabled}
+            onClick={(event) => {
+              if (value === undefined) setInternalValue(option.value);
+              onChange?.({ target: { value: option.value } });
+              const details = event.currentTarget.closest("details");
+              if (details) details.open = false;
+            }}
+          >
+            <span>{option.label}</span>
+            {option.value === selectedValue && <FiCheckCircle aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
 
 function MermaidDiagram({ chart, onRenderError }) {
   const generatedId = useId();
@@ -375,18 +428,19 @@ export default function App() {
   // Keep custom dropdowns mutually exclusive and close them on outside clicks.
   useEffect(() => {
     const manageCustomDropdowns = (event) => {
-      const clickedDropdown = event.target.closest(".generator-custom-dropdown");
-      const clickedSummary = event.target.closest(".generator-custom-dropdown > summary");
+      const dropdownSelector = ".generator-custom-dropdown, .app-custom-select";
+      const clickedDropdown = event.target.closest(dropdownSelector);
+      const clickedSummary = event.target.closest(".generator-custom-dropdown > summary, .app-custom-select > summary");
 
       if (!clickedDropdown) {
-        document.querySelectorAll(".generator-custom-dropdown[open]").forEach((dropdown) => {
+        document.querySelectorAll(`${dropdownSelector}[open]`).forEach((dropdown) => {
           dropdown.open = false;
         });
         return;
       }
 
       if (clickedSummary) {
-        document.querySelectorAll(".generator-custom-dropdown[open]").forEach((dropdown) => {
+        document.querySelectorAll(`${dropdownSelector}[open]`).forEach((dropdown) => {
           if (dropdown !== clickedDropdown) dropdown.open = false;
         });
       }
@@ -2594,12 +2648,11 @@ export default function App() {
         <h4>{note.title}</h4>
         <p className="note-card-excerpt">{note.content?.replace(/[#>*_]/g, " ").replace(/\s+/g, " ").trim() || "Open this note to view its study material and details."}</p>
 
-        <select
+        <StyledSelect
           className="note-collection-select"
+          aria-label={`Move ${note.title} to collection`}
           value={note.collection || "Uncategorized"}
-          onChange={(e) =>
-            changeNoteCollection(note.id, e.target.value)
-          }
+          onChange={(e) => changeNoteCollection(note.id, e.target.value)}
         >
           <option value="Uncategorized">Uncategorized</option>
 
@@ -2608,7 +2661,7 @@ export default function App() {
               {collection.name}
             </option>
           ))}
-        </select>
+        </StyledSelect>
 
         <div className="note-card-actions">
           <button type="button" onClick={() => setPreviewNote(note)}>Open</button>
@@ -2855,7 +2908,7 @@ export default function App() {
               <label className="notes-sort-control">
                 <FiSliders aria-hidden="true" />
                 <span className="sr-only">Sort notes</span>
-                <select
+                <StyledSelect
                   aria-label="Sort notes"
                   value={noteSort}
                   onChange={(e) => setNoteSort(e.target.value)}
@@ -3612,7 +3665,7 @@ export default function App() {
               </div>
 
               <div className="library-controls">
-                <label className="library-filter"><span>Sort by</span><select value={noteSort} onChange={(e) => setNoteSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select></label>
+                <label className="library-filter"><span>Sort by</span><StyledSelect value={noteSort} onChange={(e) => setNoteSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></StyledSelect></label>
                 {(search || subjectFilter !== "All" || selectedCollection !== "All") && (
                   <button
                     type="button"
@@ -3628,23 +3681,23 @@ export default function App() {
                 )}
                 <label className="library-filter">
                   <span>Subject</span>
-                  <select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
+                  <StyledSelect value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
                     <option value="All">All subjects</option>
                     {[...new Set(notes.map((note) => note.subject).filter(Boolean))].sort().map((subject) => (
                       <option key={subject} value={subject}>{subject}</option>
                     ))}
-                  </select>
+                  </StyledSelect>
                 </label>
 
                 <label className="library-filter">
                   <span>Collection</span>
-                  <select value={selectedCollection} onChange={(e) => setSelectedCollection(e.target.value)}>
+                  <StyledSelect value={selectedCollection} onChange={(e) => setSelectedCollection(e.target.value)}>
                     <option value="All">All collections</option>
                     <option value="Uncategorized">Uncategorized</option>
                     {collections.map((collection) => (
                       <option key={collection.id} value={collection.name}>{collection.name}</option>
                     ))}
-                  </select>
+                  </StyledSelect>
                 </label>
 
                 <div className="library-view-toggle" role="group" aria-label="Note layout">
@@ -3658,7 +3711,7 @@ export default function App() {
               <label><input type="checkbox" checked={filtered.length > 0 && filtered.every((note) => selectedNoteIds.includes(note.id))} onChange={(e) => setSelectedNoteIds(e.target.checked ? filtered.map((note) => note.id) : [])} /> Select all visible</label>
               <span>{selectedNoteIds.length} selected</span>
               {selectedNoteIds.length > 0 && <>
-                <select aria-label="Move selected notes to collection" defaultValue="" onChange={(e) => { if (e.target.value) bulkMoveNotes(e.target.value); }}><option value="" disabled>Move to collection…</option><option value="Uncategorized">Uncategorized</option>{collections.map((collection) => <option key={collection.id} value={collection.name}>{collection.name}</option>)}</select>
+                <StyledSelect aria-label="Move selected notes to collection" defaultValue="" onChange={(e) => { if (e.target.value) bulkMoveNotes(e.target.value); }}><option value="" disabled>Move to collection…</option><option value="Uncategorized">Uncategorized</option>{collections.map((collection) => <option key={collection.id} value={collection.name}>{collection.name}</option>)}</StyledSelect>
                 <button type="button" onClick={bulkToggleSaved}>Save / unsave</button>
                 <button type="button" className="bulk-delete-button" onClick={bulkDeleteNotes}>Delete selected</button>
                 <button type="button" onClick={() => setSelectedNoteIds([])}>Clear selection</button>
@@ -3806,12 +3859,12 @@ export default function App() {
                 placeholder="Enter collection name..."
                 maxLength={40}
               />
-              <select aria-label="Parent collection" value={newCollectionParentId} onChange={(e) => setNewCollectionParentId(e.target.value)}>
+              <StyledSelect aria-label="Parent collection" value={newCollectionParentId} onChange={(e) => setNewCollectionParentId(e.target.value)}>
                 <option value="root">Top-level collection</option>
                 {collections.filter((collection) => !collection.parentId).map((collection) => (
                   <option key={collection.id} value={String(collection.id)}>Inside {collection.name}</option>
                 ))}
-              </select>
+              </StyledSelect>
 
               <button
                 type="submit"
@@ -4006,11 +4059,11 @@ export default function App() {
                       <input value={quizTopic} onChange={(event) => setQuizTopic(event.target.value)} placeholder="e.g. JavaScript Closures, DSA Arrays" maxLength={120} required />
                     </label>
                     <label>Difficulty
-                      <select value={quizDifficulty} onChange={(event) => setQuizDifficulty(event.target.value)}>
+                      <StyledSelect value={quizDifficulty} onChange={(event) => setQuizDifficulty(event.target.value)}>
                         <option value="beginner">Beginner</option>
                         <option value="intermediate">Intermediate</option>
                         <option value="advanced">Advanced</option>
-                      </select>
+                      </StyledSelect>
                     </label>
                     <button type="submit" disabled={quizGenerating || quizTopic.trim().length < 2}>
                       {quizGenerating ? "Generating quiz..." : "Generate 5-question quiz"} <FiZap />
@@ -4096,7 +4149,7 @@ export default function App() {
                       const overdue = !plan.completed && plan.deadline < todayKey;
                       return <article className={`planner-task ${plan.completed ? "is-complete" : ""} ${overdue ? "is-overdue" : ""}`} key={plan.id}>
                         <label className="planner-task-check"><input type="checkbox" checked={Boolean(plan.completed)} onChange={() => setStudyPlans((previous) => previous.map((item) => item.id === plan.id ? { ...item, completed: !item.completed, completedAt: !item.completed ? Date.now() : null } : item))} /><span /></label>
-                        <div className="planner-task-copy"><strong>{plan.title}</strong><div><span><FiCalendar /> {new Date(plan.deadline + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span><span><FiClock /> {plan.minutes} min total</span>{!plan.completed && <span className="planner-daily-estimate">~{dailyMinutes} min/day</span>}{!plan.completed && <span className="planner-review-status">{!plan.nextReviewAt || plan.nextReviewAt <= todayKey ? "Revision due" : `Next review: ${new Date(plan.nextReviewAt + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}`}</span>}{overdue && <em>Deadline passed</em>}</div><label className="planner-confidence-control">Confidence <select aria-label={`Confidence for ${plan.title}`} value={plan.confidence || 3} onChange={(event) => setStudyPlans((previous) => previous.map((item) => item.id === plan.id ? { ...item, confidence: Number(event.target.value) } : item))}><option value="1">1 · Low</option><option value="2">2 · Needs work</option><option value="3">3 · Average</option><option value="4">4 · Good</option><option value="5">5 · Strong</option></select></label>{!plan.completed && (!plan.nextReviewAt || plan.nextReviewAt <= todayKey) && <button type="button" className="planner-review-button" onClick={() => setStudyPlans((previous) => previous.map((item) => { if (item.id !== plan.id) return item; const intervals = [1, 3, 7, 14, 30]; const currentIndex = Number.isFinite(Number(item.reviewIntervalIndex)) ? Number(item.reviewIntervalIndex) : -1; const nextIndex = Math.min(currentIndex + 1, intervals.length - 1); const nextDate = new Date(); nextDate.setHours(0, 0, 0, 0); nextDate.setDate(nextDate.getDate() + intervals[nextIndex]); const nextKey = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}-${String(nextDate.getDate()).padStart(2, "0")}`; return { ...item, reviewCount: Number(item.reviewCount || 0) + 1, reviewIntervalIndex: nextIndex, nextReviewAt: nextKey, lastReviewedAt: Date.now() }; }))}>Reviewed</button>}</div>
+                        <div className="planner-task-copy"><strong>{plan.title}</strong><div><span><FiCalendar /> {new Date(plan.deadline + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span><span><FiClock /> {plan.minutes} min total</span>{!plan.completed && <span className="planner-daily-estimate">~{dailyMinutes} min/day</span>}{!plan.completed && <span className="planner-review-status">{!plan.nextReviewAt || plan.nextReviewAt <= todayKey ? "Revision due" : `Next review: ${new Date(plan.nextReviewAt + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}`}</span>}{overdue && <em>Deadline passed</em>}</div><label className="planner-confidence-control">Confidence <StyledSelect aria-label={`Confidence for ${plan.title}`} value={plan.confidence || 3} onChange={(event) => setStudyPlans((previous) => previous.map((item) => item.id === plan.id ? { ...item, confidence: Number(event.target.value) } : item))}><option value="1">1 · Low</option><option value="2">2 · Needs work</option><option value="3">3 · Average</option><option value="4">4 · Good</option><option value="5">5 · Strong</option></StyledSelect></label>{!plan.completed && (!plan.nextReviewAt || plan.nextReviewAt <= todayKey) && <button type="button" className="planner-review-button" onClick={() => setStudyPlans((previous) => previous.map((item) => { if (item.id !== plan.id) return item; const intervals = [1, 3, 7, 14, 30]; const currentIndex = Number.isFinite(Number(item.reviewIntervalIndex)) ? Number(item.reviewIntervalIndex) : -1; const nextIndex = Math.min(currentIndex + 1, intervals.length - 1); const nextDate = new Date(); nextDate.setHours(0, 0, 0, 0); nextDate.setDate(nextDate.getDate() + intervals[nextIndex]); const nextKey = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}-${String(nextDate.getDate()).padStart(2, "0")}`; return { ...item, reviewCount: Number(item.reviewCount || 0) + 1, reviewIntervalIndex: nextIndex, nextReviewAt: nextKey, lastReviewedAt: Date.now() }; }))}>Reviewed</button>}</div>
                         <button type="button" className="planner-delete" aria-label={`Delete ${plan.title}`} onClick={() => setStudyPlans((previous) => previous.filter((item) => item.id !== plan.id))}><FiX /></button>
                       </article>;
                     })}
@@ -4151,7 +4204,7 @@ export default function App() {
                 <div className="diagram-studio-options">
                   <label>
                     <span className="question-field-label">DIAGRAM TYPE</span>
-                    <select className="settings-input" value={diagramType} onChange={(event) => setDiagramType(event.target.value)} disabled={diagramBusy}>
+                    <StyledSelect className="settings-input" value={diagramType} onChange={(event) => setDiagramType(event.target.value)} disabled={diagramBusy}>
                       <option value="flowchart">Flowchart / Process</option>
                       <option value="sequence">Sequence diagram</option>
                       <option value="mindmap">Mind map</option>
@@ -4159,15 +4212,15 @@ export default function App() {
                       <option value="er">ER diagram</option>
                       <option value="state">State diagram</option>
                       <option value="timeline">Timeline</option>
-                    </select>
+                    </StyledSelect>
                   </label>
                   <label>
                     <span className="question-field-label">DETAIL LEVEL</span>
-                    <select className="settings-input" value={diagramDetail} onChange={(event) => setDiagramDetail(event.target.value)} disabled={diagramBusy}>
+                    <StyledSelect className="settings-input" value={diagramDetail} onChange={(event) => setDiagramDetail(event.target.value)} disabled={diagramBusy}>
                       <option value="simple">Simple · Quick revision</option>
                       <option value="balanced">Balanced · Recommended</option>
                       <option value="detailed">Detailed · Deep understanding</option>
-                    </select>
+                    </StyledSelect>
                   </label>
                 </div>
                 <button type="button" className="generate-button question-generate-button" onClick={generateDiagram} disabled={diagramBusy || diagramTopic.trim().length < 8}>
