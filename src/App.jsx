@@ -108,7 +108,7 @@ function MermaidDiagram({ chart, onRenderError }) {
 
     renderDiagram();
     return () => { cancelled = true; };
-  }, [normalizedChart, containerId, onRenderError]);
+  }, [normalizedChart, containerId]);
 
   if (renderError) {
     return <div className="diagram-error" role="status">{renderError}<pre>{normalizedChart}</pre></div>;
