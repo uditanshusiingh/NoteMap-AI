@@ -6461,3 +6461,22 @@ select optgroup {
   .app-custom-select-menu,
   .app-custom-select-menu button { transition: none; animation: none; }
 }
+
+
+/* Fix inherited settings-input frame on the AI diagram custom dropdowns. */
+.diagram-studio-options .app-custom-select.settings-input {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.dark-theme .diagram-studio-options .app-custom-select.settings-input {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
