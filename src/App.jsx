@@ -2818,12 +2818,8 @@ export default function App() {
               Unlock more AI notes and smarter revision.
             </p>
 
-            <button
-              onClick={() =>
-                alert("Plans will be available in a future release.")
-              }
-            >
-              Explore Pro 
+            <button type="button" onClick={() => navigateTo("Pro")}>
+              Explore Pro
             </button>
           </div>
 
