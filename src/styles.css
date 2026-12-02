@@ -5778,3 +5778,22 @@ select:focus-visible {
     height: 30px;
   }
 }
+
+
+/* Place the brand immediately beside the sidebar opener instead of centering it. */
+.topbar .topbar-brand {
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+  width: auto;
+  max-width: none;
+  flex: 0 0 auto;
+  margin: 0 auto 0 10px;
+}
+@media (max-width: 760px) {
+  .topbar .topbar-brand {
+    margin: 0 auto 0 2px;
+    max-width: none;
+  }
+}
