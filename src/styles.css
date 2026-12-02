@@ -6109,3 +6109,71 @@ select:focus-visible {
   .generator-card .generator-custom-dropdown { width: 100%; min-width: 0; }
   .generator-card .generator-dropdown-menu { width: 100%; }
 }
+
+
+/* Site-wide dropdown polish: preserve native select behavior and all existing handlers. */
+:root {
+  --site-select-bg: #ffffff;
+  --site-select-text: #292b40;
+  --site-select-border: #e0e3ee;
+  --site-select-hover: #7770e8;
+  --site-select-option-bg: #ffffff;
+  --site-select-option-text: #292b40;
+}
+.dark-theme {
+  --site-select-bg: #182235;
+  --site-select-text: #e5eaf4;
+  --site-select-border: #3b465d;
+  --site-select-hover: #aaa3ff;
+  --site-select-option-bg: #182235;
+  --site-select-option-text: #e5eaf4;
+}
+select {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 9px 38px 9px 13px;
+  border: 1px solid var(--site-select-border) !important;
+  border-radius: 11px !important;
+  background-color: var(--site-select-bg) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237770e8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 15px !important;
+  color: var(--site-select-text) !important;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+select:hover:not(:disabled) {
+  border-color: #aaa3f5 !important;
+}
+select:focus,
+select:focus-visible {
+  border-color: var(--site-select-hover) !important;
+  box-shadow: 0 0 0 3px rgba(119,112,232,.13) !important;
+}
+select:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+select option,
+select optgroup {
+  background: var(--site-select-option-bg);
+  color: var(--site-select-option-text);
+}
+.dark-theme select {
+  color-scheme: dark;
+}
+.dark-theme select:focus,
+.dark-theme select:focus-visible {
+  box-shadow: 0 0 0 3px rgba(129,120,240,.17) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  select { transition: none; }
+}
