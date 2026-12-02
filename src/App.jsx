@@ -3014,10 +3014,9 @@ export default function App() {
                 </span>
               </div>
 
-              <div className="generator-bottom">
-                <div>
+              <div className="generator-bottom generator-options-row">
+                <div className="generator-option generator-mode-option">
                   <label className="field-label">NOTE STYLE</label>
-
                   <div className="mode-switch">
                     {[
                       ["detailed", "Detailed notes"],
@@ -3036,61 +3035,55 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="generator-customization-grid">
-                  <label className="generator-customization-field">
-                    <span>EXPLANATION LEVEL</span>
-                    <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)} disabled={busy}>
-                      <option value="beginner">Beginner-friendly</option>
-                      <option value="intermediate">Intermediate</option>
-                      <option value="advanced">Advanced / Technical</option>
-                    </select>
-                  </label>
-                  <label className="generator-customization-field">
-                    <span>OUTPUT STRUCTURE</span>
-                    <select value={outputStructure} onChange={(event) => setOutputStructure(event.target.value)} disabled={busy}>
-                      <option value="balanced">Balanced notes</option>
-                      <option value="exam">Exam preparation</option>
-                      <option value="stepwise">Step-by-step learning</option>
-                      <option value="quick">Key points only</option>
-                    </select>
-                  </label>
-                </div>
+                <label className="generator-customization-field generator-option">
+                  <span>EXPLANATION LEVEL</span>
+                  <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)} disabled={busy}>
+                    <option value="beginner">Beginner-friendly</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced / Technical</option>
+                  </select>
+                </label>
 
-                <div className="generator-actions">
-                  <div className="language-selector">
-                    <label htmlFor="notes-language">
-                      NOTES LANGUAGE
-                    </label>
+                <label className="generator-customization-field generator-option">
+                  <span>OUTPUT STRUCTURE</span>
+                  <select value={outputStructure} onChange={(event) => setOutputStructure(event.target.value)} disabled={busy}>
+                    <option value="balanced">Balanced notes</option>
+                    <option value="exam">Exam preparation</option>
+                    <option value="stepwise">Step-by-step learning</option>
+                    <option value="quick">Key points only</option>
+                  </select>
+                </label>
 
-                    <select
-                      id="notes-language"
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      disabled={busy}
-                    >
-                      <option value="hindi">Hindi (हिन्दी)</option>
-                      <option value="english">English</option>
-                      <option value="hinglish">Hinglish</option>
-                    </select>
-                  </div>
-
-                  <button
-                    className="generate-button"
-                    onClick={generate}
+                <div className="language-selector generator-option">
+                  <label htmlFor="notes-language">NOTES LANGUAGE</label>
+                  <select
+                    id="notes-language"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
                     disabled={busy}
                   >
-                    {busy ? (
-                      <>
-                        <span className="spinner-border spinner-border-sm" />
-                        Creating...
-                      </>
-                    ) : (
-                      <>
-                        Generate notes <FiArrowUpRight />
-                      </>
-                    )}
-                  </button>
+                    <option value="hindi">Hindi (हिन्दी)</option>
+                    <option value="english">English</option>
+                    <option value="hinglish">Hinglish</option>
+                  </select>
                 </div>
+
+                <button
+                  className="generate-button generator-option-button"
+                  onClick={generate}
+                  disabled={busy}
+                >
+                  {busy ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      Generate notes <FiArrowUpRight />
+                    </>
+                  )}
+                </button>
               </div>
 
               {busy && generationStatus && (
