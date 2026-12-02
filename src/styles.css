@@ -4971,3 +4971,43 @@ select:focus-visible {
   color: #d0c9ff;
   border: 1px solid #4b456f;
 }
+
+
+/* Source Tools: keep every form control readable in dark mode. */
+.dark-theme .source-tools-page input:not([type="checkbox]):not([type="radio]),
+.dark-theme .source-tools-page select,
+.dark-theme .source-tools-page textarea,
+.dark-theme .source-tools-page .form-control {
+  color: #e8e9f2;
+  background-color: #191d2e;
+  border-color: #3b4058;
+}
+.dark-theme .source-tools-page input::placeholder,
+.dark-theme .source-tools-page textarea::placeholder {
+  color: #8791a8;
+  opacity: 1;
+}
+.dark-theme .source-tools-page input:focus,
+.dark-theme .source-tools-page select:focus,
+.dark-theme .source-tools-page textarea:focus,
+.dark-theme .source-tools-page .form-control:focus {
+  color: #f1f2fa;
+  background-color: #202337;
+  border-color: #887cf0;
+  box-shadow: 0 0 0 3px rgba(136, 124, 240, .16);
+}
+.dark-theme .source-tools-page input[type="file"]::file-selector-button {
+  color: #ddd8ff;
+  background: #302b4b;
+  border-color: #49436f;
+}
+.dark-theme .source-tools-page input[type="file"]::file-selector-button:hover {
+  background: #3a345b;
+}
+.dark-theme .source-tools-page input:disabled,
+.dark-theme .source-tools-page select:disabled,
+.dark-theme .source-tools-page textarea:disabled {
+  color: #858da2;
+  background-color: #202337;
+  opacity: .72;
+}
