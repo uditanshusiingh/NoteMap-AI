@@ -32,7 +32,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed." });
   }
   if (!enforceRequestBodySize(req, res, 5_000)) return;
-  if (!(await enforceRateLimit(req, res, { scope: "diagram-studio", limit: 10 }))) return;
+  if (!(await enforceRateLimit(req, res, { scope: "diagram-studio", limit: 10, fallbackOnStoreError: true }))) return;
 
   const topic = String(req.body?.topic || "").trim();
   const diagramType = String(req.body?.diagramType || "flowchart");
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
       "LABEL LANGUAGE: " + languageRule,
       "TOPIC: " + topic,
       "OUTPUT CONTRACT: Return ONLY valid Mermaid source code. Do not use Markdown fences, explanations, titles, or commentary.",
-      "Use a valid Mermaid diagram declaration matching the selected type. Keep node IDs simple and unique. Put each statement on its own line. Quote labels containing punctuation or special characters. Use only Mermaid syntax supported by Mermaid 11.",
+      "Use a valid Mermaid diagram declaration matching the selected type. Keep node IDs simple and unique. Never use Mermaid reserved words such as end, subgraph, graph, flowchart, class, state, or direction keywords as node IDs; use alternatives such as finishNode. Put each statement on its own line. Quote labels containing punctuation or special characters. Use only Mermaid syntax supported by Mermaid 11.",
       "Do not use HTML, script tags, external links, Markdown images, or placeholder nodes. Do not invent facts. If the topic is a process, preserve the correct order and decision branches.",
       "Before returning, verify that the diagram declaration and syntax match the selected diagram type and that every referenced node or participant is defined."
     ].join("\n\n");
