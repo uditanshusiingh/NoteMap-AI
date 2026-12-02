@@ -22,6 +22,7 @@ import {
   FiBell,
   FiYoutube,
   FiFileText,
+  FiGitBranch,
   FiZap,
   FiDownload,
   FiArrowUpRight,
@@ -56,7 +57,7 @@ const starterNotes = [
   }
 ];
 
-function MermaidDiagram({ chart }) {
+function MermaidDiagram({ chart, onRenderError }) {
   const generatedId = useId();
   const containerId = `mermaid-${generatedId.replace(/:/g, "")}`;
   const [svg, setSvg] = useState("");
@@ -72,7 +73,7 @@ function MermaidDiagram({ chart }) {
     .replace(/\u00a0/g, " ")
     .trim()
     .split("\n")
-    .map((line) => line.trim())
+    .map((line) => line.replace(/[ \\t]+$/, ""))
     .filter(Boolean)
     .map((line) => line.replace(/\b([A-Za-z][\w-]*)\[([^\]\n]*[():&][^\]\n]*)\]/g, (_, id, label) => id + '["' + label.replace(/"/g, "'") + '"]'))
     .join("\n");
@@ -99,8 +100,8 @@ function MermaidDiagram({ chart }) {
       } catch (error) {
         console.error("Mermaid diagram rendering failed:", error);
         if (!cancelled) {
-          const reason = error?.message ? ` Details: ${error.message}` : "";
-          setRenderError("Diagram could not be rendered. Check your internet connection or the diagram syntax." + reason);
+          setRenderError(typeof onRenderError === "function" ? "Diagram preview needs correction. Generating valid Mermaid code..." : "Diagram could not be rendered. Please try generating it again.");
+          if (typeof onRenderError === "function") onRenderError(normalizedChart, error?.message || "Mermaid rendering failed.");
         }
       }
     }
@@ -110,7 +111,7 @@ function MermaidDiagram({ chart }) {
   }, [normalizedChart, containerId]);
 
   if (renderError) {
-    return <div className="diagram-error" role="status">{renderError}<pre>{normalizedChart}</pre></div>;
+    return <div className="diagram-error" role="status">{renderError}</div>;
   }
 
   return (
@@ -351,10 +352,22 @@ export default function App() {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
 
+  // AI diagram studio
+  const [diagramTopic, setDiagramTopic] = useState("");
+  const [diagramType, setDiagramType] = useState("flowchart");
+  const [diagramDetail, setDiagramDetail] = useState("balanced");
+  const [diagramBusy, setDiagramBusy] = useState(false);
+  const [diagramError, setDiagramError] = useState("");
+  const [diagramStatus, setDiagramStatus] = useState("");
+  const [diagramCode, setDiagramCode] = useState("");
+  const [diagramCopied, setDiagramCopied] = useState(false);
+  const [diagramRepairCount, setDiagramRepairCount] = useState(0);
+
   // Question paper solver
   const [questionText, setQuestionText] = useState("");
   const [questionSubject, setQuestionSubject] = useState("");
   const [questionMarks, setQuestionMarks] = useState("5");
+  const [questionDetectMarks, setQuestionDetectMarks] = useState(true);
   const [questionFileName, setQuestionFileName] = useState("");
   const [questionBusy, setQuestionBusy] = useState(false);
   const [questionStatus, setQuestionStatus] = useState("");
@@ -599,6 +612,8 @@ export default function App() {
     { label: "Recent", icon: <FiClock /> },
     { label: "Saved", icon: <FiBookmark /> },
     { label: "Question Solver", icon: <FiFileText /> },
+    { label: "AI Diagrams", icon: <FiGitBranch /> },
+    { label: "Source Tools", icon: <FiFileText /> },
     { label: "Study Planner", icon: <FiCalendar /> }
   ];
 
@@ -1133,6 +1148,118 @@ export default function App() {
     }
   }
 
+  // Generate an editable Mermaid diagram through the configured multi-provider AI fallback.
+  async function generateDiagram() {
+    if (diagramBusy) return;
+    const topic = diagramTopic.trim();
+    if (topic.length < 8) {
+      setDiagramError("Please describe the concept or process in at least 8 characters.");
+      return;
+    }
+
+    setDiagramBusy(true);
+    setDiagramError("");
+    setDiagramStatus("Creating your diagram...");
+    setDiagramCode("");
+    setDiagramCopied(false);
+    setDiagramRepairCount(0);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 90000);
+
+    try {
+      const response = await fetch("/api/generate-diagram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          topic,
+          diagramType,
+          detail: diagramDetail,
+          language
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = response.status === 404
+          ? "Diagram API route was not found. Run npx vercel dev to use the /api routes locally."
+          : data?.error || `Could not generate the diagram (HTTP ${response.status}).`;
+        throw new Error(message);
+      }
+      if (!data.diagram) throw new Error("The AI provider returned an empty diagram.");
+      setDiagramCode(data.diagram);
+      setDiagramStatus("Diagram generated successfully.");
+    } catch (error) {
+      setDiagramError(error.name === "AbortError" ? "Diagram generation timed out. Please try again." : error.message || "Could not generate the diagram.");
+      setDiagramStatus("");
+    } finally {
+      clearTimeout(timeoutId);
+      setDiagramBusy(false);
+    }
+  }
+
+  async function repairDiagram(source, reason) {
+    if (diagramBusy || diagramRepairCount >= 2) return;
+    setDiagramRepairCount((count) => count + 1);
+    setDiagramBusy(true);
+    setDiagramError("");
+    setDiagramStatus("Correcting Mermaid syntax automatically...");
+    try {
+      const response = await fetch("/api/generate-diagram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: diagramTopic.trim(),
+          diagramType,
+          detail: diagramDetail,
+          language,
+          repair: true,
+          diagram: source,
+          repairReason: reason
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.diagram) throw new Error(data.error || "Automatic diagram correction failed.");
+      setDiagramCode(data.diagram);
+      setDiagramStatus("Invalid hierarchy or syntax was corrected automatically.");
+    } catch (error) {
+      setDiagramError(error.message || "Could not correct the Mermaid diagram. Please regenerate it.");
+      setDiagramStatus("");
+    } finally {
+      setDiagramBusy(false);
+    }
+  }
+
+  async function copyDiagramCode() {
+    if (!diagramCode) return;
+    try {
+      await navigator.clipboard.writeText(diagramCode);
+      setDiagramCopied(true);
+      setTimeout(() => setDiagramCopied(false), 1800);
+    } catch {
+      setDiagramError("Clipboard access was blocked. Select and copy the Mermaid source manually.");
+    }
+  }
+
+  function downloadDiagramSvg() {
+    const svg = document.querySelector("#diagram-studio-preview .mermaid-diagram svg");
+    if (!svg) {
+      setDiagramError("The diagram preview is not ready yet. Wait for it to render, then try again.");
+      return;
+    }
+    const clone = svg.cloneNode(true);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const source = new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = (diagramTopic.trim().slice(0, 48).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "notemap-diagram") + ".svg";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
   // Question Solver: load text files or extract selectable text from a PDF
   async function handleQuestionFile(event) {
     const file = event.target.files?.[0];
@@ -1241,6 +1368,7 @@ export default function App() {
         body: JSON.stringify({
           questions,
           marksPerAnswer: Number(questionMarks),
+          detectQuestionMarks: questionDetectMarks,
           language,
           subject: questionSubject.trim()
         })
@@ -2876,67 +3004,6 @@ export default function App() {
                 </span>
               </div>
 
-              <div className="manual-transcript-panel audio-transcription-panel">
-                <label className="field-label" htmlFor="audio-source">AUDIO FILE FALLBACK</label>
-                <div className="d-flex flex-wrap gap-2 align-items-center">
-                  <input
-                    id="audio-source"
-                    type="file"
-                    accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg"
-                    className="form-control"
-                    onChange={(event) => { setAudioFile(event.target.files?.[0] || null); setAudioStatus(""); }}
-                    disabled={busy || audioBusy}
-                  />
-                  <button type="button" className="btn btn-outline-primary" onClick={transcribeAudio} disabled={!audioFile || busy || audioBusy}>
-                    {audioBusy ? "Transcribing..." : "Transcribe audio"}
-                  </button>
-                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(audioFile, "audio")} disabled={!audioFile || busy || audioBusy || longMediaBusy}>
-                    {longMediaBusy ? "Processing..." : "Local audio · up to 30 MB"}
-                  </button>
-                </div>
-                <small>Quick transcription supports small files (up to 2.8 MB). Use Local audio for CPU-based Whisper transcription on your own PC. No API key or cloud worker required.</small>
-                {audioStatus && <small className="d-block mt-2" role="status">{audioStatus}</small>}
-                {longMediaBusy && audioFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
-                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
-              </div>
-
-              <div className="manual-transcript-panel video-frame-panel">
-                <label className="field-label" htmlFor="video-source">VIDEO FRAME ANALYSIS / OCR</label>
-                <div className="d-flex flex-wrap gap-2 align-items-center">
-                  <input
-                    id="video-source"
-                    type="file"
-                    accept="video/*,.mp4,.webm,.mov"
-                    className="form-control"
-                    onChange={(event) => { setVideoFile(event.target.files?.[0] || null); setVisualStatus(""); }}
-                    disabled={busy || visualBusy}
-                  />
-                  <button type="button" className="btn btn-outline-primary" onClick={analyzeVideoFrames} disabled={!videoFile || busy || visualBusy}>
-                    {visualBusy ? "Analyzing..." : "Analyze video frames"}
-                  </button>
-                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(videoFile, "video")} disabled={!videoFile || busy || visualBusy || longMediaBusy}>
-                    {longMediaBusy ? "Processing..." : "Local video OCR · 1 FPS"}
-                  </button>
-                </div>
-                <small>Quick analysis samples up to 6 frames. Local full video OCR processes up to 5 hours at one frame per second on your PC. Start the free local worker first; no cloud account or API key is used.</small>
-                {visualStatus && <small className="d-block mt-2" role="status">{visualStatus}</small>}
-                {longMediaBusy && videoFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
-                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
-              </div>
-
-              <div className="manual-transcript-panel document-source-panel">
-                <label className="field-label" htmlFor="study-document-source">PDF / POWERPOINT SOURCE</label>
-                <div className="d-flex flex-wrap gap-2 align-items-center">
-                  <input id="study-document-source" type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="form-control"
-                    onChange={(event) => { setDocumentFile(event.target.files?.[0] || null); setDocumentStatus(""); }} disabled={busy || documentBusy} />
-                  <button type="button" className="btn btn-outline-primary" onClick={extractStudyDocument} disabled={!documentFile || busy || documentBusy}>
-                    {documentBusy ? "Extracting..." : "Extract document"}
-                  </button>
-                </div>
-                <small>Extracts selectable PDF text and PowerPoint slide text. Scanned PDF pages use Vision AI OCR (up to 6 pages). Maximum file size: 20 MB.</small>
-                {documentStatus && <small className="d-block mt-2" role="status">{documentStatus}</small>}
-              </div>
-
               <div className="generator-bottom">
                 <div>
                   <label className="field-label">NOTE STYLE</label>
@@ -3232,6 +3299,82 @@ export default function App() {
               </div>
             </section>
           </>
+        )}
+
+        {/* SOURCE TOOLS PAGE */}
+        {active === "Source Tools" && (
+          <section className="page-section source-tools-page">
+            <div className="section-heading">
+              <div>
+                <div className="section-kicker">IMPORT & EXTRACT</div>
+                <h3>Source tools</h3>
+                <p>Import audio, analyze video frames, or extract text from PDF and PowerPoint files.</p>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gap: "16px" }}>
+              <div className="manual-transcript-panel audio-transcription-panel">
+                <label className="field-label" htmlFor="audio-source">AUDIO FILE FALLBACK</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input
+                    id="audio-source"
+                    type="file"
+                    accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg"
+                    className="form-control"
+                    onChange={(event) => { setAudioFile(event.target.files?.[0] || null); setAudioStatus(""); }}
+                    disabled={busy || audioBusy}
+                  />
+                  <button type="button" className="btn btn-outline-primary" onClick={transcribeAudio} disabled={!audioFile || busy || audioBusy}>
+                    {audioBusy ? "Transcribing..." : "Transcribe audio"}
+                  </button>
+                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(audioFile, "audio")} disabled={!audioFile || busy || audioBusy || longMediaBusy}>
+                    {longMediaBusy ? "Processing..." : "Local audio · up to 30 MB"}
+                  </button>
+                </div>
+                <small>Quick transcription supports small files (up to 2.8 MB). Use Local audio for CPU-based Whisper transcription on your own PC. No API key or cloud worker required.</small>
+                {audioStatus && <small className="d-block mt-2" role="status">{audioStatus}</small>}
+                {longMediaBusy && audioFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
+                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
+              </div>
+
+              <div className="manual-transcript-panel video-frame-panel">
+                <label className="field-label" htmlFor="video-source">VIDEO FRAME ANALYSIS / OCR</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input
+                    id="video-source"
+                    type="file"
+                    accept="video/*,.mp4,.webm,.mov"
+                    className="form-control"
+                    onChange={(event) => { setVideoFile(event.target.files?.[0] || null); setVisualStatus(""); }}
+                    disabled={busy || visualBusy}
+                  />
+                  <button type="button" className="btn btn-outline-primary" onClick={analyzeVideoFrames} disabled={!videoFile || busy || visualBusy}>
+                    {visualBusy ? "Analyzing..." : "Analyze video frames"}
+                  </button>
+                  <button type="button" className="btn btn-primary" onClick={() => processLongMedia(videoFile, "video")} disabled={!videoFile || busy || visualBusy || longMediaBusy}>
+                    {longMediaBusy ? "Processing..." : "Local video OCR · 1 FPS"}
+                  </button>
+                </div>
+                <small>Quick analysis samples up to 6 frames. Local full video OCR processes up to 5 hours at one frame per second on your PC. Start the free local worker first; no cloud account or API key is used.</small>
+                {visualStatus && <small className="d-block mt-2" role="status">{visualStatus}</small>}
+                {longMediaBusy && videoFile && <div className="progress mt-2" role="progressbar" aria-valuenow={longMediaProgress} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: longMediaProgress + "%" }}>{Math.round(longMediaProgress)}%</div></div>}
+                {longMediaStatus && <small className="d-block mt-2" role="status">{longMediaStatus}</small>}
+              </div>
+
+              <div className="manual-transcript-panel document-source-panel">
+                <label className="field-label" htmlFor="study-document-source">PDF / POWERPOINT SOURCE</label>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                  <input id="study-document-source" type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="form-control"
+                    onChange={(event) => { setDocumentFile(event.target.files?.[0] || null); setDocumentStatus(""); }} disabled={busy || documentBusy} />
+                  <button type="button" className="btn btn-outline-primary" onClick={extractStudyDocument} disabled={!documentFile || busy || documentBusy}>
+                    {documentBusy ? "Extracting..." : "Extract document"}
+                  </button>
+                </div>
+                <small>Extracts selectable PDF text and PowerPoint slide text. Scanned PDF pages use Vision AI OCR (up to 6 pages). Maximum file size: 20 MB.</small>
+                {documentStatus && <small className="d-block mt-2" role="status">{documentStatus}</small>}
+              </div>
+            </div>
+          </section>
         )}
 
         {/* MY NOTES PAGE */}
@@ -3765,6 +3908,95 @@ export default function App() {
           );
         })()}
 
+        {/* AI DIAGRAM STUDIO PAGE */}
+        {active === "AI Diagrams" && (
+          <section className="question-solver-page diagram-studio-page">
+            <div className="question-page-heading">
+              <div>
+                <div className="section-kicker">VISUAL LEARNING WORKSPACE</div>
+                <h1>AI Diagrams &amp; Illustrations</h1>
+                <p>Turn a topic, workflow or technical concept into a clear, editable diagram.</p>
+              </div>
+              <div className="question-page-badge"><FiGitBranch /> MERMAID-POWERED VISUALS</div>
+            </div>
+
+            <div className="question-workspace-card">
+              <div className="question-card-heading">
+                <div className="question-card-icon"><FiGitBranch /></div>
+                <div>
+                  <h2>Create a diagram</h2>
+                  <p>Describe what you want to explain. AI will build a structured diagram that you can preview, copy and export.</p>
+                </div>
+              </div>
+
+              <div className="diagram-studio-controls">
+                <label className="question-field-label" htmlFor="diagram-topic">TOPIC OR DESCRIPTION</label>
+                <textarea
+                  id="diagram-topic"
+                  className="settings-input question-textarea"
+                  rows={5}
+                  maxLength={2500}
+                  value={diagramTopic}
+                  onChange={(event) => setDiagramTopic(event.target.value)}
+                  placeholder="Example: Explain how a browser loads a website — DNS lookup, TCP/TLS connection, HTTP request, server response and rendering."
+                  disabled={diagramBusy}
+                />
+                <div className="diagram-studio-options">
+                  <label>
+                    <span className="question-field-label">DIAGRAM TYPE</span>
+                    <select className="settings-input" value={diagramType} onChange={(event) => setDiagramType(event.target.value)} disabled={diagramBusy}>
+                      <option value="flowchart">Flowchart / Process</option>
+                      <option value="sequence">Sequence diagram</option>
+                      <option value="mindmap">Mind map</option>
+                      <option value="class">Class diagram</option>
+                      <option value="er">ER diagram</option>
+                      <option value="state">State diagram</option>
+                      <option value="timeline">Timeline</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span className="question-field-label">DETAIL LEVEL</span>
+                    <select className="settings-input" value={diagramDetail} onChange={(event) => setDiagramDetail(event.target.value)} disabled={diagramBusy}>
+                      <option value="simple">Simple · Quick revision</option>
+                      <option value="balanced">Balanced · Recommended</option>
+                      <option value="detailed">Detailed · Deep understanding</option>
+                    </select>
+                  </label>
+                </div>
+                <button type="button" className="generate-button question-generate-button" onClick={generateDiagram} disabled={diagramBusy || diagramTopic.trim().length < 8}>
+                  {diagramBusy ? "Generating diagram..." : <><FiGitBranch /> Generate diagram</>}
+                </button>
+                {diagramBusy && <div className="answer-loading-preview" aria-live="polite"><div className="skeleton-line skeleton-line-short" /><div className="skeleton-line" /><div className="skeleton-line skeleton-line-medium" /></div>}
+                {diagramError && <div className="error-message" role="alert">{diagramError}</div>}
+                {!diagramBusy && diagramStatus && !diagramError && <div className="generation-status success-status"><FiCheckCircle /> {diagramStatus}</div>}
+              </div>
+            </div>
+
+            {diagramCode && (
+              <section className="result-card diagram-studio-result">
+                <div className="result-toolbar">
+                  <div>
+                    <div className="section-kicker">YOUR GENERATED VISUAL</div>
+                    <h3>{diagramTopic.trim().slice(0, 90)}</h3>
+                  </div>
+                  <div className="d-flex gap-2 flex-wrap">
+                    <button type="button" className="download-button" onClick={copyDiagramCode}>{diagramCopied ? "Copied!" : "Copy source"}</button>
+                    <button type="button" className="download-button" onClick={downloadDiagramSvg}><FiDownload /> SVG</button>
+                  </div>
+                </div>
+                <div className="diagram-studio-preview" id="diagram-studio-preview">
+                  <MermaidDiagram chart={diagramCode} onRenderError={repairDiagram} />
+                </div>
+                <details className="diagram-studio-source">
+                  <summary>View and edit Mermaid source</summary>
+                  <textarea className="settings-input" rows={14} value={diagramCode} onChange={(event) => setDiagramCode(event.target.value)} aria-label="Edit Mermaid diagram source" />
+                  <p>Edit the source and the preview will update automatically.</p>
+                </details>
+              </section>
+            )}
+          </section>
+        )}
+
         {/* QUESTION PAPER SOLVER PAGE */}
         {active === "Question Solver" && (
           <section className="question-solver-page">
@@ -3856,6 +4088,11 @@ export default function App() {
                   </select>
                 </div>
               </div>
+
+              <label className="question-mark-detection" style={{ display: "flex", alignItems: "flex-start", gap: "10px", marginTop: "14px", cursor: "pointer" }}>
+                <input type="checkbox" checked={questionDetectMarks} onChange={(event) => setQuestionDetectMarks(event.target.checked)} disabled={questionBusy} style={{ marginTop: "4px", accentColor: "var(--accent, #635bdb)" }} />
+                <span><strong>Auto-detect marks for each question</strong><small style={{ display: "block", opacity: 0.72, marginTop: "3px" }}>If a question says “10 marks” or “(5M)”, AI will use that value. Otherwise, the default marks setting above applies.</small></span>
+              </label>
 
               <div className="question-submit-row">
                 <button className="generate-button question-generate-button" onClick={generateAnswers} disabled={questionBusy || !questionText.trim()}>

@@ -43,6 +43,7 @@ export default async function handler(req, res) {
     const {
       questions: rawQuestions = "",
       marksPerAnswer = 5,
+      detectQuestionMarks = true,
       language = "hinglish",
       subject = ""
     } = req.body || {};
@@ -103,7 +104,10 @@ export default async function handler(req, res) {
         "Answer EVERY question in this batch in original order. Do not skip or merge questions.",
         "This is batch " + (index + 1) + " of " + batches.length + ". Answer only questions in this batch.",
         "Subject: " + (String(subject).slice(0, 120) || "Not specified"),
-        "Marks per answer: " + marks,
+        "Default marks per answer: " + marks,
+        detectQuestionMarks
+          ? "QUESTION-WISE MARKS: Detect explicit marks written beside each question (examples: [10 marks], (5 marks), 10M, 5 marks). Use that question-specific value instead of the default. If no marks are stated for a question, use the default of " + marks + ". Never infer a different mark value without an explicit label."
+          : "QUESTION-WISE MARKS: Ignore any marks written beside individual questions and use the default of " + marks + " for every answer.",
         "LANGUAGE LOCK: " + LANGUAGE_RULES[selectedLanguage],
         "Match depth to marks: 1-2 marks = precise definition; 3-5 marks = definition, clear explanation and 4-6 relevant points; 6-10 marks = structured explanation, working/steps and a relevant example; 11-20 marks = comprehensive exam-ready answer with subheadings, examples and limitations where relevant. Never pad with repetitive filler.",
         "Preserve the exact original question and sub-question labels. Start every main answer with a level-2 Markdown heading using its original label and a short accurate title (example: ## Q1. Explain the OSI model). Keep all sub-parts under that question heading; never create a new Q-number for examples or numbered answer steps. Answer the actual question directly before adding background. Do not skip any requested part. Explain formulas with symbols and numerical steps. Do not invent facts or data; state assumptions when needed.",
