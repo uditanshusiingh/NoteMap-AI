@@ -6482,6 +6482,31 @@ select optgroup {
 }
 
 
+/* Settings page: prevent the generic settings-input field frame from wrapping custom dropdowns. */
+.settings-page .app-custom-select.settings-input {
+  display: block;
+  width: 100%;
+  max-width: 450px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.settings-page .app-custom-select.settings-input:focus,
+.settings-page .app-custom-select.settings-input:focus-within {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+.dark-theme .settings-page .app-custom-select.settings-input {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
 /* Remove decorative V-shaped indicators from every dropdown without changing behavior. */
 /* Native select controls: remove the CSS-drawn chevron and browser arrow. */
 select,
