@@ -100,7 +100,7 @@ function MermaidDiagram({ chart, onRenderError }) {
       } catch (error) {
         console.error("Mermaid diagram rendering failed:", error);
         if (!cancelled) {
-          setRenderError("Diagram preview needs correction. Attempting to generate valid Mermaid code...");
+          setRenderError(typeof onRenderError === "function" ? "Diagram preview needs correction. Generating valid Mermaid code..." : "Diagram could not be rendered. Please try generating it again.");
           if (typeof onRenderError === "function") onRenderError(normalizedChart, error?.message || "Mermaid rendering failed.");
         }
       }
@@ -1198,7 +1198,7 @@ export default function App() {
   }
 
   async function repairDiagram(source, reason) {
-    if (diagramBusy || diagramRepairCount >= 2 || diagramType !== "mindmap") return;
+    if (diagramBusy || diagramRepairCount >= 2) return;
     setDiagramRepairCount((count) => count + 1);
     setDiagramBusy(true);
     setDiagramError("");
