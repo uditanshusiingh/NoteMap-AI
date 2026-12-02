@@ -2549,7 +2549,8 @@ select:focus-visible {
   position: sticky;
   top: 0;
   z-index: 3;
-  background: inherit;
+  /* Keep the fixed brand header opaque while sidebar items scroll underneath it. */
+  background-color: #fff;
 }
 .sidebar .nav-link {
   position: relative;
@@ -2683,7 +2684,8 @@ select:focus-visible {
   box-shadow: 0 0 0 1px #475569;
 }
 .dark-theme .sidebar .brand {
-  background: inherit;
+  /* Match the dark sidebar surface so scrolling content never shows through. */
+  background-color: #161e2e;
 }
 .dark-theme .sidebar .profile {
   border-top-color: #39465d;
