@@ -218,6 +218,25 @@ The project is configured for **Vercel**.
 
 The Vercel configuration applies security-related response headers and sets the configured serverless function duration. Keep production secrets in Vercel settings rather than source files.
 
+
+### Account authentication foundation
+
+The authentication API is available at `/api/auth`:
+- `POST { "action": "register", "name": "...", "email": "...", "password": "..." }`
+- `POST { "action": "login", "email": "...", "password": "..." }`
+- `POST { "action": "logout" }`
+- `GET /api/auth` returns the current session state.
+
+Passwords are hashed with bcrypt, and sessions use a signed JWT in an HttpOnly, SameSite=Lax cookie. The API requires MongoDB and an `AUTH_JWT_SECRET` of at least 32 characters. Generate a secret with:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+```
+
+Set `AUTH_JWT_SECRET` and `MONGODB_URI` in local `.env.local` and the hosting provider's server-side environment settings. Never expose either value through a `VITE_` variable or commit it to Git. Configure the same variables in Vercel Preview and Production environments before testing account creation.
+
+**Current scope:** this is the backend authentication foundation. The existing workspace data is still stored in browser `localStorage`; account-based note synchronization and the sign-in UI must be integrated as the next steps before accounts provide cross-device continuity. Password reset is not enabled until a verified email delivery provider is configured.
+
 ---
 
 ## Media extraction notes and limitations
