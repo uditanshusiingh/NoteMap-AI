@@ -352,6 +352,82 @@ function splitQuestionAnswerSections(markdown) {
 }
 
 export default function App() {
+  const [authStatus, setAuthStatus] = useState("checking");
+  const [authUser, setAuthUser] = useState(null);
+  const [authMode, setAuthMode] = useState("login");
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Unable to check your session.");
+        if (active) {
+          setAuthUser(data.authenticated ? data.user : null);
+          setAuthStatus("ready");
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setAuthError(error.message || "Authentication service is unavailable.");
+          setAuthStatus("unavailable");
+        }
+      });
+    return () => { active = false; };
+  }, []);
+
+  async function submitAuth(event) {
+    event.preventDefault();
+    setAuthError("");
+    setAuthNotice("");
+    setAuthBusy(true);
+    try {
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          action: authMode === "register" ? "register" : "login",
+          ...(authMode === "register" ? { name: authName.trim() } : {}),
+          email: authEmail.trim(),
+          password: authPassword
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Unable to sign in. Please try again.");
+      setAuthUser(data.user);
+      setAuthStatus("ready");
+      setAuthPassword("");
+      if (authMode === "register") setSettings((previous) => ({ ...previous, profileName: data.user?.name || previous.profileName }));
+    } catch (error) {
+      setAuthError(error.message || "Something went wrong. Please try again.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function signOut() {
+    try {
+      await fetch("/api/auth", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" })
+      });
+    } catch (error) {
+      console.error("Sign out request failed:", error);
+    }
+    setAuthUser(null);
+    setAuthMode("login");
+    setAuthPassword("");
+    setAuthNotice("You have been signed out.");
+  }
   const [url, setUrl] = useState("");
   const [noteSubject, setNoteSubject] = useState("");
   const [difficulty, setDifficulty] = useState("intermediate");
@@ -2704,6 +2780,53 @@ export default function App() {
     }
   };
 
+  if (authStatus === "checking") {
+    return <div className="auth-screen"><div className="auth-loading-card"><span className="auth-brand-mark"><FiBookOpen /></span><strong>NoteMap AI</strong><span className="auth-spinner" /><p>Checking your secure workspace...</p></div></div>;
+  }
+
+  if (!authUser) {
+    return (
+      <main className="auth-screen">
+        <div className="auth-decoration auth-decoration-one" /><div className="auth-decoration auth-decoration-two" />
+        <section className="auth-layout">
+          <div className="auth-story">
+            <a className="auth-brand" href="/" aria-label="NoteMap AI home"><span className="auth-brand-mark"><FiBookOpen /></span><span>NoteMap <b>AI</b></span></a>
+            <div className="auth-story-copy">
+              <span className="auth-eyebrow"><i /> YOUR PERSONAL AI STUDY SPACE</span>
+              <h1>Turn every lesson into <em>lasting knowledge.</em></h1>
+              <p>Bring your learning together. Create structured notes, visualize complex topics, and build a study routine that works for you.</p>
+              <div className="auth-feature-list">
+                <div><span><FiFileText /></span><section><strong>Smarter study notes</strong><small>Organize lessons into clear, searchable knowledge.</small></section></div>
+                <div><span><FiGitBranch /></span><section><strong>Visual learning</strong><small>Understand difficult concepts with AI diagrams.</small></section></div>
+                <div><span><FiTarget /></span><section><strong>Focused revision</strong><small>Keep your notes, plans, and progress in one place.</small></section></div>
+              </div>
+            </div>
+            <p className="auth-story-footer">Made for curious minds <b>✦</b> © 2026 NoteMap AI</p>
+          </div>
+          <section className="auth-panel">
+            <div className="auth-panel-top"><span>WELCOME TO NOTEMAP AI</span><span className="auth-secure"><FiCheckCircle /> Secure account</span></div>
+            <div className="auth-form-heading"><h2>{authMode === "register" ? "Create your account" : "Welcome back"}</h2><p>{authMode === "register" ? "Start building your personal learning space." : "Sign in to continue your learning journey."}</p></div>
+            <div className="auth-tabs" role="tablist" aria-label="Account access">
+              <button type="button" className={authMode === "login" ? "active" : ""} onClick={() => { setAuthMode("login"); setAuthError(""); }}>Sign in</button>
+              <button type="button" className={authMode === "register" ? "active" : ""} onClick={() => { setAuthMode("register"); setAuthError(""); }}>Create account</button>
+            </div>
+            <form className="auth-form" onSubmit={submitAuth}>
+              {authMode === "register" && <label>Your name<span className="auth-input-wrap"><FiBookOpen /><input autoComplete="name" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder="Enter your full name" minLength={2} maxLength={80} required /></span></label>}
+              <label>Email address<span className="auth-input-wrap"><FiBell /><input type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" maxLength={254} required /></span></label>
+              <label>Password<span className="auth-input-wrap"><FiCheckCircle /><input type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder={authMode === "register" ? "Create a strong password" : "Enter your password"} minLength={8} maxLength={128} required /></span></label>
+              {authMode === "register" && <small className="auth-password-hint">Use at least 8 characters.</small>}
+              {authError && <div className="auth-alert" role="alert">{authError}</div>}
+              {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
+              <button className="auth-submit" type="submit" disabled={authBusy || authStatus === "unavailable"}>{authBusy ? <><span className="auth-button-spinner" /> Please wait...</> : authMode === "register" ? "Create your account" : "Sign in to NoteMap"} <span>→</span></button>
+            </form>
+            {authStatus === "unavailable" && <div className="auth-setup-note"><strong>Account service needs configuration</strong><p>Set <code>MONGODB_URI</code> and <code>AUTH_JWT_SECRET</code> in your Vercel environment variables, then redeploy.</p></div>}
+            <p className="auth-terms">Your account session is protected with a secure, HttpOnly cookie.</p>
+          </section>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <div
       className={`app-shell ${settings.theme === "dark" ? "dark-theme" : ""} ${!sidebarVisible ? "sidebar-collapsed" : ""}`}
@@ -2844,11 +2967,12 @@ export default function App() {
 
             <span className="profile-copy">
               <strong>{settings.profileName.trim() || "Your name"}</strong>
-              <small>Personal workspace</small>
+              <small>{authUser?.email || "Personal workspace"}</small>
             </span>
 
             <span className="profile-plan">FREE</span>
           </button>
+          <button className="auth-signout-link" type="button" onClick={signOut}>Sign out <FiArrowLeft /></button>
         </div>
       </aside>
 
