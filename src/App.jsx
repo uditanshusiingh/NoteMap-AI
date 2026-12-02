@@ -57,7 +57,7 @@ const starterNotes = [
   }
 ];
 
-function MermaidDiagram({ chart }) {
+function MermaidDiagram({ chart, onRenderError }) {
   const generatedId = useId();
   const containerId = `mermaid-${generatedId.replace(/:/g, "")}`;
   const [svg, setSvg] = useState("");
@@ -100,15 +100,15 @@ function MermaidDiagram({ chart }) {
       } catch (error) {
         console.error("Mermaid diagram rendering failed:", error);
         if (!cancelled) {
-          const reason = error?.message ? ` Details: ${error.message}` : "";
-          setRenderError("Diagram could not be rendered. Check your internet connection or the diagram syntax." + reason);
+          setRenderError("Diagram preview needs correction. Attempting to generate valid Mermaid code...");
+          if (typeof onRenderError === "function") onRenderError(normalizedChart, error?.message || "Mermaid rendering failed.");
         }
       }
     }
 
     renderDiagram();
     return () => { cancelled = true; };
-  }, [normalizedChart, containerId]);
+  }, [normalizedChart, containerId, onRenderError]);
 
   if (renderError) {
     return <div className="diagram-error" role="status">{renderError}<pre>{normalizedChart}</pre></div>;
@@ -361,6 +361,7 @@ export default function App() {
   const [diagramStatus, setDiagramStatus] = useState("");
   const [diagramCode, setDiagramCode] = useState("");
   const [diagramCopied, setDiagramCopied] = useState(false);
+  const [diagramRepairCount, setDiagramRepairCount] = useState(0);
 
   // Question paper solver
   const [questionText, setQuestionText] = useState("");
@@ -1161,6 +1162,7 @@ export default function App() {
     setDiagramStatus("Creating your diagram...");
     setDiagramCode("");
     setDiagramCopied(false);
+    setDiagramRepairCount(0);
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 90000);
 
@@ -1191,6 +1193,38 @@ export default function App() {
       setDiagramStatus("");
     } finally {
       clearTimeout(timeoutId);
+      setDiagramBusy(false);
+    }
+  }
+
+  async function repairDiagram(source, reason) {
+    if (diagramBusy || diagramRepairCount >= 2 || diagramType !== "mindmap") return;
+    setDiagramRepairCount((count) => count + 1);
+    setDiagramBusy(true);
+    setDiagramError("");
+    setDiagramStatus("Correcting Mermaid syntax automatically...");
+    try {
+      const response = await fetch("/api/generate-diagram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: diagramTopic.trim(),
+          diagramType,
+          detail: diagramDetail,
+          language,
+          repair: true,
+          diagram: source,
+          repairReason: reason
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.diagram) throw new Error(data.error || "Automatic diagram correction failed.");
+      setDiagramCode(data.diagram);
+      setDiagramStatus("Invalid hierarchy or syntax was corrected automatically.");
+    } catch (error) {
+      setDiagramError(error.message || "Could not correct the Mermaid diagram. Please regenerate it.");
+      setDiagramStatus("");
+    } finally {
       setDiagramBusy(false);
     }
   }
@@ -3951,7 +3985,7 @@ export default function App() {
                   </div>
                 </div>
                 <div className="diagram-studio-preview" id="diagram-studio-preview">
-                  <MermaidDiagram chart={diagramCode} />
+                  <MermaidDiagram chart={diagramCode} onRenderError={repairDiagram} />
                 </div>
                 <details className="diagram-studio-source">
                   <summary>View and edit Mermaid source</summary>
