@@ -3,7 +3,7 @@ import html2pdf from "html2pdf.js";
 import { createRoot } from "react-dom/client";
 import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/700.css";
-import { useEffect, useMemo, useState, useId } from "react";
+import { useEffect, useMemo, useState, useId, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import { summarizeQuizPerformance } from "../lib/quiz-analytics.js";
 import { gradeQuiz } from "../lib/quiz-utils.js";
@@ -516,6 +516,61 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem("notemap-daily-goal", String(dailyStudyGoal)); } catch (error) { console.error("Failed to save daily goal:", error); }
   }, [dailyStudyGoal]);
+
+  // Notification center (stored locally in this browser).
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("notemap-notifications") || "[]");
+      return Array.isArray(stored) ? stored : [];
+    } catch { return []; }
+  });
+  const notificationPanelRef = useRef(null);
+  const activityCountsRef = useRef({ notes: notes.length, plans: studyPlans.length, quizzes: quizAttempts.length });
+
+  useEffect(() => {
+    try { localStorage.setItem("notemap-notifications", JSON.stringify(notifications)); }
+    catch (error) { console.error("Failed to save notifications:", error); }
+  }, [notifications]);
+
+  useEffect(() => {
+    const handlePointerDown = (event) => {
+      if (notificationPanelRef.current && !notificationPanelRef.current.contains(event.target)) {
+        setNotificationOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setNotificationOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    const previous = activityCountsRef.current;
+    const additions = [];
+    if (notes.length > previous.notes) additions.push({ id: Date.now() + "-note", title: "New note created", message: "Your learning note has been saved to My notes.", type: "note" });
+    if (studyPlans.length > previous.plans) additions.push({ id: Date.now() + "-plan", title: "Study plan added", message: "Your new study plan is ready in Study Planner.", type: "plan" });
+    if (quizAttempts.length > previous.quizzes) additions.push({ id: Date.now() + "-quiz", title: "Quiz completed", message: "Your latest quiz attempt has been added to your progress.", type: "quiz" });
+    activityCountsRef.current = { notes: notes.length, plans: studyPlans.length, quizzes: quizAttempts.length };
+    if (additions.length) {
+      setNotifications((current) => [...additions.map((item) => ({ ...item, read: false, createdAt: Date.now() })), ...current].slice(0, 30));
+    }
+  }, [notes.length, studyPlans.length, quizAttempts.length]);
+
+  const unreadNotificationCount = notifications.filter((item) => !item.read).length;
+
+  function markAllNotificationsRead() {
+    setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+  }
+
+  function markNotificationRead(id) {
+    setNotifications((current) => current.map((item) => item.id === id ? { ...item, read: true } : item));
+  }
 
   // Settings
   const [settings, setSettings] = useState(() => {
@@ -2777,10 +2832,58 @@ export default function App() {
               {settings.theme === "dark" ? <FiSun /> : <FiMoon />}
             </button>
 
-            <button className="icon-button notification">
-              <FiBell />
-              <i />
-            </button>
+            <div className="notification-wrapper" ref={notificationPanelRef}>
+              <button
+                className={`icon-button notification ${notificationOpen ? "notification-active" : ""}`}
+                type="button"
+                onClick={() => setNotificationOpen((open) => !open)}
+                aria-label={unreadNotificationCount ? `Notifications, ${unreadNotificationCount} unread` : "Notifications"}
+                aria-expanded={notificationOpen}
+                aria-haspopup="dialog"
+                title="Notifications"
+              >
+                <FiBell />
+                {unreadNotificationCount > 0 && <span className="notification-count">{unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}</span>}
+              </button>
+
+              {notificationOpen && (
+                <section className="notification-panel" role="dialog" aria-label="Notifications">
+                  <div className="notification-panel-header">
+                    <div><h3>Notifications</h3><p>{unreadNotificationCount ? `${unreadNotificationCount} unread notification${unreadNotificationCount === 1 ? "" : "s"}` : "You're all caught up"}</p></div>
+                    <span className="notification-bell-icon"><FiBell /></span>
+                  </div>
+                  {notifications.length > 0 ? (
+                    <>
+                      <div className="notification-panel-actions">
+                        <button type="button" onClick={markAllNotificationsRead} disabled={unreadNotificationCount === 0}>Mark all as read</button>
+                        <button type="button" onClick={() => setNotifications([])}>Clear all</button>
+                      </div>
+                      <div className="notification-list">
+                        {notifications.map((item) => (
+                          <button
+                            type="button"
+                            className={`notification-item ${item.read ? "is-read" : "is-unread"}`}
+                            key={item.id}
+                            onClick={() => markNotificationRead(item.id)}
+                          >
+                            <span className={`notification-item-icon notification-${item.type}`}>{item.type === "quiz" ? <FiCheckCircle /> : item.type === "plan" ? <FiCalendar /> : <FiBookOpen />}</span>
+                            <span className="notification-item-copy"><strong>{item.title}</strong><small>{item.message}</small><time>{new Date(item.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time></span>
+                            {!item.read && <i className="notification-unread-dot" />}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="notification-empty">
+                      <span><FiBell /></span>
+                      <strong>No notifications yet</strong>
+                      <p>Updates about your notes, study plans and quiz activity will appear here.</p>
+                    </div>
+                  )}
+                  <div className="notification-panel-footer">Your notifications are saved on this device</div>
+                </section>
+              )}
+            </div>
 
             <button
               className="top-avatar top-avatar-button"
