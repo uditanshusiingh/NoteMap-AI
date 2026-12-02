@@ -33,30 +33,6 @@ import {
   FiX
 } from "react-icons/fi";
 
-const starterNotes = [
-  {
-    title: "Dynamic Programming — Introduction",
-    subject: "DSA · C++",
-    date: "Today",
-    tag: "Interview prep",
-    color: "violet"
-  },
-  {
-    title: "React Hooks: useEffect & useMemo",
-    subject: "Frontend development",
-    date: "Yesterday",
-    tag: "Concept notes",
-    color: "blue"
-  },
-  {
-    title: "OSI Model & Network Layers",
-    subject: "Computer Networks",
-    date: "Nov 22",
-    tag: "University",
-    color: "orange"
-  }
-];
-
 function MermaidDiagram({ chart, onRenderError }) {
   const generatedId = useId();
   const containerId = `mermaid-${generatedId.replace(/:/g, "")}`;
@@ -458,20 +434,16 @@ export default function App() {
       const storedNotes = localStorage.getItem("notemap-notes");
       if (storedNotes) {
         const parsedNotes = JSON.parse(storedNotes);
-        if (Array.isArray(parsedNotes)) return parsedNotes;
+        if (Array.isArray(parsedNotes)) {
+          // Remove legacy demo cards so the dashboard only reflects user-created notes.
+          return parsedNotes.filter((note) => !String(note?.id || "").startsWith("starter-"));
+        }
       }
     } catch (error) {
       console.error("Failed to load saved notes:", error);
     }
 
-    return starterNotes.map((note, index) => ({
-      ...note,
-      id: `starter-${index}`,
-      content: "",
-      saved: false,
-      collection: "Uncategorized",
-      createdAt: Date.now() - index * 1000
-    }));
+    return [];
   });
 
   useEffect(() => {
@@ -493,11 +465,7 @@ export default function App() {
     } catch (error) {
       console.error("Failed to load collections:", error);
     }
-    return [
-      { id: 1, name: "DSA", color: "violet" },
-      { id: 2, name: "Web Development", color: "blue" },
-      { id: 3, name: "University", color: "orange" }
-    ];
+    return [];
   });
 
   useEffect(() => {
@@ -686,7 +654,10 @@ export default function App() {
   const weeklyNoteCount = weeklyActivity.reduce((total, day) => total + day.count, 0);
   const activeStudyDays = weeklyActivity.filter((day) => day.count > 0).length;
   const recentDashboardNotes = useMemo(
-    () => [...notes].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0)).slice(0, 3),
+    () => notes
+      .filter((note) => String(note.content || "").trim() && !String(note.id || "").startsWith("starter-"))
+      .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+      .slice(0, 3),
     [notes]
   );
   const continueNote = recentDashboardNotes[0] || null;
@@ -3217,8 +3188,9 @@ export default function App() {
                     </div>
                     <span className="activity-icon"><FiZap /></span>
                   </div>
-                  <div className="activity-chart-wrap">
-                    <svg className="activity-chart" viewBox="0 0 700 145" role="img" aria-label="Notes created per day over the last seven days">
+                  {weeklyNoteCount > 0 ? (
+                    <div className="activity-chart-wrap">
+                      <svg className="activity-chart" viewBox="0 0 700 145" role="img" aria-label="Notes created per day over the last seven days">
                       <defs>
                         <linearGradient id="activityArea" x1="0" x2="0" y1="0" y2="1">
                           <stop offset="0%" stopColor="#7969e8" stopOpacity=".24" />
@@ -3236,9 +3208,14 @@ export default function App() {
                           <text x={x} y="135" textAnchor="middle" className="activity-axis-label">{day.label}</text>
                         </g>;
                       })}
-                    </svg>
-                  </div>
-                  <div className="activity-legend"><span /> Notes generated <span className="activity-chart-note">Daily totals</span></div>
+                      </svg>
+                    </div>
+                  ) : (
+                    <div className="dashboard-empty activity-empty">Your note activity will appear here after you generate your first notes.</div>
+                  )}
+                  {weeklyNoteCount > 0 && (
+                    <div className="activity-legend"><span /> Notes generated <span className="activity-chart-note">Daily totals</span></div>
+                  )}
                 </article>
 
                 <article className="weekly-stats-card">
