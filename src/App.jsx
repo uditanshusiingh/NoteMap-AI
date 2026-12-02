@@ -1185,7 +1185,7 @@ export default function App() {
       }
       if (!data.diagram) throw new Error("The AI provider returned an empty diagram.");
       setDiagramCode(data.diagram);
-      setDiagramStatus("Diagram generated successfully" + (data.provider ? " · " + data.provider : "") + (data.model ? " / " + data.model : "") + ".");
+      setDiagramStatus("Diagram generated successfully.");
     } catch (error) {
       setDiagramError(error.name === "AbortError" ? "Diagram generation timed out. Please try again." : error.message || "Could not generate the diagram.");
       setDiagramStatus("");
