@@ -2638,13 +2638,20 @@ export default function App() {
         }`}
       >
         <div className="brand">
-          <div className="brand-mark">
-            <FiBookOpen />
-          </div>
-
-          <span>
-            NoteMap<span className="brand-ai"> AI</span>
-          </span>
+          <button
+            className="sidebar-brand-home"
+            type="button"
+            onClick={() => window.location.reload()}
+            aria-label="Refresh NoteMap AI"
+            title="Refresh page"
+          >
+            <span className="brand-mark">
+              <FiBookOpen />
+            </span>
+            <span>
+              NoteMap<span className="brand-ai"> AI</span>
+            </span>
+          </button>
 
           <button
             className="sidebar-collapse-toggle"
