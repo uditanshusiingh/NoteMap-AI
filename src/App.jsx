@@ -30,7 +30,8 @@ import {
   FiCalendar,
   FiTarget,
   FiMenu,
-  FiX
+  FiX,
+  FiArrowLeft
 } from "react-icons/fi";
 
 function MermaidDiagram({ chart, onRenderError }) {
@@ -362,6 +363,7 @@ export default function App() {
 
 
   const [active, setActive] = useState("Overview");
+  const [pageHistory, setPageHistory] = useState([]);
   const [mobileNav, setMobileNav] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
@@ -753,7 +755,19 @@ export default function App() {
     .join(" ");
 
   // Navigation helper
+  function navigateBack() {
+    setPageHistory((previous) => {
+      if (!previous.length) return previous;
+      const next = [...previous];
+      const previousPage = next.pop();
+      setActive(previousPage);
+      setMobileNav(false);
+      return next;
+    });
+  }
+
   function navigateTo(page) {
+    if (page !== active) setPageHistory((previous) => [...previous, active]);
     setActive(page);
     setMobileNav(false);
 
@@ -793,7 +807,7 @@ export default function App() {
     }
     setCommandOpen(false);
     setCommandQuery("");
-    setActive("My notes");
+    navigateTo("My notes");
     setSearch("");
     setPreviewNote(note);
   }
@@ -2785,8 +2799,21 @@ export default function App() {
             <FiMenu />
           </button>
 
-          <div className="breadcrumb">
-            Workspace <span>/</span> <strong>{active}</strong>
+          <div className="topbar-page-navigation">
+            <button
+              className="page-back-button"
+              type="button"
+              onClick={navigateBack}
+              disabled={pageHistory.length === 0}
+              aria-label="Go back to previous page"
+              title={pageHistory.length ? `Back to ${pageHistory[pageHistory.length - 1]}` : "No previous page"}
+            >
+              <FiArrowLeft />
+              <span>Back</span>
+            </button>
+            <div className="breadcrumb">
+              Workspace <span>/</span> <strong>{active}</strong>
+            </div>
           </div>
 
           <div className="top-actions">
@@ -4006,7 +4033,7 @@ export default function App() {
                 <div className="weak-topic-heading"><div><div className="section-kicker">PERSONALIZED FOCUS</div><h4>Topics that need attention</h4><p>Combines confidence, deadlines, quiz accuracy and missed question patterns. Accuracy below 70% is flagged for revision.</p></div><span>{weakTopics.length + weakQuizTopics.length} to revisit</span></div>
                 {(weakTopics.length || weakQuizTopics.length) ? <div className="weak-topic-list">
                   {weakTopics.map((plan) => <article key={"plan-" + plan.id}><div className="weak-topic-indicator"><FiTarget /></div><div><strong>{plan.title}</strong><small>{plan.deadline < todayKey ? "Deadline passed" : "Low confidence · " + (plan.confidence || 3) + "/5"} · {plan.reviewCount || 0} revision(s) logged</small></div><button type="button" onClick={() => setStudyPlans((previous) => previous.map((item) => item.id === plan.id ? { ...item, nextReviewAt: todayKey } : item))}>Revise now</button></article>)}
-                  {weakQuizTopics.map((item) => <article key={"quiz-" + item.topic}><div className="weak-topic-indicator"><FiTarget /></div><div><strong>{item.topic}</strong><small>Quiz accuracy {item.accuracy}% · Missed: {item.missedQuestions.length ? [...new Set(item.missedQuestions)].slice(0, 8).join(", ") : "not listed"} · {item.attempts} attempt(s)</small></div><button type="button" onClick={() => setActive("Question Solver")}>Practise now</button></article>)}
+                  {weakQuizTopics.map((item) => <article key={"quiz-" + item.topic}><div className="weak-topic-indicator"><FiTarget /></div><div><strong>{item.topic}</strong><small>Quiz accuracy {item.accuracy}% · Missed: {item.missedQuestions.length ? [...new Set(item.missedQuestions)].slice(0, 8).join(", ") : "not listed"} · {item.attempts} attempt(s)</small></div><button type="button" onClick={() => navigateTo("Question Solver")}>Practise now</button></article>)}
                 </div> : <div className="weak-topic-empty"><FiCheckCircle /><span>No weak topics detected from your current ratings or quiz results. Keep logging practice honestly.</span></div>}
               </section>
               <div className="planner-tip"><FiZap /><p><strong>Planning tip</strong> Set realistic daily targets. The estimated minutes per day divide each goal's study time across the remaining days; adjust your daily goal as your schedule changes.</p></div>
