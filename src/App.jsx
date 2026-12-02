@@ -2956,24 +2956,34 @@ export default function App() {
                 </div>
               </div>
 
-              <label className="field-label">
-                YOUTUBE VIDEO LINK
-              </label>
+              <div className="youtube-field-heading">
+                <label className="field-label" htmlFor="youtube-video-url">
+                  YOUTUBE VIDEO LINK <span className="youtube-required-note">PASTE A LINK TO GET STARTED</span>
+                </label>
+                <span className="youtube-field-step">01</span>
+              </div>
 
-              <div className="url-input">
-                <div className="youtube-icon">
+              <div className={`url-input ${url.trim() ? "has-value" : ""}`}>
+                <span className="youtube-icon" aria-hidden="true">
                   <FiYoutube />
-                </div>
+                </span>
 
                 <input
+                  id="youtube-video-url"
+                  type="url"
+                  inputMode="url"
+                  autoComplete="url"
+                  spellCheck="false"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  placeholder="Paste a YouTube video URL here..."
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  aria-label="YouTube video URL"
                   disabled={busy}
                 />
 
-                <span className="input-hint">YouTube</span>
+                <span className="input-hint"><FiCheckCircle /> YouTube link</span>
               </div>
+              <p className="youtube-field-help">Paste a video link from YouTube. We’ll turn its content into structured study notes.</p>
 
               <div className="generator-subject-field">
                 <label className="field-label" htmlFor="note-subject">SUBJECT / TOPIC <span>OPTIONAL</span></label>
