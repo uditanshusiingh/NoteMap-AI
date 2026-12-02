@@ -2778,13 +2778,19 @@ export default function App() {
               <i />
             </button>
 
-            <div className="top-avatar">
+            <button
+              className="top-avatar top-avatar-button"
+              type="button"
+              onClick={() => navigateTo("Profile")}
+              aria-label="Open profile page"
+              title="Open profile"
+            >
               {(settings.profileName.trim() || "U")
                 .split(/\s+/)
                 .slice(0, 2)
                 .map((part) => part[0]?.toUpperCase())
                 .join("")}
-            </div>
+            </button>
           </div>
         </header>
 
