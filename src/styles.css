@@ -5853,3 +5853,85 @@ select:focus-visible {
   color: #e5eaf4;
   background-color: #182235;
 }
+
+
+/* Profile page cards: polished lift, accent glow and smooth hover feedback. */
+.account-hero-card,
+.account-stat-card,
+.account-panel {
+  position: relative;
+  transition:
+    transform .22s ease,
+    border-color .22s ease,
+    box-shadow .22s ease,
+    background-color .22s ease;
+}
+.account-hero-card:hover,
+.account-stat-card:hover,
+.account-panel:hover {
+  transform: translateY(-4px);
+  border-color: #d8d2ff;
+  box-shadow: 0 14px 30px rgba(61, 54, 126, .10), 0 3px 9px rgba(61, 54, 126, .05);
+}
+.account-hero-card:hover {
+  box-shadow: 0 16px 34px rgba(91, 78, 200, .14), inset 0 0 0 1px rgba(129, 117, 255, .08);
+}
+.account-stat-card:hover strong {
+  color: #6d60e8;
+  transition: color .22s ease;
+}
+.account-panel:hover .account-panel-icon {
+  transform: translateY(-2px) scale(1.06);
+  background: #e8e5ff;
+  box-shadow: 0 5px 12px rgba(104, 91, 224, .12);
+}
+.account-panel-icon {
+  transition: transform .22s ease, background-color .22s ease, box-shadow .22s ease;
+}
+.account-shortcut-actions button {
+  transition: transform .2s ease, border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.account-shortcut-actions button:hover {
+  transform: translateY(-3px);
+  border-color: #c9c1ff;
+  background: linear-gradient(135deg, #faf9ff, #f1efff);
+  box-shadow: 0 9px 20px rgba(91, 78, 200, .10);
+}
+.account-shortcut-actions button:hover > svg {
+  transform: scale(1.12);
+}
+.account-shortcut-actions button > svg {
+  transition: transform .2s ease;
+}
+.dark-theme .account-hero-card:hover,
+.dark-theme .account-stat-card:hover,
+.dark-theme .account-panel:hover {
+  border-color: #7166c8;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .24), 0 0 0 1px rgba(129, 120, 240, .08);
+}
+.dark-theme .account-stat-card:hover strong { color: #b8b0ff; }
+.dark-theme .account-panel:hover .account-panel-icon {
+  background: #37315f;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .18);
+}
+.dark-theme .account-shortcut-actions button:hover {
+  background: linear-gradient(135deg, #292b4c, #302b58);
+  border-color: #7166c8;
+  box-shadow: 0 9px 20px rgba(0, 0, 0, .22);
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-hero-card,
+  .account-stat-card,
+  .account-panel,
+  .account-panel-icon,
+  .account-shortcut-actions button,
+  .account-shortcut-actions button > svg {
+    transition: none;
+  }
+  .account-hero-card:hover,
+  .account-stat-card:hover,
+  .account-panel:hover,
+  .account-shortcut-actions button:hover {
+    transform: none;
+  }
+}
