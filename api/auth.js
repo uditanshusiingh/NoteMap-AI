@@ -62,7 +62,7 @@ export async function getAuthenticatedUser(req) {
       audience: "notemap-ai-web"
     });
     await connectDB();
-    return await User.findById(payload.sub).select("name email createdAt").lean();
+    return await User.findById(payload.sub).select("name email createdAt plan subscriptionStatus").lean();
   } catch {
     return null;
   }
