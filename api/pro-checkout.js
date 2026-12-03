@@ -23,7 +23,7 @@ export default async function handler(req, res) {
   try {
     await connectDB();
     const { amount, currency } = getProPrice();
-    const receipt = "nm_" + String(user._id) + "_" + Date.now();
+    const receipt = "nm_" + String(user._id).slice(-8) + "_" + Date.now();
     const razorpayOrder = await razorpayRequest("orders", "POST", {
       amount, currency, receipt,
       notes: { userId: String(user._id), product: "NoteMap AI Pro", durationDays: "30" }
