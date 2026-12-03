@@ -9,6 +9,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed." }); }
   if (!enforceRequestBodySize(req, res, 2048)) return;
   if (!(await enforceRateLimit(req, res, { scope: "pro-verify", limit: 8, windowMs: 15 *  60 * 1000 }))) return;
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return res.status(503).json({ error: "Razorpay is not configured." });
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: "Please sign in to verify this payment." });
 
