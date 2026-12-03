@@ -429,6 +429,89 @@ export default function App() {
     }
   }
 
+
+  async function startProCheckout() {
+    setProPaymentMessage("");
+    if (!authUser) {
+      setPendingAuthPage("Pro");
+      setAuthMode("login");
+      setAuthError("");
+      setAuthModalOpen(true);
+      return;
+    }
+    if (isProActive || proPaymentBusy) return;
+    setProPaymentBusy(true);
+    try {
+      const orderResponse = await fetch("/api/pro-checkout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({})
+      });
+      const order = await orderResponse.json().catch(() => ({}));
+      if (!orderResponse.ok) throw new Error(order.error || "Could not start Pro checkout.");
+
+      if (!window.Razorpay) {
+        await new Promise((resolve, reject) => {
+          const existing = document.querySelector("[data-razorpay-checkout]");
+          if (existing) {
+            existing.addEventListener("load", resolve, { once: true });
+            existing.addEventListener("error", reject, { once: true });
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = "https://checkout.razorpay.com/v1/checkout.js";
+          script.async = true;
+          script.dataset.razorpayCheckout = "true";
+          script.onload = resolve;
+          script.onerror = () => reject(new Error("Unable to load secure Razorpay checkout."));
+          document.body.appendChild(script);
+        });
+      }
+      if (!window.Razorpay) throw new Error("Razorpay checkout is unavailable. Please try again.");
+
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: order.name,
+        description: order.description,
+        order_id: order.orderId,
+        prefill: order.prefill,
+        theme: { color: "#7657e8" },
+        handler: async (payment) => {
+          try {
+            const verifyResponse = await fetch("/api/pro-verify", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify(payment)
+            });
+            const verified = await verifyResponse.json().catch(() => ({}));
+            if (!verifyResponse.ok || !verified.activated) throw new Error(verified.error || "Payment verification is pending.");
+            const sessionResponse = await fetch("/api/auth", { credentials: "same-origin", headers: { Accept: "application/json" } });
+            const session = await sessionResponse.json().catch(() => ({}));
+            if (sessionResponse.ok && session.authenticated) setAuthUser(session.user);
+            setProPaymentMessage("Payment verified. NoteMap AI Pro is now active for 30 days.");
+          } catch (error) {
+            setProPaymentMessage(error.message + " If your amount was debited, refresh your account shortly; the Razorpay webhook will reconcile the payment.");
+          } finally {
+            setProPaymentBusy(false);
+          }
+        },
+        modal: { ondismiss: () => setProPaymentBusy(false) }
+      });
+      checkout.on("payment.failed", (event) => {
+        setProPaymentMessage(event && event.error && event.error.description || "Payment was not completed. You have not been upgraded.");
+        setProPaymentBusy(false);
+      });
+      checkout.open();
+    } catch (error) {
+      setProPaymentMessage(error.message || "Unable to open checkout.");
+      setProPaymentBusy(false);
+    }
+  }
+
   async function signOut() {
     try {
       await fetch("/api/auth", {
