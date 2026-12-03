@@ -1,5 +1,6 @@
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
+import { requireAuthenticatedFeature } from "../lib/plan-limits.js";
 
 const LANGUAGE_RULES = {
   hinglish: "Write in natural Roman Hinglish only. Use English technical terms where appropriate. Do not use Devanagari script.",
@@ -38,6 +39,7 @@ export default async function handler(req, res) {
 
   if (!enforceRequestBodySize(req, res, 40_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "question-solver", limit: 8 }))) return;
+  if (!(await requireAuthenticatedFeature(req, res))) return;
 
   try {
     const {

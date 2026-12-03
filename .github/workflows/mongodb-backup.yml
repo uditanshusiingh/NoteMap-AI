@@ -1,0 +1,66 @@
+name: Encrypted MongoDB backup and restore test
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-and-restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check backup configuration
+        id: config
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          RESTORE_TEST_MONGODB_URI: ${{ secrets.RESTORE_TEST_MONGODB_URI }}
+        run: |
+          if [ -z "$MONGODB_URI" ] || [ -z "$BACKUP_ENCRYPTION_KEY" ]; then
+            echo "backup_ready=false" >> "$GITHUB_OUTPUT"
+            echo "restore_ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Add MONGODB_URI and BACKUP_ENCRYPTION_KEY repository secrets to enable backups."
+            exit 0
+          fi
+          echo "backup_ready=true" >> "$GITHUB_OUTPUT"
+          if [ -n "$RESTORE_TEST_MONGODB_URI" ]; then
+            echo "restore_ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "restore_ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::RESTORE_TEST_MONGODB_URI is missing; restore verification will be skipped."
+          fi
+      - name: Create encrypted database backup
+        if: steps.config.outputs.backup_ready == 'true'
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          BACKUP_OUTPUT: artifacts/notemap-mongodb-backup.enc
+        run: node scripts/backup-mongodb.js
+      - name: Restore into isolated test database and verify ownership
+        if: steps.config.outputs.restore_ready == 'true'
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          RESTORE_TEST_MONGODB_URI: ${{ secrets.RESTORE_TEST_MONGODB_URI }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          BACKUP_INPUT: artifacts/notemap-mongodb-backup.enc
+        run: node scripts/restore-check.js
+      - name: Store encrypted backup artifact
+        if: steps.config.outputs.backup_ready == 'true' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notemap-mongodb-backup-${{ github.run_id }}
+          path: artifacts/notemap-mongodb-backup.enc
+          if-no-files-found: error
+          retention-days: 30

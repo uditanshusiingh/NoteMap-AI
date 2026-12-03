@@ -357,6 +357,8 @@ export default function App() {
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState("");
   const [pdfPreviewTitle, setPdfPreviewTitle] = useState("");
   const [authUser, setAuthUser] = useState(null);
+  const [workspaceSyncStatus, setWorkspaceSyncStatus] = useState("idle");
+  const [workspaceSyncRetry, setWorkspaceSyncRetry] = useState(0);
   const [authMode, setAuthMode] = useState("login");
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
@@ -897,6 +899,98 @@ export default function App() {
       console.error("Failed to save settings:", error);
     }
   }, [settings]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!authUser?.id) {
+      setWorkspaceSyncStatus("idle");
+      return () => { cancelled = true; };
+    }
+
+    async function migrateWorkspace() {
+      setWorkspaceSyncStatus("syncing");
+      const owner = localStorage.getItem("notemap-workspace-owner");
+      const canMigrateLocal = !owner || owner === String(authUser.id);
+      const readArray = (key) => {
+        try {
+          const value = JSON.parse(localStorage.getItem(key) || "[]");
+          return Array.isArray(value) ? value : [];
+        } catch { return []; }
+      };
+      const readObject = (key) => {
+        try {
+          const value = JSON.parse(localStorage.getItem(key) || "{}");
+          return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+        } catch { return {}; }
+      };
+
+      try {
+        const response = await fetch("/api/workspace", {
+          method: canMigrateLocal ? "POST" : "GET",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          ...(canMigrateLocal ? {
+            body: JSON.stringify({
+              action: "migrate",
+              workspace: {
+                notes: readArray("notemap-notes"),
+                collections: readArray("notemap-collections"),
+                studyPlans: readArray("notemap-study-plans"),
+                quizAttempts: readArray("notemap-quiz-attempts"),
+                settings: readObject("notemap-settings"),
+                dailyGoal: Number(localStorage.getItem("notemap-daily-goal")) || 60,
+                notifications: readArray("notemap-notifications")
+              }
+            })
+          } : {})
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Cloud workspace migration failed.");
+        if (cancelled) return;
+        const cloud = payload.workspace || {};
+        setNotes(Array.isArray(cloud.notes) ? cloud.notes : []);
+        setCollections(Array.isArray(cloud.collections) ? cloud.collections : []);
+        setStudyPlans(Array.isArray(cloud.studyPlans) ? cloud.studyPlans : []);
+        setQuizAttempts(Array.isArray(cloud.quizAttempts) ? cloud.quizAttempts : []);
+        setSettings((previous) => ({ ...previous, ...(cloud.settings || {}) }));
+        setDailyStudyGoal(Number(cloud.dailyGoal) || 60);
+        setNotifications(Array.isArray(cloud.notifications) ? cloud.notifications : []);
+        localStorage.setItem("notemap-workspace-owner", String(authUser.id));
+        setWorkspaceSyncStatus("ready");
+      } catch (error) {
+        console.error("[WORKSPACE SYNC] Migration failed; keeping browser data:", error);
+        if (!cancelled) setWorkspaceSyncStatus("error");
+      }
+    }
+
+    migrateWorkspace();
+    return () => { cancelled = true; };
+  }, [authUser?.id, workspaceSyncRetry]);
+
+  useEffect(() => {
+    if (!authUser?.id || workspaceSyncStatus !== "ready") return undefined;
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/workspace", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            action: "replace",
+            workspace: { notes, collections, studyPlans, quizAttempts, settings, dailyGoal: dailyStudyGoal, notifications }
+          })
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          throw new Error(payload.error || "Cloud workspace save failed.");
+        }
+      } catch (error) {
+        console.error("[WORKSPACE SYNC] Auto-save failed; local data is preserved:", error);
+        setWorkspaceSyncStatus("error");
+      }
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [authUser?.id, workspaceSyncStatus, notes, collections, studyPlans, quizAttempts, settings, dailyStudyGoal, notifications]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", settings.theme);
@@ -2220,9 +2314,17 @@ export default function App() {
   async function downloadPdf(content = result, title = "Your Study Notes") {
     if (!content) return;
 
+    const guestPreview = !authUser;
+    const pdfContent = guestPreview ? String(content).slice(0, 5000) : content;
     const container = document.createElement("div");
 
     container.style.width = "794px";
+    if (guestPreview) {
+      // Clip the render surface before html2pdf captures it: guest PDFs are one-page previews only.
+      container.style.height = "980px";
+      container.style.maxHeight = "980px";
+      container.style.overflow = "hidden";
+    }
     container.style.padding = "42px";
     container.style.boxSizing = "border-box";
     container.style.background = "#ffffff";
@@ -2594,7 +2696,7 @@ export default function App() {
               )
             }}
           >
-            {content}
+            {pdfContent}
           </ReactMarkdown>
 
           <div
@@ -2689,8 +2791,8 @@ export default function App() {
       if (authUser) {
         await worker.save();
       } else {
-        // Guests receive a real one-page PDF preview only; the remaining pages are never sent to the browser.
-        for (let page = pdf.internal.getNumberOfPages(); page > 1; page -= 1) pdf.deletePage(page);
+        // The guest render surface is clipped before PDF creation; never create a multi-page guest PDF.
+        if (totalPages !== 1) throw new Error("Guest preview exceeded the one-page limit.");
         const previewUrl = URL.createObjectURL(pdf.output("blob"));
         setPdfPreviewUrl((previous) => {
           if (previous) URL.revokeObjectURL(previous);
@@ -4824,7 +4926,15 @@ export default function App() {
                 <div className="account-detail-row"><span>Workspace</span><strong>Personal</strong></div>
                 <div className="account-detail-row"><span>Plan</span><strong><i className="account-plan-dot" /> {isProActive ? "Pro (Active)" : "Free"}</strong></div>
                 <div className="account-detail-row"><span>Data storage</span><strong>This browser</strong></div>
-                <p className="account-notice">Your notes, collections and preferences are currently stored in this browser. Account sync and billing are not enabled.</p>
+                <p className="account-notice">{authUser
+              ? workspaceSyncStatus === "ready"
+                ? "Your notes, collections, study plans, quiz attempts and preferences are syncing with your NoteMap AI account."
+                : workspaceSyncStatus === "syncing"
+                  ? "Your account workspace is being securely synced. Keep this page open until sync completes."
+                  : workspaceSyncStatus === "error"
+                    ? <>Cloud sync is temporarily unavailable. Your browser data is preserved. <button type="button" className="account-sync-retry" onClick={() => setWorkspaceSyncRetry((value) => value + 1)}>Retry sync</button></>
+                    : "Your account workspace sync is being prepared."
+              : "Guest workspace data stays in this browser. Sign in to migrate it and sync across your devices."}</p>
               </section>
             </div>
 

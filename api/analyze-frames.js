@@ -1,6 +1,8 @@
 export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
+import { validateJpegDataUrl } from "../lib/file-validation.js";
+import { requireAuthenticatedFeature } from "../lib/plan-limits.js";
 
 const MAX_FRAMES = 6;
 const MAX_IMAGE_BYTES = 650_000;
@@ -50,13 +52,15 @@ export default async function handler(req, res) {
   }
   if (!enforceRequestBodySize(req, res, 3_900_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "video-frame-analysis", limit: 4 }))) return;
+  if (!(await requireAuthenticatedFeature(req, res))) return;
 
   const frames = Array.isArray(req.body?.frames) ? req.body.frames : [];
   if (!frames.length || frames.length > MAX_FRAMES) {
     return res.status(400).json({ error: "Provide between 1 and 6 extracted video frames." });
   }
-  if (frames.some((frame) => typeof frame !== "string" || !frame.startsWith("data:image/") || Buffer.byteLength(frame, "utf8") > MAX_IMAGE_BYTES)) {
-    return res.status(413).json({ error: "Each video frame must be a compressed image smaller than 650 KB." });
+  for (const frame of frames) {
+    const validation = validateJpegDataUrl(frame, { maxBytes: MAX_IMAGE_BYTES, maxPixels: 20_000_000 });
+    if (!validation.valid) return res.status(validation.status).json({ error: validation.error });
   }
 
   const failures = [];
