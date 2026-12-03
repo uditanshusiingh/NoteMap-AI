@@ -364,6 +364,7 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
+  const [pendingAuthPage, setPendingAuthPage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -407,8 +408,14 @@ export default function App() {
       setAuthUser(data.user);
       setAuthStatus("ready");
       setAuthModalOpen(false);
+      setAuthNotice("");
       if (pdfPreviewUrl) { URL.revokeObjectURL(pdfPreviewUrl); setPdfPreviewUrl(""); }
       setAuthPassword("");
+      if (pendingAuthPage) {
+        setPageHistory((previous) => [...previous, active]);
+        setActive(pendingAuthPage);
+        setPendingAuthPage("");
+      }
       if (authMode === "register") setSettings((previous) => ({ ...previous, profileName: data.user?.name || previous.profileName }));
     } catch (error) {
       setAuthError(error.message || "Something went wrong. Please try again.");
@@ -431,6 +438,7 @@ export default function App() {
     setAuthUser(null);
     setActive("Overview");
     setPageHistory([]);
+    setPendingAuthPage("");
     setAuthMode("login");
     setAuthPassword("");
     setAuthNotice("You have been signed out.");
@@ -953,6 +961,7 @@ export default function App() {
     // Guest access is intentionally limited to the Overview dashboard.
     // All other workspace pages require a signed-in account.
     if (!authUser && page !== "Overview") {
+      setPendingAuthPage(page);
       setAuthMode("login");
       setAuthError("");
       setAuthNotice("Sign in or create a free account to access this workspace feature.");
