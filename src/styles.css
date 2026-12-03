@@ -6714,8 +6714,6 @@ select:focus-visible,
 
 /* Guest access and one-page PDF preview gate */
 .auth-panel{position:relative}
-.auth-modal-close{position:absolute;top:17px;right:18px;width:30px;height:30px;border:0;border-radius:9px;background:#f2f2f9;color:#777b91;font-size:22px;line-height:1;cursor:pointer}
-.auth-modal-close:hover{background:#e8e6fb;color:#6256dc}
 .guest-signin-link{margin:0 12px 14px;width:calc(100% - 24px);color:#6559dc!important;background:rgba(113,100,233,.08)!important;border:1px solid rgba(113,100,233,.15)!important;border-radius:10px}
 .guest-pdf-modal{width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 36px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e8e8f1;border-radius:18px;background:#fff;box-shadow:0 25px 90px #10152b35}
 .guest-pdf-modal .note-preview-header{padding:20px 22px 14px;flex:none}
@@ -6741,21 +6739,21 @@ select:focus-visible,
 .auth-back-button{display:inline-flex;align-items:center;gap:8px;border:1px solid #e7e8f1;background:#fff;color:#626980;border-radius:9px;padding:8px 12px;font:600 12px "DM Sans",sans-serif;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
 .auth-back-button:hover{background:#f3f1ff;border-color:#d9d4ff;color:#6658e8}
 .auth-brand-wrap .auth-brand{display:inline-flex}
-.dark-theme .auth-screen{background:#0b1220;color:#e5e7eb}
-.dark-theme .auth-screen .auth-panel{background:#151f30;border-color:#29364a;color:#e5e7eb;box-shadow:0 24px 70px #0005}
-.dark-theme .auth-screen .auth-panel-top,.dark-theme .auth-screen .auth-form-heading p,.dark-theme .auth-screen .auth-terms{color:#9ba9bd}
-.dark-theme .auth-screen .auth-form-heading h2{color:#f3f6fb}
-.dark-theme .auth-screen .auth-secure{color:#aab8cc}
-.dark-theme .auth-screen .auth-tabs{background:#0e1726;border-color:#29364a}
-.dark-theme .auth-screen .auth-tabs button{color:#aab6c8}
-.dark-theme .auth-screen .auth-tabs button.active{background:#29334a;color:#c7c0ff;box-shadow:0 2px 8px #0003}
-.dark-theme .auth-screen .auth-form label{color:#c7d0de}
-.dark-theme .auth-screen .auth-input-wrap{background:#0e1726;border-color:#344258;color:#9ba9bd}
-.dark-theme .auth-screen .auth-input-wrap input{background:transparent;color:#f3f6fb}
-.dark-theme .auth-screen .auth-input-wrap input::placeholder{color:#718096}
-.dark-theme .auth-screen .auth-back-button{background:#182438;border-color:#344258;color:#d0d8e5}
-.dark-theme .auth-screen .auth-back-button:hover{background:#29334a;border-color:#655bd0;color:#d5d0ff}
-.dark-theme .auth-screen .auth-password-hint,.dark-theme .auth-screen .auth-story-footer{color:#9ba9bd}
-.dark-theme .auth-screen .auth-setup-note{background:#302719;border-color:#66502a;color:#f2d8a6}
-.dark-theme .auth-screen .auth-setup-note p{color:#d8c49d}
+.auth-screen.dark-theme{background:#0b1220;color:#e5e7eb}
+.auth-screen.dark-theme .auth-panel{background:#151f30;border-color:#29364a;color:#e5e7eb;box-shadow:0 24px 70px #0005}
+.auth-screen.dark-theme .auth-panel-top,.auth-screen.dark-theme .auth-form-heading p,.auth-screen.dark-theme .auth-terms{color:#9ba9bd}
+.auth-screen.dark-theme .auth-form-heading h2{color:#f3f6fb}
+.auth-screen.dark-theme .auth-secure{color:#aab8cc}
+.auth-screen.dark-theme .auth-tabs{background:#0e1726;border-color:#29364a}
+.auth-screen.dark-theme .auth-tabs button{color:#aab6c8}
+.auth-screen.dark-theme .auth-tabs button.active{background:#29334a;color:#c7c0ff;box-shadow:0 2px 8px #0003}
+.auth-screen.dark-theme .auth-form label{color:#c7d0de}
+.auth-screen.dark-theme .auth-input-wrap{background:#0e1726;border-color:#344258;color:#9ba9bd}
+.auth-screen.dark-theme .auth-input-wrap input{background:transparent;color:#f3f6fb}
+.auth-screen.dark-theme .auth-input-wrap input::placeholder{color:#718096}
+.auth-screen.dark-theme .auth-back-button{background:#182438;border-color:#344258;color:#d0d8e5}
+.auth-screen.dark-theme .auth-back-button:hover{background:#29334a;border-color:#655bd0;color:#d5d0ff}
+.auth-screen.dark-theme .auth-password-hint,.auth-screen.dark-theme .auth-story-footer{color:#9ba9bd}
+.auth-screen.dark-theme .auth-setup-note{background:#302719;border-color:#66502a;color:#f2d8a6}
+.auth-screen.dark-theme .auth-setup-note p{color:#d8c49d}
 @media(max-width:760px){.auth-brand-wrap{gap:13px}.auth-screen .auth-layout{padding-top:18px}}
