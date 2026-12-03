@@ -39,8 +39,9 @@ test("rejects non-JPEG and malformed image data URLs", () => {
 });
 
 test("rejects truncated JPEG data without an end marker", () => {
-  const encoded = makeJpeg().replace(/..$/, "");
-  const result = validateJpegDataUrl(encoded);
+  const full = Buffer.from(makeJpeg().split(",")[1], "base64");
+  const truncated = "data:image/jpeg;base64," + full.subarray(0, -2).toString("base64");
+  const result = validateJpegDataUrl(truncated);
   assert.equal(result.valid, false);
   assert.equal(result.status, 422);
 });
