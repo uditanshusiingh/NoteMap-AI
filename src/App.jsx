@@ -4737,7 +4737,7 @@ export default function App() {
                 <h1>Profile</h1>
                 <p>Manage your personal identity and see your learning workspace at a glance.</p>
               </div>
-              <span className="account-plan-pill">FREE PLAN</span>
+              <span className="account-plan-pill">{isProActive ? "PRO PLAN · ACTIVE" : "FREE PLAN"}</span>
             </div>
 
             <div className="account-hero-card">
@@ -4855,7 +4855,7 @@ export default function App() {
                     </>
                   ) : (
                     <>
-                      <button type="button" className="pro-primary-button" onClick={startProCheckout} disabled={proPaymentBusy || !proCheckoutInfo?.enabled}>{proPaymentBusy ? "Opening secure checkout…" : proCheckoutInfo?.enabled ? "Upgrade to Pro · " + new Intl.NumberFormat("en-IN", { style: "currency", currency: proCheckoutInfo.currency, maximumFractionDigits: 0 }).format(proCheckoutInfo.amount / 100) : "Pro checkout unavailable"} <FiZap /></button>
+                      <button type="button" className="pro-primary-button" onClick={startProCheckout} disabled={proPaymentBusy || !proCheckoutInfo?.enabled}>{proPaymentBusy ? "Opening secure checkout…" : proCheckoutInfo?.enabled ? "Upgrade to Pro · " + new Intl.NumberFormat("en-IN", { style: "currency", currency: proCheckoutInfo.currency, maximumFractionDigits: 2 }).format(proCheckoutInfo.amount / 100) : "Pro checkout unavailable"} <FiZap /></button>
                       <span>{proCheckoutInfo?.enabled ? "30-day Pro access · Secure payment powered by Razorpay." : "Pro checkout will be available after Razorpay is configured."}</span>
                     </>
                   )}
