@@ -7,7 +7,7 @@ import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from 
 
 const COOKIE_NAME = "notemap_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
-const EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function cookieOptions() {
   return [`${COOKIE_NAME}=`, "Path=/", "HttpOnly", "SameSite=Lax",
