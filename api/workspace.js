@@ -3,6 +3,8 @@ import { WorkspaceData } from "../lib/models.js";
 import { getAuthenticatedUser } from "./auth.js";
 import { enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 
+export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
+
 const ARRAY_FIELDS = ["notes", "collections", "studyPlans", "quizAttempts", "notifications"];
 const MAX_ITEMS = { notes: 500, collections: 200, studyPlans: 200, quizAttempts: 1000, notifications: 500 };
 
@@ -28,7 +30,7 @@ function validateSnapshot(input) {
   if (!Number.isInteger(dailyGoal) || dailyGoal < 1 || dailyGoal > 1440)
     return { error: "Daily study goal must be between 1 and 1440 minutes." };
   result.dailyGoal = dailyGoal;
-  if (Buffer.byteLength(JSON.stringify(result), "utf8") > 6_500_000)
+  if (Buffer.byteLength(JSON.stringify(result), "utf8") > 3_500_000)
     return { error: "Workspace data is too large to sync in one request." };
   return { value: result };
 }
@@ -62,7 +64,7 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
-  if (req.method === "POST" && !enforceRequestBodySize(req, res, 7_000_000)) return;
+  if (req.method === "POST" && !enforceRequestBodySize(req, res, 3_900_000)) return;
 
   try {
     const user = await getAuthenticatedUser(req);
