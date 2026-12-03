@@ -365,6 +365,7 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
   const [pendingAuthPage, setPendingAuthPage] = useState("");
+  const isProActive = Boolean(authUser?.plan === "pro" && authUser?.subscriptionStatus === "active");
 
   useEffect(() => {
     let active = true;
@@ -2989,21 +2990,24 @@ export default function App() {
         </button>
 
         <div className="sidebar-bottom">
-          <div className="upgrade-card">
-            <div className="upgrade-icon">
-              <FiZap />
+          {!isProActive && (
+            <div className="upgrade-card">
+              <div className="upgrade-icon">
+                <FiZap />
+              </div>
+
+              <strong>Study without limits</strong>
+
+              <p>
+                Free plan: 5 AI notes, 3 diagrams and 3 quizzes per day.
+                Upgrade to Pro for higher limits when subscriptions launch.
+              </p>
+
+              <button type="button" onClick={() => navigateTo("Pro")}>
+                Explore Pro
+              </button>
             </div>
-
-            <strong>Study without limits</strong>
-
-            <p>
-              Unlock more AI notes and smarter revision.
-            </p>
-
-            <button type="button" onClick={() => navigateTo("Pro")}>
-              Explore Pro
-            </button>
-          </div>
+          )}
 
           <button
             className="profile profile-card"
@@ -3029,7 +3033,7 @@ export default function App() {
               <small>{authUser?.email || "Guest workspace"}</small>
             </span>
 
-            <span className="profile-plan">{authUser?.plan === "pro" ? "PRO" : "FREE"}</span>
+            <span className="profile-plan">{isProActive ? "PRO" : "FREE"}</span>
           </button>
           {authUser && <button className="auth-signout-link" type="button" onClick={signOut}>Sign out <FiArrowLeft /></button>}
         </div>
@@ -4731,7 +4735,7 @@ export default function App() {
               <section className="account-panel">
                 <div className="account-panel-heading"><div><h3>Workspace details</h3><p>Current workspace and subscription information.</p></div><span className="account-panel-icon"><FiGrid /></span></div>
                 <div className="account-detail-row"><span>Workspace</span><strong>Personal</strong></div>
-                <div className="account-detail-row"><span>Plan</span><strong><i className="account-plan-dot" /> {authUser?.plan === "pro" ? "Pro" : "Free"}</strong></div>
+                <div className="account-detail-row"><span>Plan</span><strong><i className="account-plan-dot" /> {isProActive ? "Pro (Active)" : "Free"}</strong></div>
                 <div className="account-detail-row"><span>Data storage</span><strong>This browser</strong></div>
                 <p className="account-notice">Your notes, collections and preferences are currently stored in this browser. Account sync and billing are not enabled.</p>
               </section>
@@ -4757,8 +4761,17 @@ export default function App() {
                 <h1>Study without limits.<br /><span>Learn without boundaries.</span></h1>
                 <p>Unlock a smarter way to learn with more AI-powered notes, deeper explanations and revision tools built around your goals.</p>
                 <div className="pro-hero-actions">
-                  <button type="button" className="pro-primary-button" disabled>Pro payments coming soon <FiZap /></button>
-                  <span>Premium plans are coming soon</span>
+                  {isProActive ? (
+                    <>
+                      <button type="button" className="pro-primary-button" disabled><FiCheckCircle /> Pro is active</button>
+                      <span>Your active subscription unlocks Pro access.</span>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="pro-primary-button" disabled>Pro payments coming soon <FiZap /></button>
+                      <span>Premium plans are coming soon. Your Free plan remains available.</span>
+                    </>
+                  )}
                 </div>
                 <div className="pro-trust-points">
                   <span><FiCheckCircle /> Learn at your own pace</span>
