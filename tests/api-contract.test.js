@@ -27,11 +27,11 @@ for (const [name, handler] of [["notes", generateHandler], ["questions", answerH
   });
 }
 
-test("Question Solver rejects too-short input before provider access", async () => {
+test("Question Solver requires an authenticated session before processing AI input", async () => {
   const res = responseMock();
   await answerHandler(request("POST", { questions: "short" }), res);
-  assert.equal(res.statusCode, 400);
-  assert.match(res.body.error, /question list/i);
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body.code, "AUTHENTICATION_REQUIRED");
 });
 
 test("Question Solver rejects oversized request bodies before AI provider access", async () => {
