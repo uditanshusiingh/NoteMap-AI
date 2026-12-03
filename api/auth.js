@@ -38,7 +38,7 @@ function readCookie(req, name) {
 }
 
 function publicUser(user) {
-  const active = user.plan === "pro" && user.subscriptionStatus === "active" && (!user.subscriptionExpiresAt || new Date(user.subscriptionExpiresAt) > new Date());
+  const active = user.plan === "pro" && user.subscriptionStatus === "active" && user.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
   return { id: String(user._id), name: user.name, email: user.email, plan: active ? "pro" : "free", subscriptionStatus: active ? "active" : "inactive", subscriptionExpiresAt: active ? user.subscriptionExpiresAt : null, createdAt: user.createdAt };
 }
 
