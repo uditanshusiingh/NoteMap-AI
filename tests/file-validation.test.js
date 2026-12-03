@@ -38,6 +38,13 @@ test("rejects non-JPEG and malformed image data URLs", () => {
   assert.equal(validateJpegDataUrl("data:image/jpeg;base64,not-base64!").valid, false);
 });
 
+test("rejects truncated JPEG data without an end marker", () => {
+  const encoded = makeJpeg().replace(/..$/, "");
+  const result = validateJpegDataUrl(encoded);
+  assert.equal(result.valid, false);
+  assert.equal(result.status, 422);
+});
+
 test("rejects JPEG dimensions above the pixel limit", () => {
   const result = validateJpegDataUrl(makeJpeg(6000, 4000), { maxPixels: 20_000_000 });
   assert.equal(result.valid, false);
