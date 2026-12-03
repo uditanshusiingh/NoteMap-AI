@@ -365,10 +365,14 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
   const [pendingAuthPage, setPendingAuthPage] = useState("");
+  const [proCheckoutInfo, setProCheckoutInfo] = useState(null);
+  const [proPaymentBusy, setProPaymentBusy] = useState(false);
+  const [proPaymentMessage, setProPaymentMessage] = useState("");
   const isProActive = Boolean(authUser?.plan === "pro" && authUser?.subscriptionStatus === "active");
 
   useEffect(() => {
     let active = true;
+    fetch("/api/pro-checkout", { headers: { Accept: "application/json" } }).then((response) => response.json()).then((data) => { if (active && data.enabled) setProCheckoutInfo(data); }).catch(() => {});
     fetch("/api/auth", { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
