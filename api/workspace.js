@@ -1,7 +1,7 @@
 import { connectDB } from "../lib/db.js";
 import { WorkspaceData } from "../lib/models.js";
 import { getAuthenticatedUser } from "./auth.js";
-import { enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
+import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 
 export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 
@@ -65,6 +65,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed." });
   }
   if (req.method === "POST" && !enforceRequestBodySize(req, res, 3_900_000)) return;
+  if (!(await enforceRateLimit(req, res, { scope: "workspace-sync", limit: 30, windowMs: 60_000 }))) return;
 
   try {
     const user = await getAuthenticatedUser(req);
