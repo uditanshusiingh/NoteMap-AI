@@ -37,7 +37,7 @@ function readCookie(req, name) {
 }
 
 function publicUser(user) {
-  return { id: String(user._id), name: user.name, email: user.email, createdAt: user.createdAt };
+  return { id: String(user._id), name: user.name, email: user.email, plan: user.plan === "pro" && user.subscriptionStatus === "active" ? "pro" : "free", createdAt: user.createdAt };
 }
 
 function issueSession(user, res) {
@@ -74,6 +74,8 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") {
     try {
+      const token = readCookie(req, COOKIE_NAME);
+      if (!token) return res.status(200).json({ authenticated: false, user: null });
       if (!process.env.MONGODB_URI || !process.env.AUTH_JWT_SECRET || process.env.AUTH_JWT_SECRET.length < 32) {
         return res.status(503).json({ error: "Account service needs MONGODB_URI and an AUTH_JWT_SECRET of at least 32 characters." });
       }
