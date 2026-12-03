@@ -4855,8 +4855,8 @@ export default function App() {
                     </>
                   ) : (
                     <>
-                      <button type="button" className="pro-primary-button" disabled>Pro payments coming soon <FiZap /></button>
-                      <span>Premium plans are coming soon. Your Free plan remains available.</span>
+                      <button type="button" className="pro-primary-button" onClick={startProCheckout} disabled={proPaymentBusy || !proCheckoutInfo?.enabled}>{proPaymentBusy ? "Opening secure checkout…" : proCheckoutInfo?.enabled ? "Upgrade to Pro · " + new Intl.NumberFormat("en-IN", { style: "currency", currency: proCheckoutInfo.currency, maximumFractionDigits: 0 }).format(proCheckoutInfo.amount / 100) : "Pro checkout unavailable"} <FiZap /></button>
+                      <span>{proCheckoutInfo?.enabled ? "30-day Pro access · Secure payment powered by Razorpay." : "Pro checkout will be available after Razorpay is configured."}</span>
                     </>
                   )}
                 </div>
@@ -4911,17 +4911,18 @@ export default function App() {
             </div>
 
             <div className="pro-launch-banner">
-              <div><span>COMING SOON</span><h2>Your next level of learning is on the way.</h2><p>We're shaping a Pro experience that helps you study smarter. Pricing and plan details will be shared soon.</p></div>
-              <button type="button" disabled>Pro plans coming soon <FiZap /></button>
+              <div><span>{isProActive ? "SUBSCRIPTION ACTIVE" : "FLEXIBLE ACCESS"}</span><h2>{isProActive ? "Your Pro learning space is unlocked." : "Upgrade when you are ready."}</h2><p>{isProActive ? "Your Pro access is valid until " + (authUser.subscriptionExpiresAt ? new Date(authUser.subscriptionExpiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "your subscription ends") + "." : "A successful, verified Razorpay payment activates Pro for 30 days. Your existing notes remain yours."}</p></div>
+              <button type="button" onClick={startProCheckout} disabled={isProActive || proPaymentBusy || !proCheckoutInfo?.enabled}>{isProActive ? "Pro is active" : proPaymentBusy ? "Please wait…" : "Upgrade securely"} <FiZap /></button>
             </div>
+            {proPaymentMessage && <div className="pro-payment-message" role="status">{proPaymentMessage}</div>}
 
             <div className="pro-faq-section">
               <div className="pro-section-heading compact"><span>GOOD TO KNOW</span><h2>Frequently asked questions</h2></div>
               <div className="pro-faq-list">
                 <details><summary>Can I continue using NoteMap AI for free?</summary><p>Yes. Your existing free workspace and its core features will remain available.</p></details>
-                <details><summary>Is NoteMap AI Pro available right now?</summary><p>Not yet. This page is an early preview. Subscription plans and upgrade functionality will be announced later.</p></details>
+                <details><summary>How long does Pro access last?</summary><p>Each successful payment activates 30 days of Pro access. A new successful payment extends the expiry from the current end date.</p></details>
                 <details><summary>Will I lose my notes if I don't upgrade?</summary><p>No. Your existing notes and saved learning material will remain part of your workspace.</p></details>
-                <details><summary>How will billing and subscriptions work?</summary><p>Plan pricing, payment methods, billing controls and cancellation details will be provided when Pro launches.</p></details>
+                <details><summary>How is my payment verified?</summary><p>NoteMap AI verifies the Razorpay payment signature and captured payment on the server. Signed webhooks provide an additional payment confirmation path.</p></details>
               </div>
             </div>
           </section>
