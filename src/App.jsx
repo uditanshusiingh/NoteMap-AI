@@ -354,6 +354,8 @@ function splitQuestionAnswerSections(markdown) {
 export default function App() {
   const [authStatus, setAuthStatus] = useState("checking");
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState("");
+  const [pdfPreviewTitle, setPdfPreviewTitle] = useState("");
   const [authUser, setAuthUser] = useState(null);
   const [authMode, setAuthMode] = useState("login");
   const [authName, setAuthName] = useState("");
@@ -2549,7 +2551,18 @@ export default function App() {
         );
       }
 
-      await worker.save();
+      if (authUser) {
+        await worker.save();
+      } else {
+        // Guests receive a real one-page PDF preview only; the remaining pages are never sent to the browser.
+        for (let page = pdf.internal.getNumberOfPages(); page > 1; page -= 1) pdf.deletePage(page);
+        const previewUrl = URL.createObjectURL(pdf.output("blob"));
+        setPdfPreviewUrl((previous) => {
+          if (previous) URL.revokeObjectURL(previous);
+          return previewUrl;
+        });
+        setPdfPreviewTitle(title || "Your Study Notes");
+      }
     } catch (error) {
       console.error("PDF generation failed:", error);
       alert("PDF generate nahi ho payi. Please try again.");
@@ -5054,6 +5067,16 @@ export default function App() {
                 <span>{previewNote.date || "Recently added"}</span>
                 <button type="button" onClick={() => setPreviewNote(null)}>Close reader</button>
               </div>
+            </section>
+          </div>
+        )}
+
+        {pdfPreviewUrl && (
+          <div className="note-preview-backdrop guest-pdf-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { URL.revokeObjectURL(pdfPreviewUrl); setPdfPreviewUrl(""); } }}>
+            <section className="guest-pdf-modal" role="dialog" aria-modal="true" aria-labelledby="guest-pdf-title">
+              <div className="note-preview-header"><div><div className="section-kicker">GUEST PDF PREVIEW · PAGE 1</div><h2 id="guest-pdf-title">{pdfPreviewTitle}</h2><p>Preview the first page. Sign in to unlock the rest of your study material.</p></div><button type="button" className="note-preview-close" onClick={() => { URL.revokeObjectURL(pdfPreviewUrl); setPdfPreviewUrl(""); }} aria-label="Close PDF preview">×</button></div>
+              <iframe className="guest-pdf-frame" src={pdfPreviewUrl + "#page=1&toolbar=0"} title="First page PDF preview" />
+              <div className="guest-pdf-lock"><span className="guest-pdf-lock-icon"><FiCheckCircle /></span><div><strong>Page 2 and the remaining pages are locked</strong><p>Create a free account or sign in to continue reading and use your Free plan workspace.</p></div><div className="guest-pdf-actions"><button type="button" onClick={() => { setAuthMode("login"); setAuthModalOpen(true); }}>Sign in</button><button type="button" onClick={() => { setAuthMode("register"); setAuthModalOpen(true); }}>Create free account</button></div></div>
             </section>
           </div>
         )}
