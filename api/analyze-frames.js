@@ -2,6 +2,7 @@ export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 import { validateJpegDataUrl } from "../lib/file-validation.js";
+import { requireAuthenticatedFeature } from "../lib/plan-limits.js";
 
 const MAX_FRAMES = 6;
 const MAX_IMAGE_BYTES = 650_000;
@@ -51,6 +52,7 @@ export default async function handler(req, res) {
   }
   if (!enforceRequestBodySize(req, res, 3_900_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "video-frame-analysis", limit: 4 }))) return;
+  if (!(await requireAuthenticatedFeature(req, res))) return;
 
   const frames = Array.isArray(req.body?.frames) ? req.body.frames : [];
   if (!frames.length || frames.length > MAX_FRAMES) {
