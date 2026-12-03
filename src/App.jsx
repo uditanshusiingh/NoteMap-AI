@@ -407,6 +407,7 @@ export default function App() {
       setAuthUser(data.user);
       setAuthStatus("ready");
       setAuthModalOpen(false);
+      if (pdfPreviewUrl) { URL.revokeObjectURL(pdfPreviewUrl); setPdfPreviewUrl(""); }
       setAuthPassword("");
       if (authMode === "register") setSettings((previous) => ({ ...previous, profileName: data.user?.name || previous.profileName }));
     } catch (error) {
@@ -4755,7 +4756,9 @@ export default function App() {
               <div className="pro-comparison-table">
                 <div className="pro-comparison-row pro-comparison-header"><span>FEATURE</span><strong>FREE</strong><strong className="pro-column-highlight">PRO <FiZap /></strong></div>
                 <div className="pro-comparison-row"><span>Study notes and library</span><strong><FiCheckCircle /></strong><strong className="pro-column-highlight"><FiCheckCircle /></strong></div>
-                <div className="pro-comparison-row"><span>AI note generation</span><strong>Included</strong><strong className="pro-column-highlight">More access*</strong></div>
+                <div className="pro-comparison-row"><span>AI note generation</span><strong>5 per day</strong><strong className="pro-column-highlight">Higher limits*</strong></div>
+                <div className="pro-comparison-row"><span>AI diagrams</span><strong>3 per day</strong><strong className="pro-column-highlight">Higher limits*</strong></div>
+                <div className="pro-comparison-row"><span>Practice quizzes</span><strong>3 per day</strong><strong className="pro-column-highlight">Higher limits*</strong></div>
                 <div className="pro-comparison-row"><span>Revision tools</span><strong>Core tools</strong><strong className="pro-column-highlight">Enhanced*</strong></div>
                 <div className="pro-comparison-row"><span>Advanced learning features</span><strong>—</strong><strong className="pro-column-highlight">Planned*</strong></div>
               </div>
