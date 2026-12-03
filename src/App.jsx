@@ -2312,9 +2312,17 @@ export default function App() {
   async function downloadPdf(content = result, title = "Your Study Notes") {
     if (!content) return;
 
+    const guestPreview = !authUser;
+    const pdfContent = guestPreview ? String(content).slice(0, 5000) : content;
     const container = document.createElement("div");
 
     container.style.width = "794px";
+    if (guestPreview) {
+      // Clip the render surface before html2pdf captures it: guest PDFs are one-page previews only.
+      container.style.height = "980px";
+      container.style.maxHeight = "980px";
+      container.style.overflow = "hidden";
+    }
     container.style.padding = "42px";
     container.style.boxSizing = "border-box";
     container.style.background = "#ffffff";
@@ -2686,7 +2694,7 @@ export default function App() {
               )
             }}
           >
-            {content}
+            {pdfContent}
           </ReactMarkdown>
 
           <div
@@ -2781,8 +2789,8 @@ export default function App() {
       if (authUser) {
         await worker.save();
       } else {
-        // Guests receive a real one-page PDF preview only; the remaining pages are never sent to the browser.
-        for (let page = pdf.internal.getNumberOfPages(); page > 1; page -= 1) pdf.deletePage(page);
+        // The guest render surface is clipped before PDF creation; never create a multi-page guest PDF.
+        if (totalPages !== 1) throw new Error("Guest preview exceeded the one-page limit.");
         const previewUrl = URL.createObjectURL(pdf.output("blob"));
         setPdfPreviewUrl((previous) => {
           if (previous) URL.revokeObjectURL(previous);
