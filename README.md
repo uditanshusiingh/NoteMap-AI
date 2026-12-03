@@ -268,3 +268,16 @@ For bug reports, include reproduction steps, expected behavior, actual behavior,
 ## License
 
 No license file is currently included in this repository. Until a license is added, the default copyright rules apply and reuse is not automatically granted.
+
+
+## Razorpay Pro checkout setup
+
+Configure these server-side Vercel Environment Variables for production (never expose the secret values in frontend code):
+
+- `RAZORPAY_KEY_ID` — Razorpay Key ID.
+- `RAZORPAY_KEY_SECRET` — Razorpay API secret used for order/payment verification.
+- `RAZORPAY_WEBHOOK_SECRET` — a separate webhook signing secret configured in the Razorpay Dashboard.
+- `RAZORPAY_PRO_AMOUNT_PAISE` — Pro price in paise (for example, `49900` means INR 499). The amount is read only by the server; clients cannot choose it.
+- `RAZORPAY_CURRENCY` — optional; defaults to `INR`.
+
+Set the Razorpay webhook URL to `https://YOUR_DOMAIN/api/razorpay-webhook` and subscribe to `payment.captured` and `order.paid` events. Use the same webhook secret in the Vercel variable. The checkout creates a server-priced Razorpay order, verifies the checkout signature and captured payment on the server, and also reconciles signed webhooks. Successful payment grants 30 days of Pro access; another successful payment extends the current expiry. The app downgrades expired or expiry-less Pro accounts to Free during authenticated session checks. This is a 30-day prepaid renewal flow, not automatic recurring billing.
