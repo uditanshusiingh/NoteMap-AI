@@ -429,6 +429,8 @@ export default function App() {
       console.error("Sign out request failed:", error);
     }
     setAuthUser(null);
+    setActive("Overview");
+    setPageHistory([]);
     setAuthMode("login");
     setAuthPassword("");
     setAuthNotice("You have been signed out.");
@@ -948,6 +950,17 @@ export default function App() {
   }
 
   function navigateTo(page) {
+    // Guest access is intentionally limited to the Overview dashboard.
+    // All other workspace pages require a signed-in account.
+    if (!authUser && page !== "Overview") {
+      setAuthMode("login");
+      setAuthError("");
+      setAuthNotice("Sign in or create a free account to access this workspace feature.");
+      setAuthModalOpen(true);
+      setMobileNav(false);
+      return;
+    }
+
     if (page !== active) setPageHistory((previous) => [...previous, active]);
     setActive(page);
     setMobileNav(false);
@@ -1348,7 +1361,9 @@ export default function App() {
       };
 
       setNotes((previous) => [newNote, ...previous]);
-      navigateTo("My notes");
+      // Keep guests on the public dashboard after generation; signed-in users
+      // can continue into their private notes library.
+      if (authUser) navigateTo("My notes");
       setGenerationStatus("Your notes are ready!");
     } catch (error) {
       let message;
