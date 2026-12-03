@@ -2798,7 +2798,7 @@ export default function App() {
 
   if (authModalOpen) {
     return (
-      <main className="auth-screen">
+      <main className={`auth-screen ${settings.theme === "dark" ? "dark-theme" : ""}`}>
         <div className="auth-decoration auth-decoration-one" /><div className="auth-decoration auth-decoration-two" />
         <section className="auth-layout">
           <div className="auth-story">
