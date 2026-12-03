@@ -2985,7 +2985,7 @@ export default function App() {
 
             <span className="profile-plan">{authUser?.plan === "pro" ? "PRO" : "FREE"}</span>
           </button>
-          {authUser ? <button className="auth-signout-link" type="button" onClick={signOut}>Sign out <FiArrowLeft /></button> : }
+          {authUser && <button className="auth-signout-link" type="button" onClick={signOut}>Sign out <FiArrowLeft /></button>}
         </div>
       </aside>
 
