@@ -3574,14 +3574,25 @@ export default function App() {
                   spellCheck="false"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      !event.shiftKey &&
+                      !event.nativeEvent.isComposing
+                    ) {
+                      event.preventDefault();
+                      if (!busy) generate();
+                    }
+                  }}
                   placeholder="https://www.youtube.com/watch?v=..."
                   aria-label="YouTube video URL"
+                  aria-describedby="youtube-video-url-help"
                   disabled={busy}
                 />
 
                 <span className="input-hint"><FiCheckCircle /> YouTube link</span>
               </div>
-              <p className="youtube-field-help">Paste a video link from YouTube. We’ll turn its content into structured study notes.</p>
+              <p className="youtube-field-help" id="youtube-video-url-help">Paste a video link from YouTube and press Enter to generate notes, or use the Generate notes button. We’ll turn its content into structured study notes.</p>
 
               <div className="generator-subject-field">
                 <label className="field-label" htmlFor="note-subject">SUBJECT / TOPIC <span>OPTIONAL</span></label>
