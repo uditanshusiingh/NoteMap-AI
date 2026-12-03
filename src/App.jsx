@@ -558,6 +558,14 @@ export default function App() {
     };
   }, [mobileNav]);
 
+  const [sidebarVisible, setSidebarVisible] = useState(() => {
+    try {
+      return localStorage.getItem("notemap-sidebar-visible") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
   // Close an expanded sidebar whenever the user clicks outside it.
   useEffect(() => {
     if (!mobileNav && !sidebarVisible) return;
@@ -578,13 +586,6 @@ export default function App() {
     return () => document.removeEventListener("pointerdown", closeSidebarOnOutsideClick);
   }, [mobileNav, sidebarVisible]);
 
-  const [sidebarVisible, setSidebarVisible] = useState(() => {
-    try {
-      return localStorage.getItem("notemap-sidebar-visible") !== "false";
-    } catch {
-      return true;
-    }
-  });
   const [search, setSearch] = useState("");
   const [noteSort, setNoteSort] = useState("newest");
   const [noteView, setNoteView] = useState(() => {
