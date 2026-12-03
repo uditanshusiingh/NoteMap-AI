@@ -6757,3 +6757,13 @@ select:focus-visible,
 .auth-screen.dark-theme .auth-setup-note{background:#302719;border-color:#66502a;color:#f2d8a6}
 .auth-screen.dark-theme .auth-setup-note p{color:#d8c49d}
 @media(max-width:760px){.auth-brand-wrap{gap:13px}.auth-screen .auth-layout{padding-top:18px}}
+
+
+/* Keep topbar utilities anchored to the right, regardless of sidebar state. */
+.topbar { width: 100%; min-width: 0; }
+.topbar .top-actions { margin-left: auto; flex: 0 0 auto; justify-content: flex-end; min-width: 0; }
+.topbar .search-box, .topbar .theme-toggle, .topbar .notification-wrapper, .topbar .top-avatar-button { flex-shrink: 0; }
+.topbar .search-box { max-width: min(220px, 28vw); }
+@media (max-width: 760px) {
+  .topbar .top-actions { margin-left: auto; gap: 12px; }
+}
