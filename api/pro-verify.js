@@ -25,7 +25,7 @@ export default async function handler(req, res) {
     const order = await PaymentOrder.findOne({ razorpayOrderId: orderId, userId: user._id }).lean();
     if (!order) return res.status(404).json({ error: "This payment order does not belong to your account." });
     if (order.status === "paid") return res.status(200).json({ ok: true, activated: true });
-    if (order.status !== "created" || order.expiresAt <= new Date()) return res.status(409).json({ error: "This checkout session has expired. Please start again." });
+    if (order.status !== "created") return res.status(409).json({ error: "This payment order is no longer available." });
     const payment = await razorpayRequest("payments/" + paymentId);
     if (payment.order_id !== orderId || payment.status !== "captured" || Number(payment.amount) !== order.amount || payment.currency !== order.currency) {
       return res.status(409).json({ error: "Payment is not captured or does not match this order." });
