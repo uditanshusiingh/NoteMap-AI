@@ -353,6 +353,7 @@ function splitQuestionAnswerSections(markdown) {
 
 export default function App() {
   const [authStatus, setAuthStatus] = useState("checking");
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authUser, setAuthUser] = useState(null);
   const [authMode, setAuthMode] = useState("login");
   const [authName, setAuthName] = useState("");
@@ -403,6 +404,7 @@ export default function App() {
       if (!response.ok) throw new Error(data.error || "Unable to sign in. Please try again.");
       setAuthUser(data.user);
       setAuthStatus("ready");
+      setAuthModalOpen(false);
       setAuthPassword("");
       if (authMode === "register") setSettings((previous) => ({ ...previous, profileName: data.user?.name || previous.profileName }));
     } catch (error) {
@@ -2780,11 +2782,7 @@ export default function App() {
     }
   };
 
-  if (authStatus === "checking") {
-    return <div className="auth-screen"><div className="auth-loading-card"><span className="auth-brand-mark"><FiBookOpen /></span><strong>NoteMap AI</strong><span className="auth-spinner" /><p>Checking your secure workspace...</p></div></div>;
-  }
-
-  if (!authUser) {
+  if (authModalOpen) {
     return (
       <main className="auth-screen">
         <div className="auth-decoration auth-decoration-one" /><div className="auth-decoration auth-decoration-two" />
@@ -2805,6 +2803,7 @@ export default function App() {
           </div>
           <section className="auth-panel">
             <div className="auth-panel-top"><span>WELCOME TO NOTEMAP AI</span><span className="auth-secure"><FiCheckCircle /> Secure account</span></div>
+            <button type="button" className="auth-modal-close" onClick={() => { setAuthModalOpen(false); setAuthError(""); }} aria-label="Close sign in">×</button>
             <div className="auth-form-heading"><h2>{authMode === "register" ? "Create your account" : "Welcome back"}</h2><p>{authMode === "register" ? "Start building your personal learning space." : "Sign in to continue your learning journey."}</p></div>
             <div className="auth-tabs" role="tablist" aria-label="Account access">
               <button type="button" className={authMode === "login" ? "active" : ""} onClick={() => { setAuthMode("login"); setAuthError(""); }}>Sign in</button>
@@ -2880,6 +2879,7 @@ export default function App() {
           </button>
         </div>
 
+        {!authUser && <button type="button" className="nav-link guest-signin-link" onClick={() => { setAuthMode("login"); setAuthModalOpen(true); }}><FiCheckCircle /><span>Sign in / Create account</span></button>}
         <div className="workspace-label">WORKSPACE</div>
 
         <nav>
@@ -2967,12 +2967,12 @@ export default function App() {
 
             <span className="profile-copy">
               <strong>{settings.profileName.trim() || "Your name"}</strong>
-              <small>{authUser?.email || "Personal workspace"}</small>
+              <small>{authUser?.email || "Guest workspace"}</small>
             </span>
 
-            <span className="profile-plan">FREE</span>
+            <span className="profile-plan">{authUser?.plan === "pro" ? "PRO" : "FREE"}</span>
           </button>
-          <button className="auth-signout-link" type="button" onClick={signOut}>Sign out <FiArrowLeft /></button>
+          {authUser ? <button className="auth-signout-link" type="button" onClick={signOut}>Sign out <FiArrowLeft /></button> : <button className="auth-signout-link" type="button" onClick={() => { setAuthMode("register"); setAuthModalOpen(true); }}>Create free account <FiArrowLeft /></button>}
         </div>
       </aside>
 
@@ -4672,7 +4672,7 @@ export default function App() {
               <section className="account-panel">
                 <div className="account-panel-heading"><div><h3>Workspace details</h3><p>Current workspace and subscription information.</p></div><span className="account-panel-icon"><FiGrid /></span></div>
                 <div className="account-detail-row"><span>Workspace</span><strong>Personal</strong></div>
-                <div className="account-detail-row"><span>Plan</span><strong><i className="account-plan-dot" /> Free</strong></div>
+                <div className="account-detail-row"><span>Plan</span><strong><i className="account-plan-dot" /> {authUser?.plan === "pro" ? "Pro" : "Free"}</strong></div>
                 <div className="account-detail-row"><span>Data storage</span><strong>This browser</strong></div>
                 <p className="account-notice">Your notes, collections and preferences are currently stored in this browser. Account sync and billing are not enabled.</p>
               </section>
@@ -4698,7 +4698,7 @@ export default function App() {
                 <h1>Study without limits.<br /><span>Learn without boundaries.</span></h1>
                 <p>Unlock a smarter way to learn with more AI-powered notes, deeper explanations and revision tools built around your goals.</p>
                 <div className="pro-hero-actions">
-                  <button type="button" className="pro-primary-button" disabled>Upgrade to Pro <FiZap /></button>
+                  <button type="button" className="pro-primary-button" disabled>Pro payments coming soon <FiZap /></button>
                   <span>Premium plans are coming soon</span>
                 </div>
                 <div className="pro-trust-points">
