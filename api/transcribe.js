@@ -2,6 +2,7 @@ export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 import { validateAudioUpload } from "../lib/file-validation.js";
+import { requireAuthenticatedFeature } from "../lib/plan-limits.js";
 
 const MAX_AUDIO_BYTES = 2_800_000;
 
@@ -13,6 +14,7 @@ export default async function handler(req, res) {
   }
   if (!enforceRequestBodySize(req, res, 3_900_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "audio-transcription", limit: 4 }))) return;
+  if (!(await requireAuthenticatedFeature(req, res))) return;
 
   try {
     const { audioBase64 = "", fileName = "lecture-audio.mp3", mimeType = "audio/mpeg", language = "" } = req.body || {};
