@@ -27,7 +27,8 @@ async function main() {
   const collections = {};
   for (const Model of MODELS) {
     const name = Model.collection.collectionName;
-    const documents = await Model.find({}).lean();
+    const query = Model === User ? Model.find({}).select("+passwordHash") : Model.find({});
+    const documents = await query.lean();
     collections[name] = documents.map(encode);
     console.log("[BACKUP] Exported " + documents.length + " records from " + name);
   }
