@@ -557,6 +557,27 @@ export default function App() {
       window.scrollTo(0, scrollY);
     };
   }, [mobileNav]);
+
+  // Close an expanded sidebar whenever the user clicks outside it.
+  useEffect(() => {
+    if (!mobileNav && !sidebarVisible) return;
+
+    const closeSidebarOnOutsideClick = (event) => {
+      const sidebar = document.querySelector(".sidebar");
+      const mobileMenu = document.querySelector(".mobile-menu");
+      if (sidebar?.contains(event.target) || mobileMenu?.contains(event.target)) return;
+
+      if (window.matchMedia("(max-width: 760px)").matches) {
+        if (mobileNav) setMobileNav(false);
+      } else if (sidebarVisible) {
+        setSidebarVisible(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", closeSidebarOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeSidebarOnOutsideClick);
+  }, [mobileNav, sidebarVisible]);
+
   const [sidebarVisible, setSidebarVisible] = useState(() => {
     try {
       return localStorage.getItem("notemap-sidebar-visible") !== "false";
@@ -3019,7 +3040,7 @@ export default function App() {
             <FiMenu />
           </button>
 
-          {!mobileNav && <button
+          {(!mobileNav && (!sidebarVisible || window.matchMedia("(max-width: 760px)").matches)) && <button
             className="breadcrumb topbar-brand"
             type="button"
             onClick={() => window.location.replace(window.location.href)}
