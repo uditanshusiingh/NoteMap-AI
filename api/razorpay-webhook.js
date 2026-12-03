@@ -48,8 +48,6 @@ export default async function handler(req, res) {
         }
         if (verifiedPayment) await activateProForPayment(orderId, paymentId, verifiedPayment);
       }
-    } else if (event.event === "payment.failed" && payment?.order_id) {
-      await PaymentOrder.updateOne({ razorpayOrderId: payment.order_id, status: "created" }, { $set: { status: "failed" } });
     } else if (event.event === "refund.processed" && payment?.id) {
       const order = await PaymentOrder.findOne({ razorpayPaymentId: payment.id });
       if (order) {
