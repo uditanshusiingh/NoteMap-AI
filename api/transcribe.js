@@ -1,6 +1,7 @@
 export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
+import { validateAudioUpload } from "../lib/file-validation.js";
 
 const MAX_AUDIO_BYTES = 2_800_000;
 
@@ -14,20 +15,20 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, { scope: "audio-transcription", limit: 4 }))) return;
 
   try {
-    const { audioBase64 = "", fileName = "lecture-audio", mimeType = "audio/mpeg", language = "" } = req.body || {};
-    const audio = Buffer.from(String(audioBase64).replace(/^data:[^;]+;base64,/, ""), "base64");
+    const { audioBase64 = "", fileName = "lecture-audio.mp3", mimeType = "audio/mpeg", language = "" } = req.body || {};
+    if (typeof audioBase64 !== "string" || !audioBase64 || audioBase64.length > 3_800_000)
+      return res.status(400).json({ error: "Choose a valid audio file before transcribing." });
+    const encoded = audioBase64.replace(/^data:[^;]+;base64,/i, "");
+    if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))
+      return res.status(400).json({ error: "Audio data is malformed." });
+    const audio = Buffer.from(encoded, "base64");
     if (!audio.length) return res.status(400).json({ error: "Choose an audio file before transcribing." });
-    if (audio.length > MAX_AUDIO_BYTES) {
+    if (audio.length > MAX_AUDIO_BYTES)
       return res.status(413).json({ error: "Audio file must be 2.8 MB or smaller for direct upload. Compress it or split it into shorter parts." });
-    }
-    if (
-  !/^audio\//i.test(String(mimeType)) &&
-  !/\.(mp3|wav|m4a|aac|webm|ogg|mp4|flac|opus|wma)$/i.test(String(fileName))
-) {
-  return res.status(415).json({
-    error: "Unsupported audio format. Use MP3, WAV, M4A, AAC, FLAC, WEBM, OGG, OPUS or WMA."
-  });
-}
+    if (String(fileName).length > 120)
+      return res.status(400).json({ error: "Audio file name is too long." });
+    const validation = validateAudioUpload({ buffer: audio, mimeType, fileName });
+    if (!validation.valid) return res.status(validation.status).json({ error: validation.error });
 
     const providers = [
       process.env.GROQ_API_KEY && {
