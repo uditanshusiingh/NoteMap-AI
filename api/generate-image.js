@@ -1,4 +1,5 @@
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
+import { requireAuthenticatedFeature } from "../lib/plan-limits.js";
 
 const IMAGE_MODEL = process.env.IMAGE_MODEL || "gemini-3.1-flash-lite-image";
 
@@ -7,6 +8,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed." }); }
   if (!enforceRequestBodySize(req, res, 4_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "image-generate", limit: 4 }))) return;
+  if (!(await requireAuthenticatedFeature(req, res))) return;
   const apiKey = process.env.IMAGE_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: "Image generation is not configured. Add GEMINI_API_KEY (or IMAGE_API_KEY) to .env.local and Vercel Environment Variables." });
 
