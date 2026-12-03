@@ -4,6 +4,7 @@ import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from 
 import { YoutubeTranscript } from "youtube-transcript";
 import { extractYouTubeTranscript } from "../lib/youtube-extractor.js";
 import { mergeTranscriptSources } from "../lib/source-merger.js";
+import { enforcePlanQuota } from "../lib/plan-limits.js";
 
 // ------------------------------------------
 // 1. YouTube Video ID
@@ -474,6 +475,7 @@ export default async function handler(req, res) {
 
   if (!enforceRequestBodySize(req, res, 110_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "notes-generate", limit: 8 }))) return;
+  if (!(await enforcePlanQuota(req, res, "notes"))) return;
 
   try {
     const {
