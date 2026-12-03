@@ -358,6 +358,7 @@ export default function App() {
   const [pdfPreviewTitle, setPdfPreviewTitle] = useState("");
   const [authUser, setAuthUser] = useState(null);
   const [workspaceSyncStatus, setWorkspaceSyncStatus] = useState("idle");
+  const [workspaceSyncRetry, setWorkspaceSyncRetry] = useState(0);
   const [authMode, setAuthMode] = useState("login");
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
@@ -964,7 +965,7 @@ export default function App() {
 
     migrateWorkspace();
     return () => { cancelled = true; };
-  }, [authUser?.id]);
+  }, [authUser?.id, workspaceSyncRetry]);
 
   useEffect(() => {
     if (!authUser?.id || workspaceSyncStatus !== "ready") return undefined;
@@ -985,6 +986,7 @@ export default function App() {
         }
       } catch (error) {
         console.error("[WORKSPACE SYNC] Auto-save failed; local data is preserved:", error);
+        setWorkspaceSyncStatus("error");
       }
     }, 900);
     return () => clearTimeout(timer);
@@ -4930,7 +4932,7 @@ export default function App() {
                 : workspaceSyncStatus === "syncing"
                   ? "Your account workspace is being securely synced. Keep this page open until sync completes."
                   : workspaceSyncStatus === "error"
-                    ? "Cloud sync is temporarily unavailable. Your browser data is preserved; sign in again when the service is available."
+                    ? <>Cloud sync is temporarily unavailable. Your browser data is preserved. <button type="button" className="account-sync-retry" onClick={() => setWorkspaceSyncRetry((value) => value + 1)}>Retry sync</button></>
                     : "Your account workspace sync is being prepared."
               : "Guest workspace data stays in this browser. Sign in to migrate it and sync across your devices."}</p>
               </section>
