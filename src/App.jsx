@@ -4916,7 +4916,15 @@ export default function App() {
                 <div className="account-detail-row"><span>Workspace</span><strong>Personal</strong></div>
                 <div className="account-detail-row"><span>Plan</span><strong><i className="account-plan-dot" /> {isProActive ? "Pro (Active)" : "Free"}</strong></div>
                 <div className="account-detail-row"><span>Data storage</span><strong>This browser</strong></div>
-                <p className="account-notice">Your notes, collections and preferences are currently stored in this browser. Account sync and billing are not enabled.</p>
+                <p className="account-notice">{authUser
+              ? workspaceSyncStatus === "ready"
+                ? "Your notes, collections, study plans, quiz attempts and preferences are syncing with your NoteMap AI account."
+                : workspaceSyncStatus === "syncing"
+                  ? "Your account workspace is being securely synced. Keep this page open until sync completes."
+                  : workspaceSyncStatus === "error"
+                    ? "Cloud sync is temporarily unavailable. Your browser data is preserved; sign in again when the service is available."
+                    : "Your account workspace sync is being prepared."
+              : "Guest workspace data stays in this browser. Sign in to migrate it and sync across your devices."}</p>
               </section>
             </div>
 
