@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { connectDB } from "../lib/db.js";
 import { User } from "../lib/models.js";
+import { expireUserSubscription } from "../lib/razorpay.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 
 const COOKIE_NAME = "notemap_session";
@@ -37,7 +38,8 @@ function readCookie(req, name) {
 }
 
 function publicUser(user) {
-  return { id: String(user._id), name: user.name, email: user.email, plan: user.plan === "pro" && user.subscriptionStatus === "active" ? "pro" : "free", createdAt: user.createdAt };
+  const active = user.plan === "pro" && user.subscriptionStatus === "active" && (!user.subscriptionExpiresAt || new Date(user.subscriptionExpiresAt) > new Date());
+  return { id: String(user._id), name: user.name, email: user.email, plan: active ? "pro" : "free", subscriptionStatus: active ? "active" : "inactive", subscriptionExpiresAt: active ? user.subscriptionExpiresAt : null, createdAt: user.createdAt };
 }
 
 function issueSession(user, res) {
@@ -62,7 +64,8 @@ export async function getAuthenticatedUser(req) {
       audience: "notemap-ai-web"
     });
     await connectDB();
-    return await User.findById(payload.sub).select("name email createdAt plan subscriptionStatus").lean();
+    const user = await User.findById(payload.sub).select("name email createdAt plan subscriptionStatus subscriptionExpiresAt").lean();
+    return await expireUserSubscription(user);
   } catch {
     return null;
   }
@@ -140,10 +143,11 @@ export default async function handler(req, res) {
       return res.status(201).json({ ok: true, user: publicUser(user) });
     }
 
-    const user = await User.findOne({ email }).select("+passwordHash");
+    let user = await User.findOne({ email }).select("+passwordHash");
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
       return res.status(401).json({ error: "Email or password is incorrect." });
     }
+    user = await expireUserSubscription(user.toObject());
     issueSession(user, res);
     return res.status(200).json({ ok: true, user: publicUser(user) });
   } catch (error) {
