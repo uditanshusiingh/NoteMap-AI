@@ -2802,7 +2802,7 @@ export default function App() {
         <div className="auth-decoration auth-decoration-one" /><div className="auth-decoration auth-decoration-two" />
         <section className="auth-layout">
           <div className="auth-story">
-            <a className="auth-brand" href="/" aria-label="NoteMap AI home"><span className="auth-brand-mark"><FiBookOpen /></span><span>NoteMap <b>AI</b></span></a>
+            <div className="auth-brand-wrap"><button type="button" className="auth-back-button" onClick={() => { setAuthModalOpen(false); setAuthError(""); setAuthPassword(""); }} aria-label="Back to workspace"><FiArrowLeft /><span>Back</span></button><a className="auth-brand" href="/" aria-label="NoteMap AI home"><span className="auth-brand-mark"><FiBookOpen /></span><span>NoteMap <b>AI</b></span></a></div>
             <div className="auth-story-copy">
               <span className="auth-eyebrow"><i /> YOUR PERSONAL AI STUDY SPACE</span>
               <h1>Turn every lesson into <em>lasting knowledge.</em></h1>
@@ -2817,7 +2817,6 @@ export default function App() {
           </div>
           <section className="auth-panel">
             <div className="auth-panel-top"><span>WELCOME TO NOTEMAP AI</span><span className="auth-secure"><FiCheckCircle /> Secure account</span></div>
-            <button type="button" className="auth-modal-close" onClick={() => { setAuthModalOpen(false); setAuthError(""); }} aria-label="Close sign in">×</button>
             <div className="auth-form-heading"><h2>{authMode === "register" ? "Create your account" : "Welcome back"}</h2><p>{authMode === "register" ? "Start building your personal learning space." : "Sign in to continue your learning journey."}</p></div>
             <div className="auth-tabs" role="tablist" aria-label="Account access">
               <button type="button" className={authMode === "login" ? "active" : ""} onClick={() => { setAuthMode("login"); setAuthError(""); }}>Sign in</button>
@@ -2986,7 +2985,7 @@ export default function App() {
 
             <span className="profile-plan">{authUser?.plan === "pro" ? "PRO" : "FREE"}</span>
           </button>
-          {authUser ? <button className="auth-signout-link" type="button" onClick={signOut}>Sign out <FiArrowLeft /></button> : <button className="auth-signout-link" type="button" onClick={() => { setAuthMode("register"); setAuthModalOpen(true); }}>Create free account <FiArrowLeft /></button>}
+          {authUser ? <button className="auth-signout-link" type="button" onClick={signOut}>Sign out <FiArrowLeft /></button> : }
         </div>
       </aside>
 
@@ -3020,7 +3019,7 @@ export default function App() {
             <FiMenu />
           </button>
 
-          <button
+          {!mobileNav && <button
             className="breadcrumb topbar-brand"
             type="button"
             onClick={() => window.location.replace(window.location.href)}
@@ -3035,7 +3034,7 @@ export default function App() {
                 NoteMap<span className="brand-ai"> AI</span>
               </span>
             </span>
-          </button>
+          </button>}
 
           <div className="top-actions">
             {["My notes", "Recent", "Saved"].includes(active) && (
