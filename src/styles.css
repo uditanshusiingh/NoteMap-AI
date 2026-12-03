@@ -6767,3 +6767,7 @@ select:focus-visible,
 @media (max-width: 760px) {
   .topbar .top-actions { margin-left: auto; gap: 12px; }
 }
+
+
+/* Razorpay checkout feedback */
+.pro-payment-message{margin:18px 0;padding:14px 18px;border:1px solid var(--border-color,rgba(126,105,220,.28));border-radius:14px;background:var(--card-bg,rgba(126,105,220,.08));color:var(--text-primary,inherit);font-size:.94rem;line-height:1.6;}
