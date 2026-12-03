@@ -48,17 +48,7 @@ export default async function handler(req, res) {
         }
         if (verifiedPayment) await activateProForPayment(orderId, paymentId, verifiedPayment);
       }
-    } else if (event.event === "refund.processed" && payment?.id) {
-      const order = await PaymentOrder.findOne({ razorpayPaymentId: payment.id });
-      if (order) {
-        order.status = "refunded";
-        await order.save();
-        const latestPaid = await PaymentOrder.findOne({ userId: order.userId, status: "paid" }).sort({ paidAt: -1 }).lean();
-        if (!latestPaid) {
-          const { User } = await import("../lib/models.js");
-          await User.updateOne({ _id: order.userId }, { $set: { plan: "free", subscriptionStatus: "inactive", subscriptionUpdatedAt: new Date() }, $unset: { subscriptionExpiresAt: 1 } });
-        }
-      }
+
     }
     await WebhookEvent.updateOne({ _id: record._id }, { $set: { processed: true, processedAt: new Date() } });
     return res.status(200).json({ received: true });
