@@ -675,10 +675,10 @@ interviews without inventing information.
     // 15. Split Transcript
     // ------------------------------------------
 
-    const chunks = splitTranscript(
-      transcript,
-      6500
-    );
+    const allChunks = splitTranscript(transcript, 6500);
+    // Guest sessions receive only the first generated section; full note content
+    // is generated and returned only for authenticated accounts.
+    const chunks = req.isGuest ? allChunks.slice(0, 1) : allChunks;
 
     console.log(
       "[PERFORMANCE] Multi-provider AI generation started"
@@ -743,6 +743,7 @@ interviews without inventing information.
 
     return res.status(200).json({
       notes,
+      previewOnly: Boolean(req.isGuest),
       mode: selectedMode,
       language: selectedLanguage,
       providersUsed: generationResult.providersUsed,
