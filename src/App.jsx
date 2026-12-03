@@ -357,6 +357,7 @@ export default function App() {
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState("");
   const [pdfPreviewTitle, setPdfPreviewTitle] = useState("");
   const [authUser, setAuthUser] = useState(null);
+  const [workspaceSyncStatus, setWorkspaceSyncStatus] = useState("idle");
   const [authMode, setAuthMode] = useState("login");
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
@@ -897,6 +898,97 @@ export default function App() {
       console.error("Failed to save settings:", error);
     }
   }, [settings]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!authUser?.id) {
+      setWorkspaceSyncStatus("idle");
+      return () => { cancelled = true; };
+    }
+
+    async function migrateWorkspace() {
+      setWorkspaceSyncStatus("syncing");
+      const owner = localStorage.getItem("notemap-workspace-owner");
+      const canMigrateLocal = !owner || owner === String(authUser.id);
+      const readArray = (key) => {
+        try {
+          const value = JSON.parse(localStorage.getItem(key) || "[]");
+          return Array.isArray(value) ? value : [];
+        } catch { return []; }
+      };
+      const readObject = (key) => {
+        try {
+          const value = JSON.parse(localStorage.getItem(key) || "{}");
+          return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+        } catch { return {}; }
+      };
+
+      try {
+        const response = await fetch("/api/workspace", {
+          method: canMigrateLocal ? "POST" : "GET",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          ...(canMigrateLocal ? {
+            body: JSON.stringify({
+              action: "migrate",
+              workspace: {
+                notes: readArray("notemap-notes"),
+                collections: readArray("notemap-collections"),
+                studyPlans: readArray("notemap-study-plans"),
+                quizAttempts: readArray("notemap-quiz-attempts"),
+                settings: readObject("notemap-settings"),
+                dailyGoal: Number(localStorage.getItem("notemap-daily-goal")) || 60,
+                notifications: readArray("notemap-notifications")
+              }
+            })
+          } : {})
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Cloud workspace migration failed.");
+        if (cancelled) return;
+        const cloud = payload.workspace || {};
+        setNotes(Array.isArray(cloud.notes) ? cloud.notes : []);
+        setCollections(Array.isArray(cloud.collections) ? cloud.collections : []);
+        setStudyPlans(Array.isArray(cloud.studyPlans) ? cloud.studyPlans : []);
+        setQuizAttempts(Array.isArray(cloud.quizAttempts) ? cloud.quizAttempts : []);
+        setSettings((previous) => ({ ...previous, ...(cloud.settings || {}) }));
+        setDailyStudyGoal(Number(cloud.dailyGoal) || 60);
+        setNotifications(Array.isArray(cloud.notifications) ? cloud.notifications : []);
+        localStorage.setItem("notemap-workspace-owner", String(authUser.id));
+        setWorkspaceSyncStatus("ready");
+      } catch (error) {
+        console.error("[WORKSPACE SYNC] Migration failed; keeping browser data:", error);
+        if (!cancelled) setWorkspaceSyncStatus("error");
+      }
+    }
+
+    migrateWorkspace();
+    return () => { cancelled = true; };
+  }, [authUser?.id]);
+
+  useEffect(() => {
+    if (!authUser?.id || workspaceSyncStatus !== "ready") return undefined;
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/workspace", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            action: "replace",
+            workspace: { notes, collections, studyPlans, quizAttempts, settings, dailyGoal: dailyStudyGoal, notifications }
+          })
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          throw new Error(payload.error || "Cloud workspace save failed.");
+        }
+      } catch (error) {
+        console.error("[WORKSPACE SYNC] Auto-save failed; local data is preserved:", error);
+      }
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [authUser?.id, workspaceSyncStatus, notes, collections, studyPlans, quizAttempts, settings, dailyStudyGoal, notifications]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", settings.theme);
