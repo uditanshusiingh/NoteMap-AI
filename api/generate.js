@@ -12,31 +12,22 @@ import { enforcePlanQuota } from "../lib/plan-limits.js";
 
 function getVideoId(input) {
   try {
-    const url = new URL(input);
-
-    if (url.hostname === "youtu.be") {
-      return url.pathname.slice(1);
-    }
-
-    if (
-      url.hostname === "youtube.com" ||
-      url.hostname.endsWith(".youtube.com")
-    ) {
-      if (url.pathname === "/watch") {
-        return url.searchParams.get("v");
-      }
-
-      const parts = url.pathname.split("/").filter(Boolean);
-
-      if (["shorts", "embed", "live"].includes(parts[0])) {
-        return parts[1];
+    const url = new URL(String(input));
+    const host = url.hostname.toLowerCase();
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    let id = null;
+    if (host === "youtu.be") id = url.pathname.split("/").filter(Boolean)[0] || null;
+    else if (["youtube.com", "www.youtube.com", "m.youtube.com"].includes(host)) {
+      if (url.pathname === "/watch") id = url.searchParams.get("v");
+      else {
+        const parts = url.pathname.split("/").filter(Boolean);
+        if (["shorts", "embed", "live"].includes(parts[0])) id = parts[1] || null;
       }
     }
+    return typeof id === "string" && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
   } catch {
     return null;
   }
-
-  return null;
 }
 
 // ------------------------------------------
@@ -475,9 +466,8 @@ export default async function handler(req, res) {
 
   if (!enforceRequestBodySize(req, res, 110_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "notes-generate", limit: 8 }))) return;
-  if (!(await enforcePlanQuota(req, res, "notes"))) return;
-
   try {
+    if (!(await enforcePlanQuota(req, res, "notes"))) return;
     const {
       url = "",
       transcript: suppliedTranscript = "",
@@ -487,6 +477,19 @@ export default async function handler(req, res) {
       mode = "detailed",
       language = "hinglish"
     } = req.body || {};
+
+    // Guest accounts may use only the public YouTube URL-to-notes flow.
+    // They cannot submit arbitrary transcripts, uploaded-source text or media-derived text.
+    if (req.isGuest) {
+      const sourceList = Array.isArray(req.body?.transcriptSources) ? req.body.transcriptSources : [];
+      if (typeof url !== "string" || !getVideoId(url) ||
+          String(suppliedTranscript || "").trim() || sourceList.length) {
+        return res.status(403).json({
+          error: "Guest access is limited to generating notes from a valid HTTPS YouTube video URL. Log in to use uploaded or pasted sources.",
+          code: "GUEST_ACCESS_RESTRICTED"
+        });
+      }
+    }
 
     // ------------------------------------------
     // 10. Validate Language and Mode
