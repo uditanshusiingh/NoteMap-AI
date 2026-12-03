@@ -1,5 +1,6 @@
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
+import { enforcePlanQuota } from "../lib/plan-limits.js";
 
 const DIAGRAM_TYPES = {
   flowchart: "Use Mermaid flowchart TD or LR. Show decisions with diamond nodes and clearly labeled branches.",
@@ -53,6 +54,7 @@ export default async function handler(req, res) {
   }
   if (!enforceRequestBodySize(req, res, 20_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "diagram-studio", limit: 10, fallbackOnStoreError: true }))) return;
+  if (!(await enforcePlanQuota(req, res, "diagrams"))) return;
 
   const topic = String(req.body?.topic || "").trim();
   const diagramType = String(req.body?.diagramType || "flowchart");
