@@ -1,5 +1,6 @@
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
+import { enforcePlanQuota } from "../lib/plan-limits.js";
 
 const LANGUAGE_GUIDANCE = {
   hinglish: "Write question text, option text and explanations in natural Roman Hinglish. Keep technical terms in English. Never use Devanagari.",
@@ -70,6 +71,7 @@ export default async function handler(req, res) {
   }
   if (!enforceRequestBodySize(req, res, 5000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "generate-quiz", limit: 5 }))) return;
+  if (!(await enforcePlanQuota(req, res, "quizzes"))) return;
 
   try {
     const { topic: rawTopic = "", count: rawCount = 5, difficulty = "intermediate", language = "hinglish" } = req.body || {};
