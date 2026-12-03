@@ -3,11 +3,11 @@ import jwt from "jsonwebtoken";
 import { connectDB } from "../lib/db.js";
 import { User } from "../lib/models.js";
 import { expireUserSubscription } from "../lib/razorpay.js";
+import { isValidEmail } from "../lib/email-validation.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
 
 const COOKIE_NAME = "notemap_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function cookieOptions() {
   return [`${COOKIE_NAME}=`, "Path=/", "HttpOnly", "SameSite=Lax",
@@ -111,7 +111,7 @@ export default async function handler(req, res) {
     await connectDB();
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
-    if (!EMAIL_PATTERN.test(email) || email.length > 254)
+    if (!isValidEmail(email))
       return res.status(400).json({ error: "Please enter a valid email address." });
     if (password.length < 8 || password.length > 128)
       return res.status(400).json({ error: "Password must be between 8 and 128 characters." });
