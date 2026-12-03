@@ -28,10 +28,17 @@ for (const [name, handler] of [["notes", generateHandler], ["questions", answerH
 }
 
 test("Question Solver requires an authenticated session before processing AI input", async () => {
-  const res = responseMock();
-  await answerHandler(request("POST", { questions: "short" }), res);
-  assert.equal(res.statusCode, 401);
-  assert.equal(res.body.code, "AUTHENTICATION_REQUIRED");
+  const originalSecret = process.env.AUTH_JWT_SECRET;
+  process.env.AUTH_JWT_SECRET = "test-only-secret-with-at-least-32-characters";
+  try {
+    const res = responseMock();
+    await answerHandler(request("POST", { questions: "short" }), res);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.code, "AUTHENTICATION_REQUIRED");
+  } finally {
+    if (originalSecret === undefined) delete process.env.AUTH_JWT_SECRET;
+    else process.env.AUTH_JWT_SECRET = originalSecret;
+  }
 });
 
 test("Question Solver rejects oversized request bodies before AI provider access", async () => {
