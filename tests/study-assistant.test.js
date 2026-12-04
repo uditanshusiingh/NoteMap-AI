@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import studyAssistant from "../api/study-assistant.js";
+import studyAssistant from "../lib/api-handlers/study-assistant.js";
 
 test("study assistant endpoint rejects unsupported methods", async () => {
   const res = { statusCode: 200, headers: {}, setHeader(name,value){this.headers[name.toLowerCase()]=value;}, status(code){this.statusCode=code;return this;}, json(body){this.body=body;return this;} };

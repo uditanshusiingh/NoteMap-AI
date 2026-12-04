@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import learningHandler from "../api/learning.js";
+import learningHandler from "../lib/api-handlers/learning.js";
 
 function responseMock() {
   return { statusCode: 200, headers: {}, body: null,
