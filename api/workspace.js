@@ -55,7 +55,7 @@ function mergeById(cloud = [], local = []) {
 function publicSnapshot(doc) {
   const snapshot = {};
   for (const field of ARRAY_FIELDS) snapshot[field] = doc?.[field] || [];
-  return { ...snapshot, settings: doc?.settings || {}, dailyGoal: doc?.dailyGoal || 60, updatedAt: doc?.updatedAt || null };
+  return { ...snapshot, settings: doc?.settings || {}, dailyGoal: doc?.dailyGoal || 60, revision: Number(doc?.revision) || 0, updatedAt: doc?.updatedAt || null };
 }
 export default async function handler(req, res) {
   setApiSecurityHeaders(res);
@@ -88,16 +88,25 @@ export default async function handler(req, res) {
         merged.settings = { ...incoming.settings, ...(existing?.settings || {}) };
       if (Object.prototype.hasOwnProperty.call(incoming, "dailyGoal"))
         merged.dailyGoal = existing?.dailyGoal ?? incoming.dailyGoal;
+      merged.revision = Number(existing?.revision || 0) + 1;
       const doc = await WorkspaceData.findOneAndUpdate(
         { userId: user._id }, { $set: merged, $setOnInsert: { userId: user._id } },
         { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
       ).lean();
       return res.status(200).json({ workspace: publicSnapshot(doc), migrated: true });
     }
+    const baseRevision = Number(req.body?.baseRevision);
+    if (!Number.isSafeInteger(baseRevision) || baseRevision < 0)
+      return res.status(400).json({ error: "Workspace revision is required. Reload your workspace and try again." });
     const doc = await WorkspaceData.findOneAndUpdate(
-      { userId: user._id }, { $set: incoming, $setOnInsert: { userId: user._id } },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { userId: user._id, revision: baseRevision },
+      { $set: incoming, $inc: { revision: 1 }, $setOnInsert: { userId: user._id } },
+      { new: true, runValidators: true }
     ).lean();
+    if (!doc) {
+      const latest = await WorkspaceData.findOne({ userId: user._id }).lean();
+      return res.status(409).json({ error: "This workspace changed on another device. Your local changes are preserved; reload the latest cloud version before continuing.", conflict: true, workspace: publicSnapshot(latest) });
+    }
     return res.status(200).json({ workspace: publicSnapshot(doc), saved: true });
   } catch (error) {
     console.error("[WORKSPACE SYNC] Failed:", error.message);
