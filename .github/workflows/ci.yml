@@ -41,9 +41,18 @@ jobs:
           node --check lib/api-handlers/analyze-frames.js
           node --check lib/youtube-extractor.js
           node --check scripts/verify-production.mjs
-      - name: Validate background worker and deployment script
+      - name: Set up Python for local media worker tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: local-media-worker/requirements.txt
+      - name: Install local media worker dependencies
+        run: python -m pip install -r local-media-worker/requirements.txt
+      - name: Validate and test local media worker
         run: |
           python -m py_compile local-media-worker/main.py
+          python -m unittest discover -s local-media-worker -p 'test_*.py'
       - name: Run unit tests
         run: npm test
       - name: Build production frontend
