@@ -6869,3 +6869,16 @@ select:focus-visible,
 .learning-import-button input{display:none}
 .dark-theme .learning-export-button,.dark-theme .learning-import-button{background:#202c41;border-color:#45516a;color:#dce3ef}
 @media(max-width:760px){.learning-hub-actions{width:100%}.learning-hub-actions>*{flex:1}}
+
+
+.learning-assistant-sources{display:grid;gap:7px;margin-bottom:14px;color:var(--text-muted,#858ba0);font-size:11px;font-weight:650}
+.learning-assistant-sources select{min-height:100px;width:100%;border:1px solid var(--border-color,#e5e7ef);border-radius:9px;padding:9px;background:var(--input-bg,#fff);color:var(--text-primary,#30354d);font:inherit}
+.learning-assistant-form{display:grid;gap:10px}
+.learning-assistant-form textarea{width:100%;resize:vertical;min-height:90px;border:1px solid var(--border-color,#e5e7ef);border-radius:9px;padding:12px;background:var(--input-bg,#fff);color:var(--text-primary,#30354d);font:inherit;font-size:12px}
+.learning-assistant-form button{justify-self:start;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:9px;background:#6658e8;color:white;padding:10px 14px;font-size:12px;font-weight:700}
+.learning-assistant-answer{margin-top:18px;border:1px solid var(--border-color,#eceef5);border-radius:11px;padding:16px;background:var(--surface-soft,#fafaff)}
+.learning-assistant-answer h3{font:750 15px Manrope,sans-serif;color:var(--text-primary,#30354d)}
+.learning-assistant-answer pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text-primary,#30354d);font:inherit;font-size:12px;line-height:1.75}
+.learning-assistant-answer>div{display:grid;gap:6px;border-top:1px solid var(--border-color,#eceef5);padding-top:10px;font-size:11px;color:var(--text-muted,#858ba0)}
+.dark-theme .learning-assistant-sources,.dark-theme .learning-assistant-sources select,.dark-theme .learning-assistant-form textarea,.dark-theme .learning-assistant-answer{background:#202c41;border-color:#354158;color:#e6eaf4}
+.dark-theme .learning-assistant-answer pre,.dark-theme .learning-assistant-answer h3{color:#e6eaf4}
