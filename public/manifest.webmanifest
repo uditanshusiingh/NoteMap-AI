@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "NoteMap AI",
+  "short_name": "NoteMap AI",
+  "description": "Your AI-powered learning and revision workspace.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#f7f8fc",
+  "orientation": "any",
+  "icons": [
+    { "src": "/pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "categories": ["education", "productivity"]
+}
