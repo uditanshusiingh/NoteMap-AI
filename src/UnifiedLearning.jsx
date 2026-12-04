@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import PhaseExpansion from "./PhaseExpansion.jsx";
 import { FiBookOpen, FiCalendar, FiClock, FiGitBranch, FiSearch, FiTrash2, FiRotateCcw, FiZap, FiBookmark, FiPlus, FiCheckCircle } from "react-icons/fi";
 
 const EMPTY = { flashcards: [], bookmarks: [], knowledgeGraph: [], pomodoroSessions: [], calendarEvents: [], studyEvents: [], recycleBin: [], templates: [], notes: [], collections: [], studyPlans: [], quizAttempts: [] };
 const TABS = [
   ["assistant", "AI Assistant"], ["flashcards", "Flashcards"], ["exam", "Exam Mode"], ["calendar", "Study calendar"], ["focus", "Focus timer"],
   ["analytics", "Analytics"], ["graph", "Knowledge graph"], ["bookmarks", "Bookmarks"],
-  ["templates", "Templates"], ["trash", "Recycle bin"]
+  ["templates", "Templates"], ["trash", "Recycle bin"], ["goals", "Goals & insights"]
 ];
 const makeId = () => globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(16).slice(2);
 
@@ -287,6 +288,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
         <div className="learning-record-list">{data.recycleBin.map(item => <article className="learning-record" key={item.id}><div><strong>{item.title || item.front || item.name || "Deleted item"}</strong><p>{item.originalCollection} · Deleted {item.deletedAt ? new Date(item.deletedAt).toLocaleDateString() : ""}</p></div><div className="learning-record-actions"><button type="button" disabled={busy} onClick={() => mutate({ action: "restore", id: String(item.id) }, "Item restored.")}><FiRotateCcw /> Restore</button><button type="button" className="danger" disabled={busy} onClick={() => { if (window.confirm("Permanently delete this item? This cannot be undone.")) mutate({ action: "permanently-delete", id: String(item.id) }, "Item permanently deleted."); }}><FiTrash2 /> Delete</button></div></article>)}{!data.recycleBin.length && <p className="learning-muted">Your Recycle bin is empty.</p>}</div>
       </>}
     </div>
+    {tab === "goals" && <PhaseExpansion data={data} stats={stats} request={request} refresh={refresh} setMessage={setMessage} busy={busy} />}
     <div className="learning-search"><FiSearch /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search notes, flashcards, bookmarks and templates" aria-label="Search all learning content" /><button type="button" onClick={async () => { try { const payload = await request({ action: "search", query }); setResults(payload.results || []); } catch (error) { setMessage(error.message); } }}>Search</button></div>
     {results && <div className="learning-search-results"><div className="learning-panel-heading"><h2>Search results ({results.length})</h2><button type="button" onClick={() => setResults(null)}>Clear</button></div>{results.map(item => <article key={item.collection + item.id}><strong>{item.title}</strong><small>{item.collection}</small><p>{item.excerpt}</p></article>)}</div>}
   </section>;
