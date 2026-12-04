@@ -1562,6 +1562,8 @@ export default function App() {
 
 
       if (response.status === 422 && data?.code === "CAPTIONS_UNAVAILABLE" && url.trim() && !transcript.trim()) {
+        // Local Whisper may take longer than the hosted API request timeout.
+        clearTimeout(timeoutId);
         setGenerationStatus("Hosted captions unavailable. Starting automatic YouTube extraction...");
         const extractedTranscript = await extractYouTubeWithLocalWorker(url.trim());
         setTranscript(extractedTranscript);
