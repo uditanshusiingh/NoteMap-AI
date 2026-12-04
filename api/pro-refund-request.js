@@ -5,9 +5,9 @@ import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from 
 
 export default async function handler(req, res) {
   setApiSecurityHeaders(res);
-  if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed." }); }
-  if (!enforceRequestBodySize(req, res, 2048)) return;
-  if (!(await enforceRateLimit(req, res, { scope: "pro-refund-request", limit: 3, windowMs: 24 * 60 * 60 * 1000 }))) return;
+  if (!["GET", "POST"].includes(req.method)) { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ error: "Method not allowed." }); }
+  if (req.method === "POST" && !enforceRequestBodySize(req, res, 2048)) return;
+  if (!(await enforceRateLimit(req, res, { scope: "pro-refund-request", limit: req.method === "GET" ? 20 : 3, windowMs: 24 * 60 * 60 * 1000 }))) return;
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: "Please sign in to request a refund." });
   const orderId = String(req.body?.orderId || "").trim();
@@ -16,6 +16,18 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Choose a valid payment and provide a short reason." });
   try {
     await connectDB();
+    if (req.method === "GET") {
+      const [orders, requests] = await Promise.all([
+        PaymentOrder.find({ userId: user._id }).sort({ createdAt: -1 }).limit(20).lean(),
+        RefundRequest.find({ userId: user._id }).sort({ createdAt: -1 }).limit(20).lean()
+      ]);
+      const byOrder = new Map(requests.map(item => [String(item.paymentOrderId), { id: String(item._id), status: item.status, reason: item.reason }]));
+      return res.status(200).json({ payments: orders.map(order => ({
+        orderId: order.razorpayOrderId, amount: order.amount, currency: order.currency,
+        status: order.status, refundStatus: order.refundStatus || "none", paidAt: order.paidAt,
+        refundRequest: byOrder.get(String(order._id)) || null
+      })) });
+    }
     const order = await PaymentOrder.findOne({ razorpayOrderId: orderId, userId: user._id, status: "paid" }).lean();
     if (!order || !order.razorpayPaymentId) return res.status(404).json({ error: "No refundable completed payment was found for this account." });
     if (order.refundStatus === "refunded" || order.status === "refunded") return res.status(409).json({ error: "This payment has already been refunded." });
