@@ -1646,11 +1646,10 @@ export default function App() {
       if (response.status === 422 && data?.code === "CAPTIONS_UNAVAILABLE" && url.trim() && !transcript.trim()) {
         // Local Whisper may take longer than the hosted API request timeout.
         clearTimeout(timeoutId);
-        setGenerationStatus("Hosted captions unavailable. Starting secure cloud YouTube transcription...");
+        setGenerationStatus("");
         const extractedTranscript = await extractYouTubeWithLocalWorker(url.trim());
         setTranscript(extractedTranscript);
-        setShowTranscript(true);
-        setGenerationStatus("Cloud transcription completed. Generating AI Notes...");
+        setGenerationStatus("Generating AI Notes...");
         response = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
