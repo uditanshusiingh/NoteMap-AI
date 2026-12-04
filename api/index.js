@@ -57,7 +57,7 @@ async function readRequestBody(req, maxBytes = 4_000_000) {
 
 export default async function handler(req, res) {
   const url = new URL(req.url || "/", "http://localhost");
-  const route = String(req.query?.route || url.searchParams.get("route") || "").replace(/^\\/+|\\/+$/g, "");
+  const route = String(req.query?.route || url.searchParams.get("route") || "").replace(/^\/+|\/+$/g, "");
   const action = url.searchParams.get("action");
   const selected = handlers[route];
   if (!selected) return res.status(404).json({ error: "Unknown API route." });
