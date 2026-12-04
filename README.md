@@ -41,6 +41,11 @@ The workspace also includes tools for asking questions, creating Mermaid diagram
 ### Study workspace
 - **Question Solver** — ask questions and receive generated explanations.
 - **AI Study Assistant** — ask questions grounded in saved notes with source references.
+- **Rich note editor** — format Markdown, highlight key passages, and restore the last 20 saved content versions.
+- **Visual knowledge graph** — see concept relationships as an interactive-style SVG map and a readable concept list.
+- **Account recovery and sign-in** — email password reset and Google Identity sign-in (requires provider configuration).
+- **Payment support** — review payment history and request Pro refunds; verified Razorpay refund webhooks reconcile Pro access.
+- **Error monitoring** — sanitized browser errors can be forwarded to a configured Sentry project.
 - **AI Diagram Studio** — create flowcharts, sequence diagrams, mindmaps, class diagrams, ER diagrams, state diagrams, and timelines.
 - **Practice Quizzes and Timed Exam Mode** — generate topic-based question sets, complete timed exams, and review saved scores and explanations.
 - **Study Planner** — organize study tasks and track completion.
