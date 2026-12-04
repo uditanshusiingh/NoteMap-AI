@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FiTarget, FiTrendingUp, FiMessageSquare, FiDownload, FiUpload, FiLightbulb } from "react-icons/fi";
+import { FiTarget, FiTrendingUp, FiMessageSquare, FiDownload, FiUpload, FiZap } from "react-icons/fi";
 import "./phase-expansion.css";
 
 const makeId = () => globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(16).slice(2);
@@ -183,7 +183,7 @@ export default function PhaseExpansion({ data, stats, request, refresh, setMessa
       </section>
     </div>
     <section className="phase-tool-card">
-      <div className="phase-tool-heading"><FiLightbulb /><div><h3>Personalized revision recommendations</h3><p>Suggestions based on your due cards, notes and quiz performance.</p></div></div>
+      <div className="phase-tool-heading"><FiZap /><div><h3>Personalized revision recommendations</h3><p>Suggestions based on your due cards, notes and quiz performance.</p></div></div>
       {recommendations.length ? <div className="phase-recommendations">{recommendations.map((item, index) => <article key={item.title + index}><div><strong>{item.title}</strong><p>{item.detail}</p></div><span>{item.action === "assistant" ? "Study Assistant" : "Flashcards"}</span></article>)}</div> : <p className="phase-muted">Add notes, review flashcards and complete quizzes to unlock useful revision recommendations.</p>}
     </section>
     <section className="phase-tool-card">
