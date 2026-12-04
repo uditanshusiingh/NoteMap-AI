@@ -43,11 +43,15 @@
   "rewrites": [
     {
       "source": "/api/pro-checkout",
-      "destination": "/api/pro?action=checkout"
+      "destination": "/api/index?route=pro&action=checkout"
     },
     {
       "source": "/api/pro-verify",
-      "destination": "/api/pro?action=verify"
+      "destination": "/api/index?route=pro&action=verify"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index?route=:path*"
     }
   ]
 }
