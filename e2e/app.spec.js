@@ -191,19 +191,19 @@ test("rich note editor highlights selected text and restores saved versions", as
   const card = page.locator(".note-card").first();
   await card.getByRole("button", { name: "Edit" }).click();
   const editor = page.locator(".note-edit-form textarea");
-  await editor.fill("## Revision\\nRemember this concept.");
+  await editor.fill("## Revision\nRemember this concept.");
   await editor.evaluate(element => {
     const start = element.value.indexOf("Remember");
     element.setSelectionRange(start, element.value.length);
   });
   await page.getByRole("button", { name: /highlight/i }).click();
-  await expect(editor).toHaveValue(/==Remember this concept\\.==/);
+  await expect(editor).toHaveValue(/==Remember this concept\.==/);
   await page.getByRole("button", { name: /save changes/i }).click();
   await page.locator(".note-card").first().getByRole("button", { name: "Open" }).click();
   await expect(page.locator(".note-preview-content mark")).toHaveText("Remember this concept.");
   await page.getByRole("button", { name: "Close note preview" }).click();
   await page.locator(".note-card").first().getByRole("button", { name: "Edit" }).click();
-  await editor.fill("## New revision\\nUpdated content.");
+  await editor.fill("## New revision\nUpdated content.");
   await page.getByRole("button", { name: /save changes/i }).click();
   await page.locator(".note-card").first().getByRole("button", { name: "Edit" }).click();
   await expect(page.locator(".note-version-history")).toContainText("1 saved versions");
