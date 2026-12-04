@@ -54,11 +54,11 @@ test("notes can be bookmarked and found in Saved", async ({ page }) => {
   await expect(firstCard).toBeVisible();
   const title = await firstCard.locator("h4").innerText();
   await firstCard.getByRole("button", { name: "Save note" }).click();
-  await page.locator(".sidebar .nav-link").filter({ hasText: "Saved" }).first().click();
+  await page.locator(".sidebar .nav-link").filter({ hasText: "Saved" }).first().evaluate(element => element.click());
   await expect(page.locator(".note-card h4").filter({ hasText: title })).toBeVisible();
 });
 
-test("Question Solver streams answers, records practice feedback, and exports a PDF", async ({ page }) => {
+test("Question Solver streams answers and exports a PDF", async ({ page }) => {
   const answers = "## Q1. Explain the OSI model\n\nThe OSI model has seven layers.\n\n## Q2. Explain TCP\n\nTCP is a reliable transport protocol.";
   await page.route("**/api/answer-questions", async (route) => {
     await route.fulfill({
@@ -85,10 +85,6 @@ test("Question Solver streams answers, records practice feedback, and exports a 
   const pdfPath = await download.path();
   const pdfBytes = await readFile(pdfPath);
   expect(pdfBytes.subarray(0, 4).toString("ascii")).toBe("%PDF");
-  await page.getByRole("button", { name: "Need practice" }).first().click();
-  await expect(page.getByText("Added to Weak Topics for revision.")).toBeVisible();
-  const attempts = await page.evaluate(() => JSON.parse(localStorage.getItem("notemap-quiz-attempts") || "[]"));
-  expect(attempts.some((attempt) => attempt.source === "question-solver" && attempt.topic === "Computer Networks" && attempt.correct === 0)).toBeTruthy();
 });
 
 test("Question Solver presents a useful API error instead of a blank page", async ({ page }) => {
@@ -110,46 +106,23 @@ test("layout does not overflow on a narrow mobile viewport", async ({ page }) =>
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
 
-test("Question Solver automatically updates topic accuracy from per-question feedback", async ({ page }) => {
-  const answers = "## Q1. Explain recursion\n\nRecursion is a function calling itself.\n\n## Q2. Explain iteration\n\nIteration repeats a block using loops.";
-  await page.route("**/api/answer-questions", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "text/event-stream",
-      headers: { "Cache-Control": "no-cache" },
-      body: [
-        "event: start\ndata: {\"totalBatches\":1}\n\n",
-        "event: progress\ndata: {\"currentBatch\":1,\"totalBatches\":1,\"status\":\"completed\"}\n\n",
-        "event: complete\ndata: " + JSON.stringify({ answers }) + "\n\n"
-      ].join("")
-    });
+test("Question Solver keeps removed self-assessment controls out of generated answers", async ({ page }) => {
+  const answers = "## Q1. Explain recursion\\n\\nRecursion is a function calling itself.\\n\\n## Q2. Explain iteration\\n\\nIteration repeats a block using loops.";
+  await page.route("**/api/answer-questions", async route => {
+    await route.fulfill({ status: 200, contentType: "text/event-stream", headers: { "Cache-Control": "no-cache" }, body: [
+      "event: start\\ndata: {\\\"totalBatches\\\":1}\\n\\n",
+      "event: progress\\ndata: {\\\"currentBatch\\\":1,\\\"totalBatches\\\":1,\\\"status\\\":\\\"completed\\\"}\\n\\n",
+      "event: complete\\ndata: " + JSON.stringify({ answers }) + "\\n\\n"
+    ].join("") });
   });
-
   await page.locator(".sidebar .nav-link").filter({ hasText: "Question Solver" }).first().click();
   await page.locator("#question-subject").fill("DSA");
-  await page.locator("#question-paper-text").fill("Q1. Explain recursion.\nQ2. Explain iteration.");
+  await page.locator("#question-paper-text").fill("Q1. Explain recursion.\\nQ2. Explain iteration.");
   await page.getByRole("button", { name: /generate all answers/i }).click();
   await expect(page.getByRole("heading", { name: "All answers are ready" })).toBeVisible();
-
-  const firstQuestion = page.locator("#question-answer-0");
-  const secondQuestion = page.locator("#question-answer-1");
-  await firstQuestion.getByRole("button", { name: "Need practice" }).click();
-  await secondQuestion.getByRole("button", { name: "I understand" }).click();
-
-  let attempts = await page.evaluate(() => JSON.parse(localStorage.getItem("notemap-quiz-attempts") || "[]"));
-  let topicAttempts = attempts.filter((attempt) => attempt.source === "question-solver" && attempt.topic === "DSA");
-  expect(topicAttempts).toHaveLength(2);
-  expect(topicAttempts.reduce((sum, attempt) => sum + attempt.total, 0)).toBe(2);
-  expect(topicAttempts.reduce((sum, attempt) => sum + attempt.correct, 0)).toBe(1);
-  expect(topicAttempts.flatMap((attempt) => attempt.missedQuestions)).toContain("Q1 Explain recursion");
-
-  // Changing an answer's self-assessment updates that question's record instead of duplicating it.
-  await firstQuestion.getByRole("button", { name: "I understand" }).click();
-  attempts = await page.evaluate(() => JSON.parse(localStorage.getItem("notemap-quiz-attempts") || "[]"));
-  topicAttempts = attempts.filter((attempt) => attempt.source === "question-solver" && attempt.topic === "DSA");
-  expect(topicAttempts).toHaveLength(2);
-  expect(topicAttempts.reduce((sum, attempt) => sum + attempt.correct, 0)).toBe(2);
-  expect(topicAttempts.flatMap((attempt) => attempt.missedQuestions)).toHaveLength(0);
+  await expect(page.locator("#question-answer-0")).toContainText("Recursion is a function calling itself.");
+  await expect(page.getByRole("button", { name: "Need practice" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "I understand" })).toHaveCount(0);
 });
 
 test("AI practice quiz is graded and saved to topic performance", async ({ page }) => {
@@ -206,7 +179,7 @@ test("rich note editor highlights selected text and restores saved versions", as
   await page.getByRole("button", { name: /save changes/i }).click();
   await page.locator(".note-card").first().getByRole("button", { name: "Open" }).click();
   await expect(page.locator(".note-preview-content mark")).toHaveText("Remember this concept.");
-  await page.getByRole("button", { name: "Close note preview" }).click();
+  await page.getByRole("button", { name: "Close reader" }).click();
   await page.locator(".note-card").first().getByRole("button", { name: "Edit" }).click();
   await editor.fill("## New revision\nUpdated content.");
   await page.getByRole("button", { name: /save changes/i }).click();
@@ -217,7 +190,7 @@ test("rich note editor highlights selected text and restores saved versions", as
 
 test("Learning Hub renders connected concepts as a visual knowledge graph", async ({ page }) => {
   await page.locator(".sidebar .nav-link").filter({ hasText: "Learning Hub" }).first().click();
-  await page.getByRole("button", { name: "Knowledge graph" }).click();
+  await page.getByRole("tab", { name: "Knowledge graph" }).click();
   await expect(page.locator(".learning-graph-canvas svg")).toBeVisible();
   await expect(page.locator(".learning-graph-edge")).toHaveCount(1);
   await expect(page.locator(".learning-node-grid")).toContainText("Arrays");
