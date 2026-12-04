@@ -2555,30 +2555,53 @@ export default function App() {
           </div>
 
           <style>{`
-            /* Keep long Mermaid illustrations proportional and on a single PDF page. */
+            /* Never crop note content at PDF page boundaries. */
+            .pdf-document h1,
+            .pdf-document h2,
+            .pdf-document h3,
+            .pdf-document h4 {
+              page-break-after: avoid !important;
+              break-after: avoid-page !important;
+            }
+            .pdf-document p,
+            .pdf-document li,
+            .pdf-document blockquote,
+            .pdf-document pre,
+            .pdf-document table,
+            .pdf-document .table-wrapper {
+              page-break-inside: auto !important;
+              break-inside: auto !important;
+              overflow: visible !important;
+            }
+            .pdf-document pre {
+              white-space: pre-wrap !important;
+              overflow-wrap: anywhere !important;
+              word-break: break-word !important;
+            }
+            /* Let diagrams use their natural height instead of clipping to a fixed box. */
             .pdf-document .mermaid-diagram {
               display: block !important;
               width: 100% !important;
-              height: 300px !important;
-              max-height: 300px !important;
-              overflow: hidden !important;
-              page-break-inside: avoid !important;
-              break-inside: avoid-page !important;
+              height: auto !important;
+              max-height: none !important;
+              overflow: visible !important;
+              page-break-inside: auto !important;
+              break-inside: auto !important;
             }
             .pdf-document .mermaid-diagram > div {
               display: flex !important;
               align-items: center !important;
               justify-content: center !important;
               width: 100% !important;
-              height: 100% !important;
-              overflow: hidden !important;
+              height: auto !important;
+              overflow: visible !important;
             }
             .pdf-document .mermaid-diagram svg {
               display: block !important;
               width: 100% !important;
-              height: 100% !important;
+              height: auto !important;
               max-width: 100% !important;
-              max-height: 100% !important;
+              max-height: none !important;
             }
             .pdf-document img,
             .pdf-document .generated-image-figure img {
@@ -2586,16 +2609,18 @@ export default function App() {
               width: auto !important;
               max-width: 78% !important;
               height: auto !important;
-              max-height: 280px !important;
+              max-height: none !important;
               object-fit: contain !important;
               margin: 12px auto !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
             }
             .pdf-document .generated-image-figure {
               max-width: 100% !important;
               margin: 12px auto !important;
               padding: 8px !important;
-              page-break-inside: avoid !important;
-              break-inside: avoid-page !important;
+              page-break-inside: auto !important;
+              break-inside: auto !important;
             }
           `}</style>
           <ReactMarkdown
@@ -2754,7 +2779,6 @@ export default function App() {
                     borderLeft: "5px solid #3b82f6",
                     borderRadius: "5px",
                     color: "#1e40af",
-                    pageBreakInside: "avoid"
                   }}
                 >
                   💡 <strong>Key Insight</strong>
