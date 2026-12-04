@@ -361,6 +361,8 @@ export default function App() {
   const [workspaceSyncStatus, setWorkspaceSyncStatus] = useState("idle");
   const [workspaceSyncRetry, setWorkspaceSyncRetry] = useState(0);
   const [authMode, setAuthMode] = useState("login");
+  const [authResetToken, setAuthResetToken] = useState("");
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -372,6 +374,16 @@ export default function App() {
   const [proPaymentBusy, setProPaymentBusy] = useState(false);
   const [proPaymentMessage, setProPaymentMessage] = useState("");
   const isProActive = Boolean(authUser?.plan === "pro" && authUser?.subscriptionStatus === "active");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("resetToken");
+    if (!token) return;
+    setAuthResetToken(token); setAuthMode("reset"); setAuthModalOpen(true);
+    params.delete("resetToken");
+    const query = params.toString();
+    window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -405,14 +417,16 @@ export default function App() {
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          action: authMode === "register" ? "register" : "login",
+          action: authMode === "register" ? "register" : authMode === "forgot" ? "forgot-password" : authMode === "reset" ? "reset-password" : "login",
           ...(authMode === "register" ? { name: authName.trim() } : {}),
           email: authEmail.trim(),
-          password: authPassword
+          password: authPassword,
+          ...(authMode === "reset" ? { token: authResetToken } : {})
         })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Unable to sign in. Please try again.");
+      if (authMode === "forgot") { setAuthNotice(data.message || "If an account exists for this email, a reset link has been sent."); setAuthPassword(""); return; }
       setAuthUser(data.user);
       setAuthStatus("ready");
       setAuthModalOpen(false);
@@ -432,6 +446,33 @@ export default function App() {
     }
   }
 
+
+  async function signInWithGoogle() {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) { setAuthError("Google sign-in is not configured. Add VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID."); return; }
+    setGoogleBusy(true); setAuthError("");
+    try {
+      if (!window.google?.accounts?.id) await new Promise((resolve, reject) => {
+        const existing = document.querySelector("[data-google-identity]");
+        if (existing) { existing.addEventListener("load", resolve, { once: true }); existing.addEventListener("error", reject, { once: true }); return; }
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client"; script.async = true; script.defer = true;
+        script.dataset.googleIdentity = "true"; script.onload = resolve; script.onerror = () => reject(new Error("Unable to load Google sign-in."));
+        document.head.appendChild(script);
+      });
+      if (!window.google?.accounts?.id) throw new Error("Google sign-in could not be initialized.");
+      window.google.accounts.id.initialize({ client_id: clientId, callback: async ({ credential }) => {
+        try {
+          const response = await fetch("/api/auth", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ action: "google-login", credential }) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || "Google sign-in failed.");
+          setAuthUser(data.user); setAuthStatus("ready"); setAuthModalOpen(false); setAuthError("");
+        } catch (error) { setAuthError(error.message); }
+        finally { setGoogleBusy(false); }
+      }});
+      window.google.accounts.id.prompt();
+    } catch (error) { setAuthError(error.message || "Google sign-in is unavailable."); setGoogleBusy(false); }
+  }
 
   async function startProCheckout() {
     setProPaymentMessage("");
@@ -3166,20 +3207,22 @@ export default function App() {
           </div>
           <section className="auth-panel">
             <div className="auth-panel-top"><span>WELCOME TO NOTEMAP AI</span><span className="auth-secure"><FiCheckCircle /> Secure account</span></div>
-            <div className="auth-form-heading"><h2>{authMode === "register" ? "Create your account" : "Welcome back"}</h2><p>{authMode === "register" ? "Start building your personal learning space." : "Sign in to continue your learning journey."}</p></div>
-            <div className="auth-tabs" role="tablist" aria-label="Account access">
+            <div className="auth-form-heading"><h2>{authMode === "register" ? "Create your account" : authMode === "forgot" ? "Reset your password" : authMode === "reset" ? "Choose a new password" : "Welcome back"}</h2><p>{authMode === "register" ? "Start building your personal learning space." : authMode === "forgot" ? "We will email you a secure, time-limited reset link." : authMode === "reset" ? "Your reset link is valid for 30 minutes." : "Sign in to continue your learning journey."}</p></div>
+            {!["forgot", "reset"].includes(authMode) && <div className="auth-tabs" role="tablist" aria-label="Account access">
               <button type="button" className={authMode === "login" ? "active" : ""} onClick={() => { setAuthMode("login"); setAuthError(""); }}>Sign in</button>
               <button type="button" className={authMode === "register" ? "active" : ""} onClick={() => { setAuthMode("register"); setAuthError(""); }}>Create account</button>
-            </div>
+            </div>}
             <form className="auth-form" onSubmit={submitAuth}>
               {authMode === "register" && <label>Your name<span className="auth-input-wrap"><FiBookOpen /><input autoComplete="name" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder="Enter your full name" minLength={2} maxLength={80} required /></span></label>}
               <label>Email address<span className="auth-input-wrap"><FiBell /><input type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" maxLength={254} required /></span></label>
-              <label>Password<span className="auth-input-wrap"><FiCheckCircle /><input type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder={authMode === "register" ? "Create a strong password" : "Enter your password"} minLength={8} maxLength={128} required /></span></label>
-              {authMode === "register" && <small className="auth-password-hint">Use at least 8 characters.</small>}
+              {authMode !== "forgot" && <label>{authMode === "reset" ? "New password" : "Password"}<span className="auth-input-wrap"><FiCheckCircle /><input type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder={authMode === "register" ? "Create a strong password" : "Enter your password"} minLength={8} maxLength={128} required /></span></label>}
+              {["register", "reset"].includes(authMode) && <small className="auth-password-hint">Use at least 8 characters.</small>}
               {authError && <div className="auth-alert" role="alert">{authError}</div>}
               {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
               <button className="auth-submit" type="submit" disabled={authBusy || authStatus === "unavailable"}>{authBusy ? <><span className="auth-button-spinner" /> Please wait...</> : authMode === "register" ? "Create your account" : "Sign in to NoteMap"} <span>→</span></button>
             </form>
+            {authMode === "login" && <div className="auth-extra-actions"><button type="button" onClick={() => { setAuthMode("forgot"); setAuthError(""); setAuthNotice(""); }}>Forgot password?</button><span>or</span><button type="button" disabled={googleBusy} onClick={signInWithGoogle}>{googleBusy ? "Connecting…" : "Continue with Google"}</button></div>}
+            {["forgot", "reset"].includes(authMode) && <button type="button" className="auth-back-login" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}>Back to sign in</button>}
             {authStatus === "unavailable" && <div className="auth-setup-note"><strong>Account service needs configuration</strong><p>Set <code>MONGODB_URI</code> and <code>AUTH_JWT_SECRET</code> in your Vercel environment variables, then redeploy.</p></div>}
             <p className="auth-terms">Your account session is protected with a secure, HttpOnly cookie.</p>
           </section>
