@@ -2469,10 +2469,15 @@ export default function App() {
 
   // PDF Download
   async function downloadPdf(content = result, title = "Your Study Notes") {
-    if (!content) return;
+    // React passes a click event to bare event handlers. Never treat that event as note content.
+    const markdownContent = typeof content === "string" ? content : result;
+    if (typeof markdownContent !== "string" || !markdownContent.trim()) {
+      console.warn("[NoteMap AI] PDF export skipped because note content is empty.");
+      return;
+    }
 
     const guestPreview = !authUser;
-    const pdfContent = guestPreview ? String(content).slice(0, 5000) : content;
+    const pdfContent = guestPreview ? markdownContent.slice(0, 5000) : markdownContent;
     const container = document.createElement("div");
 
     container.style.width = "794px";
@@ -3982,7 +3987,7 @@ export default function App() {
 
                     <button
                       className="download-button"
-                      onClick={downloadPdf}
+                      onClick={() => downloadPdf()}
                     >
                       <FiDownload /> PDF
                     </button>
