@@ -226,7 +226,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
           <button disabled={busy}><FiPlus /> Add card</button>
         </form>
         <form className="learning-inline-form learning-ai-flashcards" onSubmit={async e => {
-          e.preventDefault(); if (aiTopic.trim().length < 2 || aiBusy) return;
+          e.preventDefault(); if ((aiTopic.trim().length < 2 && !flashcardSourceNoteId) || aiBusy) return;
           setAiBusy(true); setMessage("");
           try {
             const response = await fetch("/api/generate-flashcards", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ topic: aiTopic.trim(), sourceText: (() => { const note = data.notes.find(item => String(item.id) === String(flashcardSourceNoteId)); return note?.content || note?.markdown || ""; })(), count: 10, language: "hinglish" }) });
