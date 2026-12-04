@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createAIContext, generateWithFallback } from "../lib/ai-provider.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
-import { requireAuthenticatedFeature } from "../lib/plan-limits.js";
+import { enforcePlanQuota } from "../lib/plan-limits.js";
 
 function parseObject(text) {
   const cleaned = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -34,7 +34,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed." }); }
   if (!enforceRequestBodySize(req, res, 16_000)) return;
   if (!(await enforceRateLimit(req, res, { scope: "generate-flashcards", limit: 5, windowMs: 15 * 60 * 1000 }))) return;
-  if (!(await requireAuthenticatedFeature(req, res))) return;
+  if (!(await enforcePlanQuota(req, res, "flashcards"))) return;
   const topic = String(req.body?.topic || "").trim().slice(0, 120);
   const sourceText = String(req.body?.sourceText || "").trim().slice(0, 12_000);
   const count = Number(req.body?.count || 10);
