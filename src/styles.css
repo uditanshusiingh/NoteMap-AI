@@ -6928,3 +6928,11 @@ select:focus-visible,
 .dark-theme .learning-graph-node{fill:#302d50;stroke:#9d92ff}
 .dark-theme .learning-graph-canvas text{fill:#eeeaff}
 .dark-theme .learning-graph-edge{stroke:#9d92ff}
+
+
+.auth-extra-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.auth-extra-actions button,.auth-back-login{border:0;background:transparent;color:var(--accent,#725ce5);font-size:12px;font-weight:750;cursor:pointer}
+.auth-extra-actions span{color:var(--text-muted,#858ba0);font-size:11px}
+.auth-extra-actions button:last-child{border:1px solid var(--border-color,#e5e7ef);border-radius:9px;padding:9px 14px;background:var(--surface,#fff);color:var(--text-primary,#3f455b)}
+.auth-back-login{display:block;margin:14px auto 0}
+.dark-theme .auth-extra-actions button:last-child{background:#202c41;border-color:#354158;color:#e6eaf4}
