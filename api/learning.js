@@ -18,16 +18,50 @@ function analytics(data) {
   const sessions = data.pomodoroSessions || [];
   const quizzes = data.quizAttempts || [];
   const events = data.studyEvents || [];
-  const totalMinutes = sessions.reduce((sum, item) => sum + Math.min(1440, Math.max(0, Number(item.durationMinutes) || 0)), 0);
+  const dayKey = value => String(value || "").slice(0, 10);
+  const minutesByDay = new Map();
+  for (const item of sessions) {
+    const day = dayKey(item.completedAt || item.date || item.createdAt);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    minutesByDay.set(day, (minutesByDay.get(day) || 0) + Math.min(1440, Math.max(0, Number(item.durationMinutes) || 0)));
+  }
+  const totalMinutes = [...minutesByDay.values()].reduce((sum, value) => sum + value, 0);
   const today = new Date().toISOString().slice(0, 10);
-  const todayMinutes = sessions.filter(item => String(item.completedAt || item.date || "").slice(0, 10) === today)
-    .reduce((sum, item) => sum + Math.min(1440, Math.max(0, Number(item.durationMinutes) || 0)), 0);
-  const scores = quizzes.map(item => Number(item.percentage ?? item.score)).filter(Number.isFinite);
+  const todayMinutes = minutesByDay.get(today) || 0;
+  let streakDays = 0;
+  const cursor = new Date(today + "T00:00:00.000Z");
+  if (!minutesByDay.has(today)) cursor.setUTCDate(cursor.getUTCDate() - 1);
+  while (minutesByDay.has(cursor.toISOString().slice(0, 10)) && streakDays < 3650) {
+    streakDays += 1;
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  const weeklyStudyMinutes = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today + "T00:00:00.000Z");
+    date.setUTCDate(date.getUTCDate() - (6 - index));
+    const key = date.toISOString().slice(0, 10);
+    return { date: key, minutes: minutesByDay.get(key) || 0 };
+  });
+  const scores = quizzes.map(item => Number(item.percentage ?? item.score)).filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
+  const topicScores = new Map();
+  for (const quiz of quizzes) {
+    const topic = String(quiz.subject || quiz.topic || "General").slice(0, 80);
+    const score = Number(quiz.percentage ?? quiz.score);
+    if (!Number.isFinite(score) || score < 0 || score > 100) continue;
+    const entry = topicScores.get(topic) || { topic, total: 0, attempts: 0 };
+    entry.total += score;
+    entry.attempts += 1;
+    topicScores.set(topic, entry);
+  }
+  const performance = [...topicScores.values()].map(item => ({ topic: item.topic, averageScore: Math.round(item.total / item.attempts), attempts: item.attempts }));
+  const completed = events.filter(item => item.completed === true).length;
   return {
-    totalStudyMinutes: totalMinutes, todayStudyMinutes: todayMinutes,
+    totalStudyMinutes: totalMinutes, todayStudyMinutes: todayMinutes, weeklyStudyMinutes, streakDays,
     quizAttempts: quizzes.length,
     averageQuizScore: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0,
-    completedStudyEvents: events.filter(item => item.completed === true).length,
+    completedStudyEvents: completed, totalStudyEvents: events.length,
+    revisionCompletion: events.length ? Math.round(completed / events.length * 100) : 0,
+    strongestTopics: [...performance].sort((a, b) => b.averageScore - a.averageScore).slice(0, 3),
+    weakestTopics: [...performance].sort((a, b) => a.averageScore - b.averageScore).slice(0, 3),
     flashcardsDue: (data.flashcards || []).filter(card => !card.nextReviewAt || new Date(card.nextReviewAt).getTime() <= Date.now()).length
   };
 }
