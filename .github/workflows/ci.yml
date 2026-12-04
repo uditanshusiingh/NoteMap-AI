@@ -38,6 +38,7 @@ jobs:
           node --check lib/learning-utils.js
           node --check lib/api-handlers/generate.js
           node --check lib/api-handlers/transcribe.js
+          node --check lib/api-handlers/media-jobs.js
           node --check lib/api-handlers/analyze-frames.js
           node --check lib/youtube-extractor.js
           node --check scripts/verify-production.mjs
@@ -51,7 +52,7 @@ jobs:
         run: python -m pip install -r local-media-worker/requirements.txt
       - name: Validate and test local media worker
         run: |
-          python -m py_compile local-media-worker/main.py
+          python -m py_compile local-media-worker/main.py cloud-media-worker/worker.py
           python -m unittest discover -s local-media-worker -p 'test_*.py'
       - name: Run unit tests
         run: npm test

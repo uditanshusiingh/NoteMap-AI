@@ -14,6 +14,7 @@ import pro from "../lib/api-handlers/pro.js";
 import razorpayWebhook from "../lib/api-handlers/razorpay-webhook.js";
 import studyAssistant from "../lib/api-handlers/study-assistant.js";
 import transcribe from "../lib/api-handlers/transcribe.js";
+import mediaJobs from "../lib/api-handlers/media-jobs.js";
 import workspace from "../lib/api-handlers/workspace.js";
 
 export const config = { api: { bodyParser: false }, maxDuration: 60 };
@@ -30,6 +31,7 @@ const handlers = {
   generate,
   health,
   learning,
+  "media-jobs": mediaJobs,
   "pro-refund-request": proRefundRequest,
   pro,
   "razorpay-webhook": razorpayWebhook,
