@@ -23,7 +23,8 @@ function validateSnapshot(input) {
   if (!isPlainObject(input)) return { error: "Workspace payload must be an object." };
   const result = {};
   for (const field of ARRAY_FIELDS) {
-    const value = input[field] ?? [];
+    if (!Object.prototype.hasOwnProperty.call(input, field)) continue;
+    const value = input[field];
     if (!Array.isArray(value) || value.length > MAX_ITEMS[field])
       return { error: field + " must be an array with at most " + MAX_ITEMS[field] + " items." };
     if (value.some(item => !isPlainObject(item)))
@@ -79,9 +80,14 @@ export default async function handler(req, res) {
     if (req.body?.action === "migrate") {
       const existing = await WorkspaceData.findOne({ userId: user._id }).lean();
       const merged = {};
-      for (const field of ARRAY_FIELDS) merged[field] = mergeById(existing?.[field], incoming[field]);
-      merged.settings = { ...incoming.settings, ...(existing?.settings || {}) };
-      merged.dailyGoal = existing?.dailyGoal ?? incoming.dailyGoal;
+      for (const field of ARRAY_FIELDS) {
+        if (Object.prototype.hasOwnProperty.call(incoming, field))
+          merged[field] = mergeById(existing?.[field], incoming[field]);
+      }
+      if (Object.prototype.hasOwnProperty.call(incoming, "settings"))
+        merged.settings = { ...incoming.settings, ...(existing?.settings || {}) };
+      if (Object.prototype.hasOwnProperty.call(incoming, "dailyGoal"))
+        merged.dailyGoal = existing?.dailyGoal ?? incoming.dailyGoal;
       const doc = await WorkspaceData.findOneAndUpdate(
         { userId: user._id }, { $set: merged, $setOnInsert: { userId: user._id } },
         { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
