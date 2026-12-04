@@ -360,6 +360,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState(null);
   const [workspaceSyncStatus, setWorkspaceSyncStatus] = useState("idle");
   const [workspaceSyncRetry, setWorkspaceSyncRetry] = useState(0);
+  const workspaceRevisionRef = useRef(0);
   const [authMode, setAuthMode] = useState("login");
   const [authResetToken, setAuthResetToken] = useState("");
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -1031,6 +1032,7 @@ export default function App() {
         if (!response.ok) throw new Error(payload.error || "Cloud workspace migration failed.");
         if (cancelled) return;
         const cloud = payload.workspace || {};
+        workspaceRevisionRef.current = Number(cloud.revision) || 0;
         setNotes(Array.isArray(cloud.notes) ? cloud.notes : []);
         setCollections(Array.isArray(cloud.collections) ? cloud.collections : []);
         setStudyPlans(Array.isArray(cloud.studyPlans) ? cloud.studyPlans : []);
@@ -1060,13 +1062,13 @@ export default function App() {
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
             action: "replace",
+            baseRevision: workspaceRevisionRef.current,
             workspace: { notes, collections, studyPlans, quizAttempts, settings, dailyGoal: dailyStudyGoal, notifications }
           })
         });
-        if (!response.ok) {
-          const payload = await response.json().catch(() => ({}));
-          throw new Error(payload.error || "Cloud workspace save failed.");
-        }
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Cloud workspace save failed.");
+        workspaceRevisionRef.current = Number(payload.workspace?.revision) || workspaceRevisionRef.current;
       } catch (error) {
         console.error("[WORKSPACE SYNC] Auto-save failed; local data is preserved:", error);
         setWorkspaceSyncStatus("error");
