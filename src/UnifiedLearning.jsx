@@ -79,11 +79,49 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
     finally { setBusy(false); }
   };
   const dueCards = useMemo(() => data.flashcards.filter(card => !card.nextReviewAt || new Date(card.nextReviewAt).getTime() <= Date.now()), [data.flashcards]);
+  const exportWorkspace = () => {
+    const exportData = { format: "notemap-ai-workspace", version: 1, exportedAt: new Date().toISOString(), workspace: data };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "notemap-ai-workspace-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+  };
+  const importWorkspace = async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { setMessage("Import file must be smaller than 2 MB."); return; }
+    setBusy(true); setMessage("");
+    try {
+      const parsed = JSON.parse(await file.text());
+      const incoming = parsed?.format === "notemap-ai-workspace" ? parsed.workspace : parsed;
+      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) throw new Error("Invalid NoteMap workspace JSON.");
+      const collections = ["notes","collections","studyPlans","quizAttempts","flashcards","bookmarks","knowledgeGraph","pomodoroSessions","calendarEvents","studyEvents","templates"];
+      let imported = 0;
+      for (const collection of collections) {
+        const records = incoming[collection];
+        if (records === undefined) continue;
+        if (!Array.isArray(records) || records.length > 5000 || records.some(item => !item || typeof item !== "object" || Array.isArray(item))) throw new Error("Invalid records in " + collection + ".");
+        const normalized = records.map(item => ({ ...item, id: String(item.id || makeId()) }));
+        for (let index = 0; index < normalized.length; index += 20) {
+          const chunk = normalized.slice(index, index + 20);
+          await request({ action: "upsert-many", collection, items: chunk });
+          imported += chunk.length;
+        }
+      }
+      await refresh();
+      setMessage(imported + " records imported. Existing records with matching IDs were updated.");
+    } catch (error) { setMessage(error.message || "Could not import this workspace file."); }
+    finally { setBusy(false); }
+  };
+
 
   if (!authenticated) return <section className="learning-hub page-section"><div className="learning-empty"><FiBookOpen /><h2>Your learning hub</h2><p>Sign in to use cloud-synced flashcards, spaced repetition, study calendar, focus sessions and learning analytics.</p><button type="button" onClick={onRequireLogin}>Sign in / Create account</button></div></section>;
 
   return <section className="learning-hub page-section">
-    <div className="learning-hub-heading"><div><span className="section-kicker">LEARN · ORGANIZE · IMPROVE</span><h1>Learning Hub</h1><p>Your study tools, revision schedule and progress in one place.</p></div><button type="button" className="learning-assistant-link" onClick={onOpenAssistant}><FiZap /> Ask AI Study Assistant</button></div>
+    <div className="learning-hub-heading"><div><span className="section-kicker">LEARN · ORGANIZE · IMPROVE</span><h1>Learning Hub</h1><p>Your study tools, revision schedule and progress in one place.</p></div><div className="learning-hub-actions"><button type="button" className="learning-assistant-link" onClick={onOpenAssistant}><FiZap /> Ask AI Study Assistant</button><button type="button" className="learning-export-button" onClick={exportWorkspace}>Export JSON</button><label className="learning-import-button">Import JSON<input type="file" accept="application/json,.json" onChange={importWorkspace} disabled={busy} /></label></div></div>
     <div className="learning-tabs" role="tablist" aria-label="Learning tools">{TABS.map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} key={id} onClick={() => setTab(id)}>{label}</button>)}</div>
     {message && <div className="learning-message" role="status">{message}</div>}
     <div className="learning-panel">
