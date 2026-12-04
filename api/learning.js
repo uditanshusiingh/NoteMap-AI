@@ -69,6 +69,25 @@ export default async function handler(req, res) {
       await doc.save();
       return res.status(200).json({ card: data.flashcards[index] });
     }
+    if (action === "upsert-many") {
+      const collection = String(body.collection || "");
+      const items = body.items;
+      if (!LEARNING_COLLECTIONS.includes(collection) || !Array.isArray(items) || items.length < 1 || items.length > 20 || items.some(item => !isObject(item) || !validId(item.id)))
+        return res.status(400).json({ error: "A supported collection and 1 to 20 valid records are required." });
+      if (Buffer.byteLength(JSON.stringify(items), "utf8") > MAX_RECORD_BYTES)
+        return res.status(413).json({ error: "These records are too large." });
+      const list = data[collection];
+      const byId = new Map(list.map((item, index) => [String(item.id), index]));
+      for (const item of items) {
+        const index = byId.get(String(item.id));
+        if (index === undefined) { byId.set(String(item.id), list.length); list.push(item); }
+        else list[index] = { ...list[index], ...item };
+      }
+      if (list.length > 10000) return res.status(409).json({ error: "Collection limit reached." });
+      doc[collection] = list;
+      await doc.save();
+      return res.status(200).json({ saved: items.length });
+    }
     if (action === "upsert") {
       const collection = String(body.collection || "");
       if (!LEARNING_COLLECTIONS.includes(collection) || !isObject(body.item))
