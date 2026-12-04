@@ -10,10 +10,6 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, { scope: "pro-refund-request", limit: req.method === "GET" ? 20 : 3, windowMs: 24 * 60 * 60 * 1000 }))) return;
   const user = await getAuthenticatedUser(req);
   if (!user) return res.status(401).json({ error: "Please sign in to request a refund." });
-  const orderId = String(req.body?.orderId || "").trim();
-  const reason = String(req.body?.reason || "").trim().slice(0, 500);
-  if (!/^order_[A-Za-z0-9]+$/.test(orderId) || reason.length < 5)
-    return res.status(400).json({ error: "Choose a valid payment and provide a short reason." });
   try {
     await connectDB();
     if (req.method === "GET") {
@@ -28,6 +24,10 @@ export default async function handler(req, res) {
         refundRequest: byOrder.get(String(order._id)) || null
       })) });
     }
+    const orderId = String(req.body?.orderId || "").trim();
+    const reason = String(req.body?.reason || "").trim().slice(0, 500);
+    if (!/^order_[A-Za-z0-9]+$/.test(orderId) || reason.length < 5)
+      return res.status(400).json({ error: "Choose a valid payment and provide a short reason." });
     const order = await PaymentOrder.findOne({ razorpayOrderId: orderId, userId: user._id, status: "paid" }).lean();
     if (!order || !order.razorpayPaymentId) return res.status(404).json({ error: "No refundable completed payment was found for this account." });
     if (order.refundStatus === "refunded" || order.status === "refunded") return res.status(409).json({ error: "This payment has already been refunded." });
