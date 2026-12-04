@@ -1557,7 +1557,7 @@ export default function App() {
           const extractedText = String(statusData.transcript || "").trim();
           if (extractedText.length < 80) throw new Error("The cloud worker did not produce a usable transcript.");
           setLongMediaProgress(100);
-          setLongMediaStatus("Cloud transcription completed. Sending transcript to AI Notes...");
+          setLongMediaStatus("");
           return extractedText;
         }
         setLongMediaStatus((statusData.stage || "Processing on cloud worker") + " · " +
@@ -1598,9 +1598,7 @@ export default function App() {
 
     setBusy(true);
 
-    setGenerationStatus(
-      transcript.trim() ? "Sending transcript to AI..." : ""
-    );
+    // Keep the generation area free of technical status text.
 
     try {
       let response = await fetch("/api/generate", {
@@ -1649,7 +1647,7 @@ export default function App() {
         setGenerationStatus("");
         const extractedTranscript = await extractYouTubeWithLocalWorker(url.trim());
         setTranscript(extractedTranscript);
-        setGenerationStatus("Generating AI Notes...");
+        setGenerationStatus("");
         response = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1715,9 +1713,6 @@ export default function App() {
       };
 
       setNotes((previous) => [newNote, ...previous]);
-      // Keep guests on the public dashboard after generation; signed-in users
-      // can continue into their private notes library.
-      if (authUser) navigateTo("My notes");
       setGenerationStatus("Your notes are ready!");
     } catch (error) {
       let message;
