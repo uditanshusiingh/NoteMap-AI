@@ -13,6 +13,7 @@ const validId = value => typeof value === "string" && value.length > 0 && value.
 function publicData(doc) {
   const result = {};
   for (const key of [...LEARNING_COLLECTIONS, "recycleBin", "notifications"]) result[key] = doc?.[key] || [];
+  result.dailyGoal = Number(doc?.dailyGoal) || 60;
   return result;
 }
 function analytics(data) {
@@ -94,7 +95,14 @@ export default async function handler(req, res) {
       const query = String(body.query || "").slice(0, 160);
       return res.status(200).json({ results: searchWorkspace(data, query) });
     }
-    if (action === "set-daily-goal") {\n      const dailyGoal = Number(body.dailyGoal);\n      if (!Number.isInteger(dailyGoal) || dailyGoal < 10 || dailyGoal > 600)\n        return res.status(400).json({ error: "Daily goal must be between 10 and 600 minutes." });\n      doc.dailyGoal = dailyGoal;\n      await doc.save();\n      return res.status(200).json({ dailyGoal: doc.dailyGoal });\n    }\n    if (action === "review-flashcard") {
+    if (action === "set-daily-goal") {
+      let dailyGoal;
+      try { dailyGoal = normalizeDailyGoal(body.dailyGoal); }
+      catch (error) { return res.status(400).json({ error: error.message }); }
+      doc.dailyGoal = dailyGoal;
+      await doc.save();
+      return res.status(200).json({ dailyGoal: doc.dailyGoal });
+    }\n    if (action === "review-flashcard") {
       if (!validId(body.id)) return res.status(400).json({ error: "A valid flashcard ID is required." });
       const index = data.flashcards.findIndex(card => String(card.id) === body.id);
       if (index < 0) return res.status(404).json({ error: "Flashcard not found." });
