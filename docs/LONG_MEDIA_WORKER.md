@@ -14,11 +14,12 @@ NoteMap's long-media path now runs on the user's own Windows PC. It does not use
 
 ## Requirements (Windows)
 
-1. Python 3.10–3.12.
+1. Python 3.12.
 2. FFmpeg available on PATH.
 3. Tesseract OCR available on PATH, with English and Hindi language data.
-4. Internet only for the initial Python packages and Whisper model download. Processing then runs locally.
-5. Enough free disk space for the source media, temporary frames and Whisper model. A five-hour video can create a large number of temporary JPEGs.
+4. Node.js 20+ (yt-dlp JavaScript challenge support; Deno is also supported).
+5. Internet for yt-dlp YouTube access, initial Python packages and Whisper model download. Whisper processing runs locally.
+6. Enough free disk space for the source media, temporary frames and Whisper model. A five-hour video can create a large number of temporary JPEGs.
 
 Install FFmpeg and Tesseract if missing:
 
@@ -35,9 +36,10 @@ Close and reopen the terminal after installing so PATH updates apply. Confirm wi
 2. Open local-media-worker in File Explorer.
 3. Double-click setup-windows.bat. It creates a Python virtual environment and installs the worker packages.
 4. Double-click start-windows.bat. Keep its terminal window open while processing.
-5. Open https://notemap-ai.vercel.app and choose Long audio or Full video OCR.
-6. If the browser asks permission to access the local network, allow it for NoteMap AI.
-7. The first run downloads the Whisper small model (several hundred MB). Later runs reuse the cached model.
+5. Open https://notemap-ai.vercel.app. Paste a YouTube link and choose Generate Notes. If hosted captions are unavailable, NoteMap automatically tries yt-dlp subtitles, then permitted audio extraction + local Whisper.
+6. Long audio and Full video OCR uploads remain available as optional tools.
+7. If the browser asks permission to access the local network, allow it for NoteMap AI.
+8. The first run downloads the Whisper small model (several hundred MB). Later runs reuse the cached model.
 
 The local worker listens only on 127.0.0.1:8765. Browser requests are restricted to the production NoteMap origin and local Vite development origins. Uploaded source files are deleted after processing; the Markdown result remains in %USERPROFILE%\.notemap-ai\media for the lifetime of that worker process.
 
@@ -60,6 +62,12 @@ The local worker listens only on 127.0.0.1:8765. Browser requests are restricted
 - Out of memory: change NOTEMAP_WHISPER_MODEL to base and close other applications. The full 5-hour OCR task still needs substantial disk space.
 - If a job fails, read the worker terminal output and the error shown in NoteMap.
 
-## YouTube
+## Automatic YouTube fallback
 
-The local worker accepts media files that the user can lawfully access. It does not download audio/video from YouTube URLs or bypass DRM, private-video access, or platform restrictions. Existing YouTube captions/transcript extraction remains the zero-cost first option. If captions are unavailable, use a locally saved/exported file only when you have authorization to do so, then upload it to the local worker.
+1. NoteMap first tries its existing hosted caption extractors.
+2. If those fail, the browser automatically asks the local worker to try yt-dlp subtitles, including available English/Hindi automatic captions.
+3. If no usable subtitle is available, yt-dlp attempts to retrieve an accessible audio stream and FFmpeg extracts MP3 audio.
+4. The existing local faster-whisper model transcribes the audio in ten-minute chunks.
+5. NoteMap sends that transcript to the existing AI Notes API automatically. The user does not need to download or upload an audio file manually.
+
+The local worker accepts only HTTPS YouTube watch, shorts, embed, live and youtu.be video URLs; it rejects playlists and other hosts. It does not use cookies, bypass DRM, access private videos, defeat paywalls, or circumvent platform restrictions. Extraction can still fail when YouTube does not permit access from the current network, the video is unavailable, or no downloadable audio/subtitle track is exposed.
