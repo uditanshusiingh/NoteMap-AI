@@ -1,0 +1,265 @@
+import html
+import os
+import re
+import subprocess
+import tempfile
+import time
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from faster_whisper import WhisperModel
+from pymongo import MongoClient, ReturnDocument
+from yt_dlp import YoutubeDL
+
+MONGODB_URI = os.environ["MONGODB_URI"]
+DB_NAME = os.getenv("MONGODB_DB_NAME")
+POLL_SECONDS = max(1, int(os.getenv("NOTEMAP_MEDIA_POLL_SECONDS", "3")))
+LOCK_MINUTES = max(30, int(os.getenv("NOTEMAP_MEDIA_LOCK_MINUTES", "60")))
+MAX_ATTEMPTS = 3
+MAX_VIDEO_SECONDS = 5 * 60 * 60
+MAX_TRANSCRIPT_CHARS = 90_000
+MODEL_NAME = os.getenv("NOTEMAP_WHISPER_MODEL", "base")
+WORKER_ID = os.getenv("RAILWAY_REPLICA_ID") or str(uuid.uuid4())
+
+client = MongoClient(MONGODB_URI, serverSelectionTimeoutMS=15000, connectTimeoutMS=15000)
+database = client[DB_NAME] if DB_NAME else client.get_default_database()
+jobs = database["mediajobs"]
+users = database["users"]
+cache = database["youtube_transcript_cache"]
+model = None
+
+jobs.create_index([("status", 1), ("createdAt", 1)])
+jobs.create_index([("expiresAt", 1)], expireAfterSeconds=0)
+cache.create_index("videoId", unique=True)
+cache.create_index([("expiresAt", 1)], expireAfterSeconds=0)
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def set_progress(job, stage, percent):
+    jobs.update_one(
+        {"_id": job["_id"], "status": "processing", "workerId": WORKER_ID},
+        {"$set": {"stage": stage, "progressPercent": min(99, max(1, percent)),
+                  "lockedAt": now(), "updatedAt": now()}}
+    )
+
+
+def release_user_slot(job):
+    result = jobs.update_one(
+        {"_id": job["_id"], "activeSlotReleased": {"$ne": True}},
+        {"$set": {"activeSlotReleased": True, "updatedAt": now()}}
+    )
+    if result.modified_count:
+        users.update_one(
+            {"_id": job["userId"], "activeMediaJobs": {"$gt": 0}},
+            {"$inc": {"activeMediaJobs": -1}}
+        )
+
+
+def claim_job():
+    current = now()
+    stale = current - timedelta(minutes=LOCK_MINUTES)
+    return jobs.find_one_and_update(
+        {
+            "attempts": {"$lt": MAX_ATTEMPTS},
+            "$or": [
+                {"status": "queued"},
+                {"status": "processing", "lockedAt": {"$lt": stale}}
+            ]
+        },
+        {"$set": {"status": "processing", "stage": "Starting cloud transcription",
+                  "workerId": WORKER_ID, "lockedAt": current, "updatedAt": current},
+         "$inc": {"attempts": 1}},
+        sort=[("createdAt", 1)],
+        return_document=ReturnDocument.AFTER
+    )
+
+
+def get_video_id(value):
+    parsed = urlparse(str(value or "").strip())
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or parsed.username or parsed.password or parsed.port:
+        return None
+    if host == "youtu.be":
+        video_id = parsed.path.strip("/").split("/")[0]
+    elif host in {"youtube.com", "www.youtube.com", "m.youtube.com"}:
+        if parsed.path == "/watch":
+            video_id = parse_qs(parsed.query).get("v", [""])[0]
+        else:
+            parts = [part for part in parsed.path.split("/") if part]
+            video_id = parts[1] if len(parts) > 1 and parts[0] in {"shorts", "embed", "live"} else ""
+    else:
+        return None
+    return video_id if re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id) else None
+
+
+def parse_subtitles(path):
+    raw = path.read_text(encoding="utf-8", errors="replace")
+    lines, previous = [], ""
+    for line in raw.splitlines():
+        value = line.strip()
+        if not value or value.upper().startswith(("WEBVTT", "NOTE", "STYLE", "REGION")):
+            continue
+        if re.fullmatch(r"\d+", value) or "-->" in value:
+            continue
+        value = html.unescape(re.sub(r"<[^>]+>", "", value))
+        value = re.sub(r"\s+", " ", value).strip()
+        if value and value != previous:
+            lines.append(value)
+            previous = value
+    return " ".join(lines).strip()
+
+
+def get_whisper():
+    global model
+    if model is None:
+        model = WhisperModel(
+            MODEL_NAME, device="cpu", compute_type="int8",
+            cpu_threads=min(6, max(2, (os.cpu_count() or 4) - 1))
+        )
+    return model
+
+
+def extract_transcript(video_url, job):
+    video_id = get_video_id(video_url)
+    if not video_id:
+        raise ValueError("Only public HTTPS YouTube video URLs are supported.")
+    cached = cache.find_one({"videoId": video_id, "expiresAt": {"$gt": now()}})
+    if cached and len(cached.get("transcript", "")) >= 80:
+        set_progress(job, "Using cached public transcript", 95)
+        return cached["transcript"], "shared public-caption cache"
+
+    with tempfile.TemporaryDirectory(prefix="notemap-cloud-") as temporary:
+        folder = Path(temporary)
+        set_progress(job, "Checking YouTube captions", 5)
+        options = {
+            "skip_download": True, "writesubtitles": True, "writeautomaticsub": True,
+            "subtitleslangs": ["en.*", "hi.*", "en", "hi"], "subtitlesformat": "vtt/best",
+            "outtmpl": str(folder / "captions.%(ext)s"), "noplaylist": True,
+            "quiet": True, "no_warnings": True, "socket_timeout": 20,
+            "retries": 1, "extractor_retries": 1
+        }
+        try:
+            with YoutubeDL(options) as downloader:
+                downloader.download([video_url])
+        except Exception as exc:
+            print("[media-worker] Caption extraction unavailable:", str(exc)[:300])
+
+        transcript = ""
+        for subtitle in list(folder.glob("*.vtt")) + list(folder.glob("*.srt")):
+            transcript = parse_subtitles(subtitle)
+            if len(transcript) >= 80:
+                break
+        source = "YouTube captions"
+
+        if len(transcript) < 80:
+            set_progress(job, "Captions unavailable; extracting accessible audio", 12)
+
+            def reject_unsupported(info, *, incomplete):
+                if info.get("is_live"):
+                    return "Live streams are not supported."
+                duration = info.get("duration")
+                if duration and duration > MAX_VIDEO_SECONDS:
+                    return "Video exceeds the five-hour processing limit."
+                return None
+
+            audio_options = {
+                "format": "bestaudio/best", "outtmpl": str(folder / "audio.%(ext)s"),
+                "noplaylist": True, "quiet": True, "no_warnings": True,
+                "socket_timeout": 20, "retries": 2, "fragment_retries": 2,
+                "max_filesize": 1024 * 1024 * 1024, "match_filter": reject_unsupported,
+                "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3",
+                                    "preferredquality": "64"}]
+            }
+            with YoutubeDL(audio_options) as downloader:
+                downloader.extract_info(video_url, download=True)
+            audio_files = sorted(folder.glob("audio*.mp3"))
+            if not audio_files:
+                raise RuntimeError("No accessible audio stream or caption track was found.")
+            set_progress(job, "Loading cloud speech model (first run may take longer)", 20)
+            whisper = get_whisper()
+            chunks_dir = folder / "chunks"
+            chunks_dir.mkdir()
+            pattern = str(chunks_dir / "part-%03d.mp3")
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(audio_files[0]),
+                "-vn", "-ac", "1", "-ar", "16000", "-b:a", "64k", "-f", "segment",
+                "-segment_time", "600", "-reset_timestamps", "1", pattern
+            ], check=True, capture_output=True, text=True)
+            chunks = sorted(chunks_dir.glob("part-*.mp3"))
+            pieces = []
+            for index, chunk in enumerate(chunks):
+                set_progress(job, "Transcribing cloud audio segment " + str(index + 1) + "/" + str(len(chunks)),
+                             25 + 65 * (index / max(1, len(chunks))))
+                segments, _ = whisper.transcribe(
+                    str(chunk), beam_size=1, best_of=1, temperature=0,
+                    vad_filter=True, condition_on_previous_text=False
+                )
+                text = " ".join(item.text.strip() for item in segments if item.text.strip())
+                if text:
+                    pieces.append(text)
+            transcript = " ".join(pieces).strip()
+            source = "cloud Whisper transcription"
+
+    if len(transcript) < 80:
+        raise RuntimeError("No usable captions or speech transcript could be extracted.")
+    if len(transcript) > MAX_TRANSCRIPT_CHARS:
+        raise RuntimeError("Transcript exceeds the 90,000-character notes limit. Try a shorter video.")
+    cache.update_one(
+        {"videoId": video_id},
+        {"$set": {"transcript": transcript, "source": source,
+                  "expiresAt": now() + timedelta(days=7), "updatedAt": now()},
+         "$setOnInsert": {"videoId": video_id, "createdAt": now()}},
+        upsert=True
+    )
+    return transcript, source
+
+
+def process(job):
+    try:
+        transcript, source = extract_transcript(job["sourceUrl"], job)
+        jobs.update_one(
+            {"_id": job["_id"], "status": "processing", "workerId": WORKER_ID},
+            {"$set": {"status": "completed", "stage": "Transcript ready",
+                      "progressPercent": 100, "transcript": transcript,
+                      "source": source, "completedAt": now(), "updatedAt": now(),
+                      "lockedAt": None, "workerId": ""}}
+        )
+        release_user_slot(job)
+        print("[media-worker] Completed job", job["jobId"], "source", source)
+    except Exception as exc:
+        message = str(exc)[:800] or "Cloud transcription failed."
+        if int(job.get("attempts", 1)) < MAX_ATTEMPTS:
+            jobs.update_one(
+                {"_id": job["_id"], "status": "processing", "workerId": WORKER_ID},
+                {"$set": {"status": "queued", "stage": "Retrying after a temporary worker error",
+                          "error": message, "lockedAt": None, "workerId": "", "updatedAt": now()}}
+            )
+        else:
+            jobs.update_one(
+                {"_id": job["_id"], "status": "processing", "workerId": WORKER_ID},
+                {"$set": {"status": "failed", "stage": "Transcription failed",
+                          "progressPercent": 0, "error": message,
+                          "lockedAt": None, "workerId": "", "updatedAt": now()}}
+            )
+            release_user_slot(job)
+        print("[media-worker] Job failed:", job.get("jobId"), message)
+
+
+def main():
+    print("[media-worker] Started", WORKER_ID, "model", MODEL_NAME, "database", database.name)
+    while True:
+        job = claim_job()
+        if not job:
+            time.sleep(POLL_SECONDS)
+            continue
+        print("[media-worker] Claimed", job.get("jobId"), "attempt", job.get("attempts"))
+        process(job)
+
+
+if __name__ == "__main__":
+    main()
