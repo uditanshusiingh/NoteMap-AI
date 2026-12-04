@@ -6,6 +6,7 @@ import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from 
 import { calculateNextReview, LEARNING_COLLECTIONS, searchWorkspace } from "../lib/learning-utils.js";
 
 const MAX_RECORD_BYTES = 100_000;
+const MAX_COLLECTION_ITEMS = { notes: 500, collections: 200, studyPlans: 200, quizAttempts: 1000, flashcards: 5000, bookmarks: 2000, knowledgeGraph: 3000, pomodoroSessions: 5000, calendarEvents: 2000, studyEvents: 10000, templates: 500 };
 const isObject = value => value && typeof value === "object" && !Array.isArray(value) &&
   (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 const validId = value => typeof value === "string" && value.length > 0 && value.length <= 160;
@@ -117,7 +118,7 @@ export default async function handler(req, res) {
         if (index === undefined) { byId.set(String(item.id), list.length); list.push(item); }
         else list[index] = { ...list[index], ...item };
       }
-      if (list.length > 10000) return res.status(409).json({ error: "Collection limit reached." });
+      if (list.length > MAX_COLLECTION_ITEMS[collection]) return res.status(409).json({ error: "Collection limit reached." });
       doc[collection] = list;
       await doc.save();
       return res.status(200).json({ saved: items.length });
