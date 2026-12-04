@@ -20,6 +20,8 @@ MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024
 MAX_AUDIO_BYTES = 30 * 1024 * 1024
 UPLOAD_DIR = Path(os.getenv("NOTEMAP_LOCAL_DATA", Path.home() / ".notemap-ai" / "media"))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+CACHE_DIR = UPLOAD_DIR / "transcripts"
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="NoteMap AI Local Media Worker")
 ALLOWED_ORIGINS = {
@@ -77,10 +79,11 @@ def get_model():
         if model is None:
             # Model is downloaded once from Hugging Face and then runs locally.
             model = WhisperModel(
-                os.getenv("NOTEMAP_WHISPER_MODEL", "small"),
+                os.getenv("NOTEMAP_WHISPER_MODEL", "base"),
                 device="cpu",
                 compute_type="int8",
-                cpu_threads=max(2, (os.cpu_count() or 4) - 1),
+                # Avoid starving the browser and other desktop apps on CPU-only PCs.
+                cpu_threads=min(8, max(2, (os.cpu_count() or 4) - 1)),
             )
         return model
 
@@ -90,7 +93,7 @@ def set_job(job_id, **values):
         jobs[job_id].update(values)
 
 
-def transcribe(path, job_id):
+def transcribe(path, job_id, progress_start=5, progress_end=90):
     whisper = get_model()
     chunks_dir = Path(tempfile.mkdtemp(prefix="notemap-audio-"))
     try:
@@ -103,11 +106,12 @@ def transcribe(path, job_id):
         chunks = sorted(chunks_dir.glob("part-*.mp3"))
         texts = []
         for index, chunk in enumerate(chunks):
+            fraction = (index + 1) / max(1, len(chunks))
             set_job(job_id, stage=f"Transcribing audio segment {index + 1}/{len(chunks)}",
-                    progressPercent=min(45, 5 + 40 * (index + 1) / max(1, len(chunks))))
+                    progressPercent=progress_start + (progress_end - progress_start) * fraction)
             segments, _ = whisper.transcribe(
-                str(chunk), beam_size=1, vad_filter=True,
-                condition_on_previous_text=False,
+                str(chunk), beam_size=1, best_of=1, temperature=0,
+                vad_filter=True, condition_on_previous_text=False,
             )
             segment_text = " ".join(item.text.strip() for item in segments if item.text.strip())
             if segment_text:
@@ -191,12 +195,12 @@ def process(job_id, file_path, kind, result_path):
         file_path.unlink(missing_ok=True)
 
 
-def validate_youtube_url(value):
+def youtube_video_id(value):
     try:
         parsed = urlparse(str(value or "").strip())
         host = (parsed.hostname or "").lower()
         if parsed.scheme != "https" or parsed.username or parsed.password or parsed.port:
-            return False
+            return None
         if host == "youtu.be":
             video_id = parsed.path.strip("/").split("/")[0]
         elif host in {"youtube.com", "www.youtube.com", "m.youtube.com"}:
@@ -206,10 +210,35 @@ def validate_youtube_url(value):
                 parts = [part for part in parsed.path.split("/") if part]
                 video_id = parts[1] if len(parts) > 1 and parts[0] in {"shorts", "embed", "live"} else ""
         else:
-            return False
-        return bool(re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id))
+            return None
+        return video_id if re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id) else None
     except (TypeError, ValueError):
-        return False
+        return None
+
+
+def validate_youtube_url(value):
+    return youtube_video_id(value) is not None
+
+
+def load_cached_transcript(video_id):
+    cache_path = CACHE_DIR / f"{video_id}.txt"
+    try:
+        transcript = cache_path.read_text(encoding="utf-8")
+        return transcript if len(transcript.strip()) >= 80 else None
+    except OSError:
+        return None
+
+
+def save_cached_transcript(video_id, transcript):
+    if len(transcript.strip()) < 80:
+        return
+    cache_path = CACHE_DIR / f"{video_id}.txt"
+    temporary_path = CACHE_DIR / f"{video_id}.{uuid.uuid4().hex}.tmp"
+    try:
+        temporary_path.write_text(transcript, encoding="utf-8")
+        temporary_path.replace(cache_path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def parse_vtt(path):
@@ -234,12 +263,22 @@ def parse_vtt(path):
 def process_youtube(job_id, video_url, result_path):
     temp_dir = Path(tempfile.mkdtemp(prefix="notemap-youtube-"))
     try:
-        set_job(job_id, status="processing", stage="yt-dlp: checking captions", progressPercent=5)
+        video_id = youtube_video_id(video_url)
+        cached_transcript = load_cached_transcript(video_id) if video_id else None
+        if cached_transcript:
+            result_path.write_text("## YouTube transcript\\n" + cached_transcript, encoding="utf-8")
+            set_job(job_id, status="completed", stage="Transcript cache hit", progressPercent=100,
+                    transcriptCharacters=len(cached_transcript), source="local transcript cache",
+                    resultPath=str(result_path))
+            return
+
+        set_job(job_id, status="processing", stage="Checking YouTube captions", progressPercent=5)
         subtitle_options = {
             "skip_download": True, "writesubtitles": True, "writeautomaticsub": True,
             "subtitleslangs": ["en.*", "hi.*", "en", "hi"], "subtitlesformat": "vtt/best",
             "outtmpl": str(temp_dir / "youtube-source.%(ext)s"), "noplaylist": True,
-            "quiet": True, "no_warnings": True, "socket_timeout": 20, "retries": 1,
+            "quiet": True, "no_warnings": True, "socket_timeout": 15,
+            "retries": 1, "extractor_retries": 1,
         }
         try:
             with YoutubeDL(subtitle_options) as downloader:
@@ -265,11 +304,23 @@ def process_youtube(job_id, video_url, result_path):
                     return "Video duration exceeds the five-hour local processing limit."
                 return None
 
+            def track_audio_download(data):
+                if data.get("status") == "downloading":
+                    downloaded = data.get("downloaded_bytes") or 0
+                    total = data.get("total_bytes") or data.get("total_bytes_estimate") or 0
+                    fraction = min(1.0, downloaded / total) if total else 0
+                    set_job(job_id, stage="Downloading YouTube audio",
+                            progressPercent=12 + 7 * fraction,
+                            downloadedBytes=downloaded, totalBytes=total or None)
+                elif data.get("status") == "finished":
+                    set_job(job_id, stage="Preparing audio for transcription", progressPercent=20)
+
             audio_options = {
                 "format": "bestaudio/best",
                 "outtmpl": str(temp_dir / "youtube-audio.%(ext)s"),
                 "noplaylist": True, "quiet": True, "no_warnings": True,
-                "socket_timeout": 20, "retries": 2, "fragment_retries": 2,
+                "socket_timeout": 15, "retries": 2, "fragment_retries": 2,
+                "progress_hooks": [track_audio_download],
                 "max_filesize": 1024 * 1024 * 1024, "match_filter": reject_unsupported,
                 "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "64"}],
             }
@@ -278,12 +329,13 @@ def process_youtube(job_id, video_url, result_path):
             audio_files = sorted(temp_dir.glob("youtube-audio*.mp3"))
             if not audio_files:
                 raise RuntimeError("yt-dlp could not create an audio file. The video may be unavailable or its audio may not be downloadable.")
-            set_job(job_id, stage="Whisper: transcribing extracted audio locally", progressPercent=18)
-            transcript_text = transcribe(audio_files[0], job_id)
+            set_job(job_id, stage="Transcribing audio on this PC (CPU mode)", progressPercent=22)
+            transcript_text = transcribe(audio_files[0], job_id, progress_start=22, progress_end=95)
             source = "yt-dlp audio + FFmpeg + local Whisper"
 
         if len(transcript_text) < 80:
             raise RuntimeError("No usable YouTube subtitles or speech transcript could be extracted.")
+        save_cached_transcript(video_id, transcript_text)
         result_path.write_text("## YouTube transcript\n" + transcript_text, encoding="utf-8")
         set_job(job_id, status="completed", stage="Transcript ready for AI Notes", progressPercent=100,
                 transcriptCharacters=len(transcript_text), source=source, resultPath=str(result_path))
