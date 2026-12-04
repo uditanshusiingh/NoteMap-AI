@@ -6936,3 +6936,19 @@ select:focus-visible,
 .auth-extra-actions button:last-child{border:1px solid var(--border-color,#e5e7ef);border-radius:9px;padding:9px 14px;background:var(--surface,#fff);color:var(--text-primary,#3f455b)}
 .auth-back-login{display:block;margin:14px auto 0}
 .dark-theme .auth-extra-actions button:last-child{background:#202c41;border-color:#354158;color:#e6eaf4}
+
+
+.pro-payment-history{margin:24px 0;padding:20px;border:1px solid var(--border-color,#e5e7ef);border-radius:14px;background:var(--surface,#fff)}
+.pro-payment-history h3{margin:4px 0;font:750 18px Manrope,sans-serif;color:var(--text-primary,#30354d)}
+.pro-payment-history>div>p{max-width:720px;color:var(--text-muted,#858ba0);font-size:11px;line-height:1.65}
+.pro-payment-history article{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--border-color,#eceef5)}
+.pro-payment-history article>div{display:grid;gap:4px}
+.pro-payment-history article strong{font-size:13px;color:var(--text-primary,#30354d)}
+.pro-payment-history article small,.pro-payment-history article span{font-size:10px;color:var(--text-muted,#858ba0)}
+.pro-payment-history article button{border:1px solid #ded8ff;border-radius:8px;padding:7px 10px;background:#f4f1ff;color:#5d51ce;font-size:10px;font-weight:750}
+.pro-payment-empty{font-size:11px;color:var(--text-muted,#858ba0)}
+.dark-theme .pro-payment-history{background:#182338;border-color:#354158}
+.dark-theme .pro-payment-history h3,.dark-theme .pro-payment-history article strong{color:#e6eaf4}
+.dark-theme .pro-payment-history article{border-color:#354158}
+.dark-theme .pro-payment-history article button{background:#302d50;border-color:#514a85;color:#d5ceff}
+@media(max-width:600px){.pro-payment-history article{align-items:flex-start;flex-direction:column}}
