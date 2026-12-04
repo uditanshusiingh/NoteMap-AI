@@ -110,8 +110,8 @@ test("Question Solver keeps removed self-assessment controls out of generated an
   const answers = "## Q1. Explain recursion\n\nRecursion is a function calling itself.\n\n## Q2. Explain iteration\n\nIteration repeats a block using loops.";
   await page.route("**/api/answer-questions", async route => {
     await route.fulfill({ status: 200, contentType: "text/event-stream", headers: { "Cache-Control": "no-cache" }, body: [
-      "event: start\ndata: {\\"totalBatches\\":1}\n\n",
-      "event: progress\ndata: {\\"currentBatch\\":1,\\"totalBatches\\":1,\\"status\\":\\"completed\\"}\n\n",
+      "event: start\ndata: " + JSON.stringify({ totalBatches: 1 }) + "\n\n",
+      "event: progress\ndata: " + JSON.stringify({ currentBatch: 1, totalBatches: 1, status: "completed" }) + "\n\n",
       "event: complete\ndata: " + JSON.stringify({ answers }) + "\n\n"
     ].join("") });
   });
