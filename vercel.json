@@ -30,5 +30,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/pro-checkout",
+      "destination": "/api/pro?action=checkout"
+    },
+    {
+      "source": "/api/pro-verify",
+      "destination": "/api/pro?action=verify"
+    }
   ]
 }
