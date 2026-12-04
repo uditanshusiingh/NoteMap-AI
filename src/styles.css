@@ -6882,3 +6882,8 @@ select:focus-visible,
 .learning-assistant-answer>div{display:grid;gap:6px;border-top:1px solid var(--border-color,#eceef5);padding-top:10px;font-size:11px;color:var(--text-muted,#858ba0)}
 .dark-theme .learning-assistant-sources,.dark-theme .learning-assistant-sources select,.dark-theme .learning-assistant-form textarea,.dark-theme .learning-assistant-answer{background:#202c41;border-color:#354158;color:#e6eaf4}
 .dark-theme .learning-assistant-answer pre,.dark-theme .learning-assistant-answer h3{color:#e6eaf4}
+
+
+.learning-quota-hint{align-self:center;color:var(--text-muted,#858ba0);font-size:10px;line-height:1.5}
+@media(max-width:760px){.learning-quota-hint{width:100%}}
+.dark-theme .learning-quota-hint{color:#a5afc1}
