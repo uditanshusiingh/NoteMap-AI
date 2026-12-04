@@ -42,7 +42,7 @@ The workspace also includes tools for asking questions, creating Mermaid diagram
 - **Question Solver** — ask questions and receive generated explanations.
 - **AI Study Assistant** — ask questions grounded in saved notes with source references.
 - **AI Diagram Studio** — create flowcharts, sequence diagrams, mindmaps, class diagrams, ER diagrams, state diagrams, and timelines.
-- **Practice Quizzes** — generate questions, submit answers, and review explanations.
+- **Practice Quizzes and Timed Exam Mode** — generate topic-based question sets, complete timed exams, and review saved scores and explanations.
 - **Study Planner** — organize study tasks and track completion.
 - **Notes Library** — save notes and organize them into collections.
 - **Learning Hub** — manage AI-generated flashcards, spaced repetition, study calendar, Pomodoro focus sessions, knowledge graph, bookmarks, templates, recycle bin and global workspace search.
