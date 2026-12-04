@@ -1436,6 +1436,57 @@ export default function App() {
     } finally { setDocumentBusy(false); }
   }
 
+
+  // Automatic fallback: hosted captions -> local yt-dlp subtitles -> FFmpeg audio -> Whisper.
+  async function extractYouTubeWithLocalWorker(videoUrl) {
+    setLongMediaBusy(true);
+    setLongMediaProgress(0);
+    setLongMediaStatus("Checking your local NoteMap worker...");
+    try {
+      let health;
+      try {
+        health = await fetch("http://127.0.0.1:8765/health");
+      } catch {
+        throw new Error("Automatic YouTube transcription needs the NoteMap Local Media Worker. Run local-media-worker/start-windows.bat on your PC, keep it open, then retry. Manual audio upload is not required.");
+      }
+      if (!health.ok) throw new Error("The local NoteMap worker is not ready. Start local-media-worker/start-windows.bat and retry.");
+
+      setLongMediaStatus("Method 2/5: yt-dlp is checking available YouTube subtitles...");
+      const createResponse = await fetch("http://127.0.0.1:8765/youtube-jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: videoUrl })
+      });
+      const created = await createResponse.json().catch(() => ({}));
+      if (!createResponse.ok) throw new Error(created.detail || "Could not start automatic YouTube extraction.");
+
+      for (let attempt = 0; attempt < 7200; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        const statusResponse = await fetch("http://127.0.0.1:8765/jobs/" + created.jobId);
+        const statusData = await statusResponse.json().catch(() => ({}));
+        if (!statusResponse.ok) throw new Error(statusData.detail || "Could not retrieve YouTube extraction status.");
+        setLongMediaProgress(Number(statusData.progressPercent || 0));
+        if (statusData.status === "failed") throw new Error(statusData.error || "Automatic YouTube extraction failed.");
+        if (statusData.status === "completed") {
+          const resultResponse = await fetch("http://127.0.0.1:8765/jobs/" + created.jobId + "/result");
+          if (!resultResponse.ok) throw new Error("Could not load the local YouTube transcript.");
+          const extractedText = await resultResponse.text();
+          if (extractedText.trim().length < 80) throw new Error("The local worker did not produce a usable transcript.");
+          setLongMediaProgress(100);
+          setLongMediaStatus(statusData.source === "yt-dlp subtitles"
+            ? "Method 2/5 completed: yt-dlp subtitles extracted. Sending transcript to AI Notes..."
+            : "Methods 3–4/5 completed: FFmpeg audio extraction and local Whisper transcription completed. Sending transcript to AI Notes...");
+          return extractedText.trim();
+        }
+        setLongMediaStatus((statusData.stage || "Extracting YouTube content") + " · " +
+          Math.round(Number(statusData.progressPercent || 0)) + "%");
+      }
+      throw new Error("YouTube transcription is taking longer than expected. Keep the local worker running and retry.");
+    } finally {
+      setLongMediaBusy(false);
+    }
+  }
+
   // AI Notes Generation
   async function generate() {
     if (busy) return;
@@ -1470,7 +1521,7 @@ export default function App() {
     );
 
     try {
-      const response = await fetch("/api/generate", {
+      let response = await fetch("/api/generate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -1487,7 +1538,7 @@ export default function App() {
         })
       });
 
-      const responseText = await response.text();
+      let responseText = await response.text();
 
       let data;
 
@@ -1507,6 +1558,37 @@ export default function App() {
             ? "The AI service is temporarily rate-limited. Please wait a little and try again."
             : `Server returned an invalid response (HTTP ${response.status}). Check terminal logs.`
         );
+      }
+
+
+      if (response.status === 422 && data?.code === "CAPTIONS_UNAVAILABLE" && url.trim() && !transcript.trim()) {
+        // Local Whisper may take longer than the hosted API request timeout.
+        clearTimeout(timeoutId);
+        setGenerationStatus("Hosted captions unavailable. Starting automatic YouTube extraction...");
+        const extractedTranscript = await extractYouTubeWithLocalWorker(url.trim());
+        setTranscript(extractedTranscript);
+        setShowTranscript(true);
+        setGenerationStatus("Method 5/5: Generating AI Notes from the extracted transcript...");
+        response = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            url: url.trim(),
+            transcript: extractedTranscript,
+            subject: noteSubject.trim(),
+            difficulty,
+            outputStructure,
+            mode,
+            language
+          })
+        });
+        responseText = await response.text();
+        try {
+          data = responseText ? JSON.parse(responseText) : null;
+        } catch {
+          throw new Error("The notes service returned an invalid response after transcription.");
+        }
       }
 
       if (!response.ok) {
@@ -1564,11 +1646,10 @@ export default function App() {
         message = error.message || "Something went wrong.";
       }
 
-      // Caption failures are recoverable: expose the audio, video-frame and
-      // manual-text fallbacks instead of presenting a dead end.
-      if (/caption|transcript/i.test(message)) {
+      // Keep existing manual recovery paths when local automatic extraction is unavailable.
+      if (/caption|transcript|local NoteMap worker|yt-dlp/i.test(message)) {
         setShowTranscript(true);
-        setError(message + " Continue without captions by uploading the video's audio, uploading the video for frame analysis, or pasting a transcript. Generate notes again after extraction.");
+        setError(message + " You can also use the existing audio/video upload or paste a transcript manually.");
       } else {
         setError(message);
       }
