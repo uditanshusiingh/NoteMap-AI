@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import generateHandler from "../api/generate.js";
-import answerHandler from "../api/answer-questions.js";
-import imageHandler from "../api/generate-image.js";
+import generateHandler from "../lib/api-handlers/generate.js";
+import answerHandler from "../lib/api-handlers/answer-questions.js";
+import imageHandler from "../lib/api-handlers/generate-image.js";
 
 function responseMock() {
   return {
