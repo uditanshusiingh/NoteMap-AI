@@ -266,7 +266,7 @@ def process_youtube(job_id, video_url, result_path):
         video_id = youtube_video_id(video_url)
         cached_transcript = load_cached_transcript(video_id) if video_id else None
         if cached_transcript:
-            result_path.write_text("## YouTube transcript\\n" + cached_transcript, encoding="utf-8")
+            result_path.write_text("## YouTube transcript\n" + cached_transcript, encoding="utf-8")
             set_job(job_id, status="completed", stage="Transcript cache hit", progressPercent=100,
                     transcriptCharacters=len(cached_transcript), source="local transcript cache",
                     resultPath=str(result_path))
