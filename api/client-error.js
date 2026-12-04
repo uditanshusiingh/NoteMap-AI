@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, { scope: "client-error-report", limit: 12, windowMs: 60_000 }))) return;
   if (!process.env.SENTRY_DSN) return res.status(202).json({ accepted: false, monitoringConfigured: false });
   const message = String(req.body?.message || "Client-side error").replace(/[\r\n\t]+/g, " ").slice(0, 500);
-  const stack = String(req.body?.stack || "").replace(/(token|password|secret)=([^&\\s]+)/gi, "$1=[redacted]").slice(0, 3500);
+  const stack = String(req.body?.stack || "").replace(/(token|password|secret)=([^&\s]+)/gi, "$1=[redacted]").slice(0, 3500);
   const type = String(req.body?.type || "Error").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 80) || "Error";
   const eventId = crypto.randomBytes(16).toString("hex");
   try {
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
       event_id: eventId, timestamp: new Date().toISOString(), platform: "javascript", level: "error",
       environment: process.env.SENTRY_ENVIRONMENT || process.env.VERCEL_ENV || process.env.NODE_ENV || "production",
       release: process.env.APP_RELEASE || undefined, message: { message },
-      exception: { values: [{ type, value: message + (stack ? "\\n" + stack : "") }] },
+      exception: { values: [{ type, value: message + (stack ? "\n" + stack : "") }] },
       tags: { app: "notemap-ai", source: "browser" }
     };
     const envelope = JSON.stringify({ event_id: eventId, sent_at: new Date().toISOString(), dsn: endpoint.dsn }) + "\n" +
