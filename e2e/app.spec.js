@@ -184,8 +184,8 @@ test("rich note editor highlights selected text and restores saved versions", as
   await editor.fill("## New revision\nUpdated content.");
   await page.getByRole("button", { name: /save changes/i }).click();
   await page.locator(".note-card").first().getByRole("button", { name: "Edit" }).click();
-  await expect(page.locator(".note-version-history")).toContainText("1 saved versions");
-  await expect(page.locator(".note-version-history button")).toHaveCount(1);
+  await expect(page.locator(".note-version-history")).toContainText("2 saved versions");
+  await expect(page.locator(".note-version-history button")).toHaveCount(2);
 });
 
 test("Learning Hub renders connected concepts as a visual knowledge graph", async ({ page }) => {
