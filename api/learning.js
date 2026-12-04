@@ -3,7 +3,7 @@ import { connectDB } from "../lib/db.js";
 import { WorkspaceData } from "../lib/models.js";
 import { getAuthenticatedUser } from "./auth.js";
 import { enforceRateLimit, enforceRequestBodySize, setApiSecurityHeaders } from "../lib/rate-limit.js";
-import { calculateNextReview, LEARNING_COLLECTIONS, searchWorkspace } from "../lib/learning-utils.js";
+import { calculateNextReview, LEARNING_COLLECTIONS, searchWorkspace, normalizeDailyGoal } from "../lib/learning-utils.js";
 
 const MAX_RECORD_BYTES = 100_000;
 const MAX_COLLECTION_ITEMS = { notes: 500, collections: 200, studyPlans: 200, quizAttempts: 1000, flashcards: 5000, bookmarks: 2000, knowledgeGraph: 3000, pomodoroSessions: 5000, calendarEvents: 2000, studyEvents: 10000, templates: 500 };
@@ -13,6 +13,7 @@ const validId = value => typeof value === "string" && value.length > 0 && value.
 function publicData(doc) {
   const result = {};
   for (const key of [...LEARNING_COLLECTIONS, "recycleBin", "notifications"]) result[key] = doc?.[key] || [];
+  result.dailyGoal = Number(doc?.dailyGoal) || 60;
   return result;
 }
 function analytics(data) {
@@ -93,6 +94,14 @@ export default async function handler(req, res) {
     if (action === "search") {
       const query = String(body.query || "").slice(0, 160);
       return res.status(200).json({ results: searchWorkspace(data, query) });
+    }
+    if (action === "set-daily-goal") {
+      let dailyGoal;
+      try { dailyGoal = normalizeDailyGoal(body.dailyGoal); }
+      catch (error) { return res.status(400).json({ error: error.message }); }
+      doc.dailyGoal = dailyGoal;
+      await doc.save();
+      return res.status(200).json({ dailyGoal: doc.dailyGoal });
     }
     if (action === "review-flashcard") {
       if (!validId(body.id)) return res.status(400).json({ error: "A valid flashcard ID is required." });

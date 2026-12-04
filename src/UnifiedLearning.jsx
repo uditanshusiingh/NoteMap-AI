@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import PhaseExpansion from "./PhaseExpansion.jsx";
 import { FiBookOpen, FiCalendar, FiClock, FiGitBranch, FiSearch, FiTrash2, FiRotateCcw, FiZap, FiBookmark, FiPlus, FiCheckCircle } from "react-icons/fi";
 
 const EMPTY = { flashcards: [], bookmarks: [], knowledgeGraph: [], pomodoroSessions: [], calendarEvents: [], studyEvents: [], recycleBin: [], templates: [], notes: [], collections: [], studyPlans: [], quizAttempts: [] };
 const TABS = [
   ["assistant", "AI Assistant"], ["flashcards", "Flashcards"], ["exam", "Exam Mode"], ["calendar", "Study calendar"], ["focus", "Focus timer"],
   ["analytics", "Analytics"], ["graph", "Knowledge graph"], ["bookmarks", "Bookmarks"],
-  ["templates", "Templates"], ["trash", "Recycle bin"]
+  ["templates", "Templates"], ["trash", "Recycle bin"], ["goals", "Goals & insights"]
 ];
 const makeId = () => globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(16).slice(2);
 
@@ -24,6 +25,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
   const [results, setResults] = useState(null);
   const [front, setFront] = useState("");
   const [aiTopic, setAiTopic] = useState("");
+  const [flashcardSourceNoteId, setFlashcardSourceNoteId] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [back, setBack] = useState("");
   const [eventTitle, setEventTitle] = useState("");
@@ -31,6 +33,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
   const [graphTitle, setGraphTitle] = useState("");
   const [graphFrom, setGraphFrom] = useState("");
   const [graphTo, setGraphTo] = useState("");
+  const [selectedGraphNodeId, setSelectedGraphNodeId] = useState("");
   const [bookmarkTitle, setBookmarkTitle] = useState("");
   const [bookmarkUrl, setBookmarkUrl] = useState("");
   const [examTopic, setExamTopic] = useState("");
@@ -224,10 +227,10 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
           <button disabled={busy}><FiPlus /> Add card</button>
         </form>
         <form className="learning-inline-form learning-ai-flashcards" onSubmit={async e => {
-          e.preventDefault(); if (aiTopic.trim().length < 2 || aiBusy) return;
+          e.preventDefault(); if ((aiTopic.trim().length < 2 && !flashcardSourceNoteId) || aiBusy) return;
           setAiBusy(true); setMessage("");
           try {
-            const response = await fetch("/api/generate-flashcards", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ topic: aiTopic.trim(), count: 10, language: "hinglish" }) });
+            const response = await fetch("/api/generate-flashcards", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ topic: aiTopic.trim(), sourceText: (() => { const note = data.notes.find(item => String(item.id) === String(flashcardSourceNoteId)); return note?.content || note?.markdown || ""; })(), count: 10, language: "hinglish" }) });
             const payload = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(payload.error || "AI flashcard generation failed.");
             await request({ action: "upsert-many", collection: "flashcards", items: payload.cards || [] });
@@ -236,7 +239,8 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
           finally { setAiBusy(false); }
         }}>
           <input value={aiTopic} onChange={e => setAiTopic(e.target.value)} placeholder="Generate flashcards with AI · Enter a topic" aria-label="AI flashcard topic" maxLength={120} />
-          <button disabled={aiBusy || aiTopic.trim().length < 2}><FiZap /> {aiBusy ? "Generating…" : "Generate 10 with AI"}</button><small className="learning-quota-hint">Free plan: up to 10 AI flashcard generations per day. Pro: no daily flashcard quota.</small>
+          <select value={flashcardSourceNoteId} onChange={e => setFlashcardSourceNoteId(e.target.value)} aria-label="Generate flashcards from saved note"><option value="">Use general topic knowledge</option>{data.notes.map(note => <option key={note.id} value={String(note.id)}>From note: {note.title || "Untitled note"}</option>)}</select>
+          <button disabled={aiBusy || (aiTopic.trim().length < 2 && !flashcardSourceNoteId)}><FiZap /> {aiBusy ? "Generating…" : "Generate 10 with AI"}</button><small className="learning-quota-hint">Free plan: up to 10 AI flashcard generations per day. Pro: no daily flashcard quota.</small>
         </form>
         <div className="learning-record-list">{dueCards.length ? dueCards.map(card => <article className="learning-record" key={card.id}><div><strong>{card.front}</strong><p>{card.back}</p><small>Next review: {card.nextReviewAt ? new Date(card.nextReviewAt).toLocaleDateString() : "Due now"}</small></div><div className="learning-record-actions">{["again","hard","good","easy"].map(rating => <button type="button" key={rating} disabled={busy} onClick={() => mutate({ action: "review-flashcard", id: String(card.id), rating }, "Review saved. Next review scheduled.")}>{rating}</button>)}</div></article>) : <p className="learning-muted">No cards due. Add a flashcard to start your revision cycle.</p>}</div>
       </>}
@@ -255,21 +259,23 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
       {tab === "graph" && <>
         <div className="learning-panel-heading"><div><h2>Knowledge graph</h2><p>Build a connected map of concepts and subjects.</p></div><FiGitBranch /></div>
         <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphTitle.trim()) return; save("knowledgeGraph", { id: makeId(), title: graphTitle.trim(), createdAt: new Date().toISOString(), relatedTo: [] }); setGraphTitle(""); }}><input value={graphTitle} onChange={e => setGraphTitle(e.target.value)} placeholder="Add a concept or topic" aria-label="Knowledge graph concept" maxLength={160} /><button disabled={busy}><FiPlus /> Add concept</button></form>
-        {data.knowledgeGraph.length > 1 && <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphFrom || !graphTo || graphFrom === graphTo) return; const source = data.knowledgeGraph.find(node => String(node.id) === graphFrom); if (source) save("knowledgeGraph", { ...source, relatedTo: [...new Set([...(source.relatedTo || []), graphTo])] }); }}><select value={graphFrom} onChange={e => setGraphFrom(e.target.value)} aria-label="Concept to connect"><option value="">Select concept</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><select value={graphTo} onChange={e => setGraphTo(e.target.value)} aria-label="Related concept"><option value="">Connect to</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><button disabled={busy || !graphFrom || !graphTo || graphFrom === graphTo}>Connect concepts</button></form>}
-        {visualGraphNodes.length > 0 && <div className="learning-graph-canvas" role="img" aria-label="Visual map of connected learning concepts">
+        {data.knowledgeGraph.length > 1 && <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphFrom || !graphTo || graphFrom === graphTo) return; const source = data.knowledgeGraph.find(node => String(node.id) === graphFrom); if (source) save("knowledgeGraph", { ...source, relatedTo: [...new Set([...(source.relatedTo || []), graphTo])] }); }}><select value={graphFrom} onChange={e => setGraphFrom(e.target.value)} aria-label="Concept to connect"><option value="">Select concept</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><select value={graphTo} onChange={e => setGraphTo(e.target.value)} aria-label="Related concept"><option value="">Connect to</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><button disabled={busy || !graphFrom || !graphTo || graphFrom === graphTo}>Set prerequisite path</button></form>}
+        {visualGraphNodes.length > 0 && <div className="learning-graph-canvas" role="group" aria-label="Interactive map of connected learning concepts">
           <svg viewBox="0 0 800 490" preserveAspectRatio="xMidYMid meet">
+            <defs><marker id="learning-graph-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" className="learning-graph-arrowhead" /></marker></defs>
             {visualGraphNodes.flatMap(node => (node.relatedTo || []).map(targetId => {
               const target = visualGraphNodes.find(other => String(other.id) === String(targetId));
-              return target ? <line key={String(node.id) + "-" + String(target.id)} x1={node.x} y1={node.y} x2={target.x} y2={target.y} className="learning-graph-edge" /> : null;
+              return target ? <line key={String(node.id) + "-" + String(target.id)} x1={node.x} y1={node.y} x2={target.x} y2={target.y} className="learning-graph-edge" markerEnd="url(#learning-graph-arrow)" /> : null;
             }))}
-            {visualGraphNodes.map((node,index) => <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
-              <circle r="42" className="learning-graph-node" />
+            {visualGraphNodes.map((node,index) => <g key={node.id} transform={`translate(${node.x} ${node.y})`} role="button" tabIndex={0} aria-label={`Select concept ${node.title}`} aria-pressed={selectedGraphNodeId === String(node.id)} onClick={() => setSelectedGraphNodeId(String(node.id))} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedGraphNodeId(String(node.id)); } }}>
+              <circle r="42" className={selectedGraphNodeId === String(node.id) ? "learning-graph-node selected" : "learning-graph-node"} />
               <text textAnchor="middle" y="4">{String(node.title || "Concept").slice(0, 14)}</text>
               <title>{node.title}</title>
             </g>)}
           </svg>
-          <small>Showing {visualGraphNodes.length} of {data.knowledgeGraph.length} concepts. Connect concepts above to build the map.</small>
+          <small>Showing {visualGraphNodes.length} of {data.knowledgeGraph.length} concepts. Select a concept to inspect its prerequisites and downstream topics. First connected concept is treated as a prerequisite of the second.</small>
         </div>}
+        {selectedGraphNodeId && (() => { const selected = data.knowledgeGraph.find(node => String(node.id) === selectedGraphNodeId); if (!selected) return null; const prerequisites = data.knowledgeGraph.filter(node => (node.relatedTo || []).some(id => String(id) === selectedGraphNodeId)); const unlocks = (selected.relatedTo || []).map(id => data.knowledgeGraph.find(node => String(node.id) === String(id))).filter(Boolean); return <aside className="learning-graph-selection"><strong>{selected.title}</strong><p>Prerequisites: {prerequisites.map(node => node.title).join(" · ") || "No prerequisite links yet"}</p><p>Unlocks: {unlocks.map(node => node.title).join(" · ") || "No downstream concepts linked"}</p></aside>; })()}
         <div className="learning-node-grid">{data.knowledgeGraph.map(node => <article key={node.id}><FiGitBranch /><strong>{node.title}</strong><small>{(node.relatedTo || []).map(id => data.knowledgeGraph.find(other => String(other.id) === String(id))?.title || "Linked concept").join(" · ") || "No connections yet"}</small></article>)}</div>
       </>}
       {tab === "bookmarks" && <>
@@ -287,6 +293,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
         <div className="learning-record-list">{data.recycleBin.map(item => <article className="learning-record" key={item.id}><div><strong>{item.title || item.front || item.name || "Deleted item"}</strong><p>{item.originalCollection} · Deleted {item.deletedAt ? new Date(item.deletedAt).toLocaleDateString() : ""}</p></div><div className="learning-record-actions"><button type="button" disabled={busy} onClick={() => mutate({ action: "restore", id: String(item.id) }, "Item restored.")}><FiRotateCcw /> Restore</button><button type="button" className="danger" disabled={busy} onClick={() => { if (window.confirm("Permanently delete this item? This cannot be undone.")) mutate({ action: "permanently-delete", id: String(item.id) }, "Item permanently deleted."); }}><FiTrash2 /> Delete</button></div></article>)}{!data.recycleBin.length && <p className="learning-muted">Your Recycle bin is empty.</p>}</div>
       </>}
     </div>
+    {tab === "goals" && <PhaseExpansion data={data} stats={stats} request={request} refresh={refresh} setMessage={setMessage} busy={busy} />}
     <div className="learning-search"><FiSearch /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search notes, flashcards, bookmarks and templates" aria-label="Search all learning content" /><button type="button" onClick={async () => { try { const payload = await request({ action: "search", query }); setResults(payload.results || []); } catch (error) { setMessage(error.message); } }}>Search</button></div>
     {results && <div className="learning-search-results"><div className="learning-panel-heading"><h2>Search results ({results.length})</h2><button type="button" onClick={() => setResults(null)}>Clear</button></div>{results.map(item => <article key={item.collection + item.id}><strong>{item.title}</strong><small>{item.collection}</small><p>{item.excerpt}</p></article>)}</div>}
   </section>;

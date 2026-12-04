@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateNextReview, searchWorkspace } from "../lib/learning-utils.js";
+import { calculateNextReview, searchWorkspace, normalizeDailyGoal } from "../lib/learning-utils.js";
 
 test("spaced repetition schedules a first good review for tomorrow", () => {
   const now = new Date("2026-12-04T00:00:00.000Z");
@@ -39,4 +39,14 @@ test("workspace search searches across notes, cards and bookmarks", () => {
 
 test("workspace search returns no results for an empty query", () => {
   assert.deepEqual(searchWorkspace({ notes: [{ id: "n1", title: "hello" }] }, "  "), []);
+});
+
+test("daily study goal accepts bounded integer minutes", () => {
+  assert.equal(normalizeDailyGoal(60), 60);
+  assert.equal(normalizeDailyGoal("90"), 90);
+});
+test("daily study goal rejects invalid values", () => {
+  for (const value of [0, 9, 601, 10.5, "abc", null]) {
+    assert.throws(() => normalizeDailyGoal(value), /between 10 and 600/);
+  }
 });
