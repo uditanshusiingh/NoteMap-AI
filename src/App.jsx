@@ -2476,17 +2476,11 @@ export default function App() {
       return;
     }
 
-    const guestPreview = !authUser;
-    const pdfContent = guestPreview ? markdownContent.slice(0, 5000) : markdownContent;
+    // Export the complete note for every account type; PDF downloads must never silently truncate content.
+    const pdfContent = markdownContent;
     const container = document.createElement("div");
 
     container.style.width = "794px";
-    if (guestPreview) {
-      // Clip the render surface before html2pdf captures it: guest PDFs are one-page previews only.
-      container.style.height = "980px";
-      container.style.maxHeight = "980px";
-      container.style.overflow = "hidden";
-    }
     container.style.padding = "42px";
     container.style.boxSizing = "border-box";
     container.style.background = "#ffffff";
@@ -2857,7 +2851,7 @@ export default function App() {
                     fontSize: "11px",
                     lineHeight: 1.7,
                     margin: "15px 0",
-                    pageBreakInside: "avoid"
+                    pageBreakInside: "auto"
                   }}
                 >
                   {children}
@@ -2929,7 +2923,9 @@ export default function App() {
         },
         pagebreak: {
           mode: ["css", "legacy"],
-          avoid: ["h1", "h2", "h3", "h4", "blockquote", "pre", "tr"]
+          // Avoid splitting headings only. Large code blocks, quotes and table rows must
+          // be allowed to flow across pages or html2pdf can omit their overflow.
+          avoid: ["h1", "h2", "h3", "h4"]
         }
       };
 
