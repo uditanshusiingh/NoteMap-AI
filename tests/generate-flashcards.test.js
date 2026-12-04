@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import generateFlashcards from "../api/generate-flashcards.js";
+import generateFlashcards from "../lib/api-handlers/generate-flashcards.js";
 
 function responseMock() {
   return { statusCode: 200, headers: {}, body: null,
