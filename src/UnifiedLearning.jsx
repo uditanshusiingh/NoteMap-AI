@@ -105,11 +105,17 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
         if (records === undefined) continue;
         if (!Array.isArray(records) || records.length > 5000 || records.some(item => !item || typeof item !== "object" || Array.isArray(item))) throw new Error("Invalid records in " + collection + ".");
         const normalized = records.map(item => ({ ...item, id: String(item.id || makeId()) }));
-        for (let index = 0; index < normalized.length; index += 20) {
-          const chunk = normalized.slice(index, index + 20);
-          await request({ action: "upsert-many", collection, items: chunk });
-          imported += chunk.length;
+        let chunk = [], chunkBytes = 0;
+        for (const item of normalized) {
+          const itemBytes = new TextEncoder().encode(JSON.stringify(item)).length;
+          if (itemBytes > 100_000) throw new Error("A record in " + collection + " exceeds the 100 KB import limit.");
+          if (chunk.length >= 20 || chunkBytes + itemBytes > 90_000) {
+            await request({ action: "upsert-many", collection, items: chunk });
+            imported += chunk.length; chunk = []; chunkBytes = 0;
+          }
+          chunk.push(item); chunkBytes += itemBytes;
         }
+        if (chunk.length) { await request({ action: "upsert-many", collection, items: chunk }); imported += chunk.length; }
       }
       await refresh();
       setMessage(imported + " records imported. Existing records with matching IDs were updated.");
