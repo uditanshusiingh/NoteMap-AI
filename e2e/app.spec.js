@@ -20,6 +20,14 @@ test.beforeEach(async ({ page }) => {
     workspace = { ...workspace, ...(body.workspace || {}), revision: workspace.revision + 1 };
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ workspace, saved: true, migrated: body.action === "migrate" }) });
   });
+  const learning = { flashcards: [], bookmarks: [], knowledgeGraph: [{ id: "arrays", title: "Arrays", relatedTo: ["strings"] }, { id: "strings", title: "Strings", relatedTo: [] }], pomodoroSessions: [], calendarEvents: [], studyEvents: [], recycleBin: [], templates: [], notes: [], collections: [], studyPlans: [], quizAttempts: [] };
+  await page.route("**/api/learning", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ workspace: learning, analytics: {} }) });
+    } else {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ saved: true, analytics: {} }) });
+    }
+  });
   await page.goto("/");
 });
 
@@ -176,4 +184,37 @@ test("AI practice quiz is graded and saved to topic performance", async ({ page 
   expect(saved.total).toBe(5);
   expect(saved.correct).toBe(4);
   expect(saved.missedQuestions).toHaveLength(1);
+});
+
+test("rich note editor highlights selected text and restores saved versions", async ({ page }) => {
+  await page.locator(".sidebar .nav-link").filter({ hasText: "My notes" }).first().click();
+  const card = page.locator(".note-card").first();
+  await card.getByRole("button", { name: "Edit" }).click();
+  const editor = page.locator(".note-edit-form textarea");
+  await editor.fill("## Revision\\nRemember this concept.");
+  await editor.evaluate(element => {
+    const start = element.value.indexOf("Remember");
+    element.setSelectionRange(start, element.value.length);
+  });
+  await page.getByRole("button", { name: /highlight/i }).click();
+  await expect(editor).toHaveValue(/==Remember this concept\\.==/);
+  await page.getByRole("button", { name: /save changes/i }).click();
+  await page.locator(".note-card").first().getByRole("button", { name: "Open" }).click();
+  await expect(page.locator(".note-preview-content mark")).toHaveText("Remember this concept.");
+  await page.getByRole("button", { name: "Close note preview" }).click();
+  await page.locator(".note-card").first().getByRole("button", { name: "Edit" }).click();
+  await editor.fill("## New revision\\nUpdated content.");
+  await page.getByRole("button", { name: /save changes/i }).click();
+  await page.locator(".note-card").first().getByRole("button", { name: "Edit" }).click();
+  await expect(page.locator(".note-version-history")).toContainText("1 saved versions");
+  await expect(page.locator(".note-version-history button")).toHaveCount(1);
+});
+
+test("Learning Hub renders connected concepts as a visual knowledge graph", async ({ page }) => {
+  await page.locator(".sidebar .nav-link").filter({ hasText: "Learning Hub" }).first().click();
+  await page.getByRole("button", { name: "Knowledge graph" }).click();
+  await expect(page.locator(".learning-graph-canvas svg")).toBeVisible();
+  await expect(page.locator(".learning-graph-edge")).toHaveCount(1);
+  await expect(page.locator(".learning-node-grid")).toContainText("Arrays");
+  await expect(page.locator(".learning-node-grid")).toContainText("Strings");
 });
