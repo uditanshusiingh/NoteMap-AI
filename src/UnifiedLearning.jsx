@@ -18,6 +18,8 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
   const [query, setQuery] = useState("");
   const [results, setResults] = useState(null);
   const [front, setFront] = useState("");
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
   const [back, setBack] = useState("");
   const [eventTitle, setEventTitle] = useState("");
   const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
@@ -89,6 +91,21 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
           <input value={front} onChange={e => setFront(e.target.value)} placeholder="Question / front side" aria-label="Flashcard question" maxLength={500} />
           <input value={back} onChange={e => setBack(e.target.value)} placeholder="Answer / back side" aria-label="Flashcard answer" maxLength={2000} />
           <button disabled={busy}><FiPlus /> Add card</button>
+        </form>
+        <form className="learning-inline-form learning-ai-flashcards" onSubmit={async e => {
+          e.preventDefault(); if (aiTopic.trim().length < 2 || aiBusy) return;
+          setAiBusy(true); setMessage("");
+          try {
+            const response = await fetch("/api/generate-flashcards", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ topic: aiTopic.trim(), count: 10, language: "hinglish" }) });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(payload.error || "AI flashcard generation failed.");
+            await request({ action: "upsert-many", collection: "flashcards", items: payload.cards || [] });
+            setAiTopic(""); await refresh(); setMessage((payload.cards || []).length + " AI flashcards added to your revision deck.");
+          } catch (error) { setMessage(error.message); }
+          finally { setAiBusy(false); }
+        }}>
+          <input value={aiTopic} onChange={e => setAiTopic(e.target.value)} placeholder="Generate flashcards with AI · Enter a topic" aria-label="AI flashcard topic" maxLength={120} />
+          <button disabled={aiBusy || aiTopic.trim().length < 2}><FiZap /> {aiBusy ? "Generating…" : "Generate 10 with AI"}</button>
         </form>
         <div className="learning-record-list">{dueCards.length ? dueCards.map(card => <article className="learning-record" key={card.id}><div><strong>{card.front}</strong><p>{card.back}</p><small>Next review: {card.nextReviewAt ? new Date(card.nextReviewAt).toLocaleDateString() : "Due now"}</small></div><div className="learning-record-actions">{["again","hard","good","easy"].map(rating => <button type="button" key={rating} disabled={busy} onClick={() => mutate({ action: "review-flashcard", id: String(card.id), rating }, "Review saved. Next review scheduled.")}>{rating}</button>)}</div></article>) : <p className="learning-muted">No cards due. Add a flashcard to start your revision cycle.</p>}</div>
       </>}
