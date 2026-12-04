@@ -33,6 +33,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
   const [graphTitle, setGraphTitle] = useState("");
   const [graphFrom, setGraphFrom] = useState("");
   const [graphTo, setGraphTo] = useState("");
+  const [selectedGraphNodeId, setSelectedGraphNodeId] = useState("");
   const [bookmarkTitle, setBookmarkTitle] = useState("");
   const [bookmarkUrl, setBookmarkUrl] = useState("");
   const [examTopic, setExamTopic] = useState("");
@@ -260,7 +261,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
         <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphTitle.trim()) return; save("knowledgeGraph", { id: makeId(), title: graphTitle.trim(), createdAt: new Date().toISOString(), relatedTo: [] }); setGraphTitle(""); }}><input value={graphTitle} onChange={e => setGraphTitle(e.target.value)} placeholder="Add a concept or topic" aria-label="Knowledge graph concept" maxLength={160} /><button disabled={busy}><FiPlus /> Add concept</button></form>
         {data.knowledgeGraph.length > 1 && <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphFrom || !graphTo || graphFrom === graphTo) return; const source = data.knowledgeGraph.find(node => String(node.id) === graphFrom); if (source) save("knowledgeGraph", { ...source, relatedTo: [...new Set([...(source.relatedTo || []), graphTo])] }); }}><select value={graphFrom} onChange={e => setGraphFrom(e.target.value)} aria-label="Concept to connect"><option value="">Select concept</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><select value={graphTo} onChange={e => setGraphTo(e.target.value)} aria-label="Related concept"><option value="">Connect to</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><button disabled={busy || !graphFrom || !graphTo || graphFrom === graphTo}>Connect concepts</button></form>}
         {visualGraphNodes.length > 0 && <div className="learning-graph-canvas" role="img" aria-label="Visual map of connected learning concepts">
-          <svg viewBox="0 0 800 490" preserveAspectRatio="xMidYMid meet">
+          <svg viewBox="0 0 800 490" preserveAspectRatio="xMidYMid meet">\n            <defs><marker id="learning-graph-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" className="learning-graph-arrowhead" /></marker></defs>
             {visualGraphNodes.flatMap(node => (node.relatedTo || []).map(targetId => {
               const target = visualGraphNodes.find(other => String(other.id) === String(targetId));
               return target ? <line key={String(node.id) + "-" + String(target.id)} x1={node.x} y1={node.y} x2={target.x} y2={target.y} className="learning-graph-edge" /> : null;
@@ -271,9 +272,9 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
               <title>{node.title}</title>
             </g>)}
           </svg>
-          <small>Showing {visualGraphNodes.length} of {data.knowledgeGraph.length} concepts. Connect concepts above to build the map.</small>
+          <small>Showing {visualGraphNodes.length} of {data.knowledgeGraph.length} concepts. Select a concept to inspect its prerequisites and downstream topics. First connected concept is treated as a prerequisite of the second.</small>
         </div>}
-        <div className="learning-node-grid">{data.knowledgeGraph.map(node => <article key={node.id}><FiGitBranch /><strong>{node.title}</strong><small>{(node.relatedTo || []).map(id => data.knowledgeGraph.find(other => String(other.id) === String(id))?.title || "Linked concept").join(" · ") || "No connections yet"}</small></article>)}</div>
+        {selectedGraphNodeId && (() => { const selected = data.knowledgeGraph.find(node => String(node.id) === selectedGraphNodeId); if (!selected) return null; const prerequisites = data.knowledgeGraph.filter(node => (node.relatedTo || []).some(id => String(id) === selectedGraphNodeId)); const unlocks = (selected.relatedTo || []).map(id => data.knowledgeGraph.find(node => String(node.id) === String(id))).filter(Boolean); return <aside className="learning-graph-selection"><strong>{selected.title}</strong><p>Prerequisites: {prerequisites.map(node => node.title).join(" · ") || "No prerequisite links yet"}</p><p>Unlocks: {unlocks.map(node => node.title).join(" · ") || "No downstream concepts linked"}</p></aside>; })()}\n        <div className="learning-node-grid">{data.knowledgeGraph.map(node => <article key={node.id}><FiGitBranch /><strong>{node.title}</strong><small>{(node.relatedTo || []).map(id => data.knowledgeGraph.find(other => String(other.id) === String(id))?.title || "Linked concept").join(" · ") || "No connections yet"}</small></article>)}</div>
       </>}
       {tab === "bookmarks" && <>
         <div className="learning-panel-heading"><div><h2>Bookmarks & highlights</h2><p>Keep useful resources close at hand.</p></div><FiBookmark /></div>
