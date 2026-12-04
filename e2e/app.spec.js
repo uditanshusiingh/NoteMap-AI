@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 test.beforeEach(async ({ page }) => {
   const user = { id: "e2e-user", name: "E2E Learner", email: "e2e@example.test", plan: "free", subscriptionStatus: "inactive" };
-  let workspace = { notes: [], collections: [], studyPlans: [], quizAttempts: [], settings: {}, dailyGoal: 60, notifications: [], revision: 0 };
+  let workspace = { notes: [{ id: "e2e-note", title: "Revision Basics", content: "A sample note for browser tests.", subject: "Computer Science", tag: "Test", collection: "Uncategorized", color: "violet", date: "Today", createdAt: Date.now() }], collections: [], studyPlans: [], quizAttempts: [], settings: {}, dailyGoal: 60, notifications: [], revision: 0 };
   await page.route("**/api/auth", async route => {
     if (route.request().method() === "GET") {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, user }) });
@@ -17,7 +17,12 @@ test.beforeEach(async ({ page }) => {
       return;
     }
     const body = route.request().postDataJSON() || {};
-    workspace = { ...workspace, ...(body.workspace || {}), revision: workspace.revision + 1 };
+    const incoming = body.workspace || {};
+    workspace = {
+      ...workspace, ...incoming,
+      notes: body.action === "migrate" ? [...workspace.notes, ...(incoming.notes || [])] : (incoming.notes || workspace.notes),
+      revision: workspace.revision + 1
+    };
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ workspace, saved: true, migrated: body.action === "migrate" }) });
   });
   const learning = { flashcards: [], bookmarks: [], knowledgeGraph: [{ id: "arrays", title: "Arrays", relatedTo: ["strings"] }, { id: "strings", title: "Strings", relatedTo: [] }], pomodoroSessions: [], calendarEvents: [], studyEvents: [], recycleBin: [], templates: [], notes: [], collections: [], studyPlans: [], quizAttempts: [] };
