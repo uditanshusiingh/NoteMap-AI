@@ -3,7 +3,7 @@ import { FiBookOpen, FiCalendar, FiClock, FiGitBranch, FiSearch, FiTrash2, FiRot
 
 const EMPTY = { flashcards: [], bookmarks: [], knowledgeGraph: [], pomodoroSessions: [], calendarEvents: [], studyEvents: [], recycleBin: [], templates: [], notes: [], collections: [], studyPlans: [], quizAttempts: [] };
 const TABS = [
-  ["flashcards", "Flashcards"], ["calendar", "Study calendar"], ["focus", "Focus timer"],
+  ["assistant", "AI Assistant"], ["flashcards", "Flashcards"], ["calendar", "Study calendar"], ["focus", "Focus timer"],
   ["analytics", "Analytics"], ["graph", "Knowledge graph"], ["bookmarks", "Bookmarks"],
   ["templates", "Templates"], ["trash", "Recycle bin"]
 ];
@@ -16,6 +16,11 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
+  const [assistantQuestion, setAssistantQuestion] = useState("");
+  const [assistantAnswer, setAssistantAnswer] = useState("");
+  const [assistantSources, setAssistantSources] = useState([]);
+  const [assistantBusy, setAssistantBusy] = useState(false);
+  const [selectedNoteIds, setSelectedNoteIds] = useState([]);
   const [results, setResults] = useState(null);
   const [front, setFront] = useState("");
   const [aiTopic, setAiTopic] = useState("");
@@ -131,6 +136,29 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
     <div className="learning-tabs" role="tablist" aria-label="Learning tools">{TABS.map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} key={id} onClick={() => setTab(id)}>{label}</button>)}</div>
     {message && <div className="learning-message" role="status">{message}</div>}
     <div className="learning-panel">
+      {tab === "assistant" && <>
+        <div className="learning-panel-heading"><div><h2>AI Study Assistant</h2><p>Ask questions grounded in your saved NoteMap notes, with source references.</p></div><FiZap /></div>
+        <label className="learning-assistant-sources">Choose note sources (leave empty to use your five most recent notes)
+          <select multiple value={selectedNoteIds} onChange={e => setSelectedNoteIds(Array.from(e.target.selectedOptions, option => option.value))} aria-label="Choose saved note sources">
+            {data.notes.map(note => <option key={note.id} value={String(note.id)}>{note.title || "Untitled note"}</option>)}
+          </select>
+        </label>
+        <form className="learning-assistant-form" onSubmit={async e => {
+          e.preventDefault(); if (assistantQuestion.trim().length < 3 || assistantBusy) return;
+          setAssistantBusy(true); setAssistantAnswer(""); setAssistantSources([]); setMessage("");
+          try {
+            const response = await fetch("/api/study-assistant", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ question: assistantQuestion.trim(), noteIds: selectedNoteIds }) });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(payload.error || "Study Assistant request failed.");
+            setAssistantAnswer(payload.answer || "No answer returned."); setAssistantSources(payload.sources || []);
+          } catch (error) { setMessage(error.message); }
+          finally { setAssistantBusy(false); }
+        }}>
+          <textarea value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} placeholder="Ask a question about your saved notes..." aria-label="Ask the Study Assistant" rows={4} maxLength={1200} />
+          <button disabled={assistantBusy || assistantQuestion.trim().length < 3}><FiZap /> {assistantBusy ? "Thinking…" : "Ask from my notes"}</button>
+        </form>
+        {assistantAnswer && <article className="learning-assistant-answer"><h3>Answer</h3><pre>{assistantAnswer}</pre><div><strong>Sources used</strong>{assistantSources.map(source => <span key={source.id}>[{source.reference}] {source.title}</span>)}</div></article>}
+      </>}
       {tab === "flashcards" && <>
         <div className="learning-panel-heading"><div><h2>Spaced repetition</h2><p>{dueCards.length} cards due for review</p></div><span className="learning-count">{data.flashcards.length} total cards</span></div>
         <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!front.trim() || !back.trim()) return; save("flashcards", { id: makeId(), front: front.trim(), back: back.trim(), createdAt: new Date().toISOString(), repetitions: 0, easeFactor: 2.5, intervalDays: 0 }); setFront(""); setBack(""); }}>
