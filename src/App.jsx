@@ -5115,7 +5115,8 @@ export default function App() {
                 <div className="pro-comparison-row"><span>Study notes and library</span><strong><FiCheckCircle /></strong><strong className="pro-column-highlight"><FiCheckCircle /></strong></div>
                 <div className="pro-comparison-row"><span>AI note generation</span><strong>5 per day</strong><strong className="pro-column-highlight">Higher limits*</strong></div>
                 <div className="pro-comparison-row"><span>AI diagrams</span><strong>3 per day</strong><strong className="pro-column-highlight">Higher limits*</strong></div>
-                <div className="pro-comparison-row"><span>Practice quizzes</span><strong>3 per day</strong><strong className="pro-column-highlight">Higher limits*</strong></div>
+                <div className="pro-comparison-row"><span>Practice quizzes</span><strong>3 per day</strong><strong className="pro-column-highlight">No daily quota</strong></div>
+                <div className="pro-comparison-row"><span>AI flashcard generation</span><strong>10 per day</strong><strong className="pro-column-highlight">No daily quota</strong></div>
                 <div className="pro-comparison-row"><span>Revision tools</span><strong>Core tools</strong><strong className="pro-column-highlight">Enhanced*</strong></div>
                 <div className="pro-comparison-row"><span>Advanced learning features</span><strong>—</strong><strong className="pro-column-highlight">Planned*</strong></div>
               </div>
