@@ -6828,3 +6828,19 @@ select:focus-visible,
 .learning-empty p{font-size:12px;line-height:1.7;color:var(--text-muted,#858ba0);margin-bottom:18px}
 @media(max-width:760px){.learning-hub-heading{align-items:flex-start;flex-direction:column}.learning-panel{padding:15px}.learning-stat-grid,.learning-node-grid,.learning-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.learning-record{align-items:flex-start;flex-direction:column}.learning-inline-form{flex-direction:column}.learning-inline-form input{width:100%}.learning-tabs{overflow-x:auto;flex-wrap:nowrap}.learning-tabs button{white-space:nowrap}}
 @media(max-width:420px){.learning-stat-grid,.learning-node-grid,.learning-template-grid{grid-template-columns:1fr}.learning-assistant-link{width:100%}}
+
+
+.learning-inline-form input{font:inherit;font-size:12px}
+.dark-theme .learning-panel,.dark-theme .learning-search-results,.dark-theme .learning-search,.dark-theme .learning-empty{background:#1b2639;border-color:#354158;color:#e4e9f3}
+.dark-theme .learning-hub,.dark-theme .learning-hub-heading h1,.dark-theme .learning-panel-heading h2,.dark-theme .learning-record strong,.dark-theme .learning-stat-grid span,.dark-theme .learning-node-grid strong,.dark-theme .learning-template-grid strong,.dark-theme .learning-empty h2{color:#e6eaf4}
+.dark-theme .learning-hub-heading p,.dark-theme .learning-panel-heading p,.dark-theme .learning-muted,.dark-theme .learning-record p,.dark-theme .learning-record small,.dark-theme .learning-record a,.dark-theme .learning-node-grid small,.dark-theme .learning-template-grid p,.dark-theme .learning-focus p,.dark-theme .learning-focus small{color:#a5afc1}
+.dark-theme .learning-tabs{border-color:#354158}
+.dark-theme .learning-tabs button{color:#aab4c6}
+.dark-theme .learning-tabs button.active{background:#302d50;border-color:#514a85;color:#d2ccff}
+.dark-theme .learning-count,.dark-theme .learning-message{background:#252e46;color:#d5d9e8}
+.dark-theme .learning-inline-form input,.dark-theme .learning-search input{background:#111b2b;border-color:#3b4960;color:#eef2f8}
+.dark-theme .learning-record,.dark-theme .learning-stat-grid article,.dark-theme .learning-node-grid article,.dark-theme .learning-template-grid article{background:#202c41;border-color:#354158}
+.dark-theme .learning-record-actions button,.dark-theme .learning-search-results .learning-panel-heading button{background:#202c41;border-color:#45516a;color:#dce3ef}
+.dark-theme .learning-record-actions button.danger{color:#ff9aa1}
+.dark-theme .learning-focus button.secondary{background:#303b52;color:#e0e6f0}
+.dark-theme .learning-search-results article{border-color:#354158}
