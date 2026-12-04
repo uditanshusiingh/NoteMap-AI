@@ -5538,7 +5538,7 @@ export default function App() {
                         <button type="button" className={`section-bookmark-button ${isBookmarked ? "is-bookmarked" : ""}`} title={isBookmarked ? "Remove section bookmark" : "Bookmark this section"} aria-label={isBookmarked ? "Remove section bookmark" : "Bookmark this section"} onClick={() => toggleSectionBookmark(previewNote.id, current.id, current.title)}><FiBookmark fill={isBookmarked ? "currentColor" : "none"} /></button>
                       </Tag>;
                     };
-                    const highlightedContent = String(previewNote.content).replace(/==([^=\\n]+)==/g, "**[[HIGHLIGHT]]$1[[/HIGHLIGHT]]**");
+                    const highlightedContent = String(previewNote.content).replace(/==([^=\n]+)==/g, "**[[HIGHLIGHT]]$1[[/HIGHLIGHT]]**");
                     return <ReactMarkdown components={{
                       strong({ children }) {
                         const value = Children.toArray(children).join("");
