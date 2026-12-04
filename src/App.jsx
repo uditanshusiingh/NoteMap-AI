@@ -376,6 +376,18 @@ export default function App() {
   const isProActive = Boolean(authUser?.plan === "pro" && authUser?.subscriptionStatus === "active");
 
   useEffect(() => {
+    const report = (error, type) => {
+      const payload = { type: String(type || "Error").slice(0, 80), message: String(error?.message || error || "Unknown client error").slice(0, 500), stack: String(error?.stack || "").slice(0, 3500), path: window.location.pathname };
+      fetch("/api/client-error", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }).catch(() => {});
+    };
+    const onError = event => report(event.error || event.message, event.error?.name || "Error");
+    const onRejection = event => report(event.reason, event.reason?.name || "UnhandledRejection");
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => { window.removeEventListener("error", onError); window.removeEventListener("unhandledrejection", onRejection); };
+  }, []);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get("resetToken");
     if (!token) return;
