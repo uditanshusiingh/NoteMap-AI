@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import proHandler from "../api/pro.js";
+import proHandler from "../lib/api-handlers/pro.js";
 
 function responseMock() {
   return {
