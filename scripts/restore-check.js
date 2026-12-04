@@ -2,9 +2,9 @@ import { createDecipheriv } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import mongoose from "mongoose";
 import { connectDB } from "../lib/db.js";
-import { User, Note, PlanUsage, PaymentOrder, WebhookEvent, WorkspaceData } from "../lib/models.js";
+import { User, Note, PlanUsage, PaymentOrder, RefundRequest, WebhookEvent, WorkspaceData } from "../lib/models.js";
 
-const MODELS = [User, Note, PlanUsage, PaymentOrder, WebhookEvent, WorkspaceData];
+const MODELS = [User, Note, PlanUsage, PaymentOrder, RefundRequest, WebhookEvent, WorkspaceData];
 const INPUT = process.env.BACKUP_INPUT || "artifacts/notemap-mongodb-backup.enc";
 
 function decode(value) {
@@ -64,7 +64,7 @@ async function main() {
     }
 
     const userIds = new Set((await target.collection("users").find({}, { projection: { _id: 1 } }).toArray()).map(user => String(user._id)));
-    for (const name of ["notes", "planusages", "paymentorders", "workspacedatas"]) {
+    for (const name of ["notes", "planusages", "paymentorders", "refundrequests", "workspacedatas"]) {
       const records = await target.collection(name).find({ userId: { $exists: true } }, { projection: { userId: 1 } }).toArray();
       for (const record of records) {
         if (!userIds.has(String(record.userId))) throw new Error("Ownership integrity check failed in " + name + ".");

@@ -28,6 +28,12 @@ jobs:
           node --check api/generate-flashcards.js
           node --check api/learning.js
           node --check api/study-assistant.js
+          node --check api/auth.js
+          node --check api/workspace.js
+          node --check api/pro-refund-request.js
+          node --check api/client-error.js
+          node --check api/razorpay-webhook.js
+          node --check lib/razorpay.js
           node --check lib/learning-utils.js
           node --check api/generate.js
           node --check api/transcribe.js

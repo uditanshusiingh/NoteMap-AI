@@ -3,9 +3,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import mongoose from "mongoose";
 import { connectDB } from "../lib/db.js";
-import { User, Note, PlanUsage, PaymentOrder, WebhookEvent, WorkspaceData } from "../lib/models.js";
+import { User, Note, PlanUsage, PaymentOrder, RefundRequest, WebhookEvent, WorkspaceData } from "../lib/models.js";
 
-const MODELS = [User, Note, PlanUsage, PaymentOrder, WebhookEvent, WorkspaceData];
+const MODELS = [User, Note, PlanUsage, PaymentOrder, RefundRequest, WebhookEvent, WorkspaceData];
 const OUTPUT = process.env.BACKUP_OUTPUT || "artifacts/notemap-mongodb-backup.enc";
 
 function encode(value) {
@@ -27,7 +27,7 @@ async function main() {
   const collections = {};
   for (const Model of MODELS) {
     const name = Model.collection.collectionName;
-    const query = Model === User ? Model.find({}).select("+passwordHash") : Model.find({});
+    const query = Model === User ? Model.find({}).select("+passwordHash +passwordResetTokenHash +passwordResetExpiresAt") : Model.find({});
     const documents = await query.lean();
     collections[name] = documents.map(encode);
     console.log("[BACKUP] Exported " + documents.length + " records from " + name);

@@ -129,6 +129,11 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
     finally { setExamBusy(false); }
   };
   const dueCards = useMemo(() => data.flashcards.filter(card => !card.nextReviewAt || new Date(card.nextReviewAt).getTime() <= Date.now()), [data.flashcards]);
+  const visualGraphNodes = useMemo(() => data.knowledgeGraph.slice(0, 40).map((node, index, all) => {
+    const angle = (Math.PI * 2 * index / Math.max(1, all.length)) - Math.PI / 2;
+    const radius = all.length === 1 ? 0 : all.length < 4 ? 115 : 185;
+    return { ...node, x: 400 + Math.cos(angle) * radius, y: 245 + Math.sin(angle) * radius };
+  }), [data.knowledgeGraph]);
   const exportWorkspace = () => {
     const exportData = { format: "notemap-ai-workspace", version: 1, exportedAt: new Date().toISOString(), workspace: data };
     const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
@@ -251,6 +256,20 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
         <div className="learning-panel-heading"><div><h2>Knowledge graph</h2><p>Build a connected map of concepts and subjects.</p></div><FiGitBranch /></div>
         <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphTitle.trim()) return; save("knowledgeGraph", { id: makeId(), title: graphTitle.trim(), createdAt: new Date().toISOString(), relatedTo: [] }); setGraphTitle(""); }}><input value={graphTitle} onChange={e => setGraphTitle(e.target.value)} placeholder="Add a concept or topic" aria-label="Knowledge graph concept" maxLength={160} /><button disabled={busy}><FiPlus /> Add concept</button></form>
         {data.knowledgeGraph.length > 1 && <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphFrom || !graphTo || graphFrom === graphTo) return; const source = data.knowledgeGraph.find(node => String(node.id) === graphFrom); if (source) save("knowledgeGraph", { ...source, relatedTo: [...new Set([...(source.relatedTo || []), graphTo])] }); }}><select value={graphFrom} onChange={e => setGraphFrom(e.target.value)} aria-label="Concept to connect"><option value="">Select concept</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><select value={graphTo} onChange={e => setGraphTo(e.target.value)} aria-label="Related concept"><option value="">Connect to</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><button disabled={busy || !graphFrom || !graphTo || graphFrom === graphTo}>Connect concepts</button></form>}
+        {visualGraphNodes.length > 0 && <div className="learning-graph-canvas" role="img" aria-label="Visual map of connected learning concepts">
+          <svg viewBox="0 0 800 490" preserveAspectRatio="xMidYMid meet">
+            {visualGraphNodes.flatMap(node => (node.relatedTo || []).map(targetId => {
+              const target = visualGraphNodes.find(other => String(other.id) === String(targetId));
+              return target ? <line key={String(node.id) + "-" + String(target.id)} x1={node.x} y1={node.y} x2={target.x} y2={target.y} className="learning-graph-edge" /> : null;
+            }))}
+            {visualGraphNodes.map((node,index) => <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
+              <circle r="42" className="learning-graph-node" />
+              <text textAnchor="middle" y="4">{String(node.title || "Concept").slice(0, 14)}</text>
+              <title>{node.title}</title>
+            </g>)}
+          </svg>
+          <small>Showing {visualGraphNodes.length} of {data.knowledgeGraph.length} concepts. Connect concepts above to build the map.</small>
+        </div>}
         <div className="learning-node-grid">{data.knowledgeGraph.map(node => <article key={node.id}><FiGitBranch /><strong>{node.title}</strong><small>{(node.relatedTo || []).map(id => data.knowledgeGraph.find(other => String(other.id) === String(id))?.title || "Linked concept").join(" · ") || "No connections yet"}</small></article>)}</div>
       </>}
       {tab === "bookmarks" && <>

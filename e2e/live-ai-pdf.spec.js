@@ -1,6 +1,23 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+test.beforeEach(async ({ page }) => {
+  const user = { id: "e2e-user", name: "E2E Learner", email: "e2e@example.test", plan: "free", subscriptionStatus: "inactive" };
+  let workspace = { notes: [], collections: [], studyPlans: [], quizAttempts: [], settings: {}, dailyGoal: 60, notifications: [], revision: 0 };
+  await page.route("**/api/auth", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, user }) });
+  });
+  await page.route("**/api/workspace", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ workspace }) });
+      return;
+    }
+    const body = route.request().postDataJSON() || {};
+    workspace = { ...workspace, ...(body.workspace || {}), revision: workspace.revision + 1 };
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ workspace, saved: true, migrated: body.action === "migrate" }) });
+  });
+});
+
 test("live Question Solver output can be exported as a valid PDF", async ({ page }) => {
   test.skip(process.env.RUN_LIVE_AI_TESTS !== "1" || !process.env.NOTEMAP_BASE_URL, "Live AI/PDF check is opt-in and requires a deployed URL.");
   await page.goto("/");

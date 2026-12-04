@@ -1,7 +1,7 @@
 import { connectDB } from "../lib/db.js";
 import { PaymentOrder, WebhookEvent } from "../lib/models.js";
 import { setApiSecurityHeaders } from "../lib/rate-limit.js";
-import { activateProForPayment, safeEqualHex, webhookSignature } from "../lib/razorpay.js";
+import { activateProForPayment, applyRefundForPayment, safeEqualHex, webhookSignature } from "../lib/razorpay.js";
 
 export const config = { api: { bodyParser: false } };
 
@@ -34,6 +34,14 @@ export default async function handler(req, res) {
 
     const payment = event.payload?.payment?.entity;
     const orderEntity = event.payload?.order?.entity;
+    if (event.event === "payment.refunded") {
+      const paymentId = payment?.id;
+      if (paymentId) await applyRefundForPayment(paymentId, "payment-refunded-" + paymentId, payment.amount, true);
+    } else if (event.event === "refund.processed") {
+      const refund = event.payload?.refund?.entity;
+      if (refund?.payment_id && refund?.id) await applyRefundForPayment(refund.payment_id, refund.id, refund.amount, false);
+    }
+
     if (["payment.captured", "order.paid"].includes(event.event)) {
       const orderId = payment?.order_id || orderEntity?.id;
       const paymentId = payment?.id || orderEntity?.payments?.[0]?.id;

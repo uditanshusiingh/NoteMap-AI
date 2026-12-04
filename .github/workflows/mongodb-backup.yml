@@ -28,19 +28,12 @@ jobs:
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
           RESTORE_TEST_MONGODB_URI: ${{ secrets.RESTORE_TEST_MONGODB_URI }}
         run: |
-          if [ -z "$MONGODB_URI" ] || [ -z "$BACKUP_ENCRYPTION_KEY" ]; then
-            echo "backup_ready=false" >> "$GITHUB_OUTPUT"
-            echo "restore_ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Add MONGODB_URI and BACKUP_ENCRYPTION_KEY repository secrets to enable backups."
-            exit 0
+          if [ -z "$MONGODB_URI" ] || [ -z "$BACKUP_ENCRYPTION_KEY" ] || [ -z "$RESTORE_TEST_MONGODB_URI" ]; then
+            echo "::error::Configure MONGODB_URI, BACKUP_ENCRYPTION_KEY and RESTORE_TEST_MONGODB_URI. Backup/restore verification must not silently skip."
+            exit 1
           fi
           echo "backup_ready=true" >> "$GITHUB_OUTPUT"
-          if [ -n "$RESTORE_TEST_MONGODB_URI" ]; then
-            echo "restore_ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "restore_ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::RESTORE_TEST_MONGODB_URI is missing; restore verification will be skipped."
-          fi
+          echo "restore_ready=true" >> "$GITHUB_OUTPUT"
       - name: Create encrypted database backup
         if: steps.config.outputs.backup_ready == 'true'
         env:

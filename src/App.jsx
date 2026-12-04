@@ -360,7 +360,10 @@ export default function App() {
   const [authUser, setAuthUser] = useState(null);
   const [workspaceSyncStatus, setWorkspaceSyncStatus] = useState("idle");
   const [workspaceSyncRetry, setWorkspaceSyncRetry] = useState(0);
+  const workspaceRevisionRef = useRef(0);
   const [authMode, setAuthMode] = useState("login");
+  const [authResetToken, setAuthResetToken] = useState("");
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -371,7 +374,30 @@ export default function App() {
   const [proCheckoutInfo, setProCheckoutInfo] = useState(null);
   const [proPaymentBusy, setProPaymentBusy] = useState(false);
   const [proPaymentMessage, setProPaymentMessage] = useState("");
+  const [proPaymentHistory, setProPaymentHistory] = useState([]);
   const isProActive = Boolean(authUser?.plan === "pro" && authUser?.subscriptionStatus === "active");
+
+  useEffect(() => {
+    const report = (error, type) => {
+      const payload = { type: String(type || "Error").slice(0, 80), message: String(error?.message || error || "Unknown client error").slice(0, 500), stack: String(error?.stack || "").slice(0, 3500), path: window.location.pathname };
+      fetch("/api/client-error", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }).catch(() => {});
+    };
+    const onError = event => report(event.error || event.message, event.error?.name || "Error");
+    const onRejection = event => report(event.reason, event.reason?.name || "UnhandledRejection");
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => { window.removeEventListener("error", onError); window.removeEventListener("unhandledrejection", onRejection); };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("resetToken");
+    if (!token) return;
+    setAuthResetToken(token); setAuthMode("reset"); setAuthModalOpen(true);
+    params.delete("resetToken");
+    const query = params.toString();
+    window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -405,14 +431,16 @@ export default function App() {
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          action: authMode === "register" ? "register" : "login",
+          action: authMode === "register" ? "register" : authMode === "forgot" ? "forgot-password" : authMode === "reset" ? "reset-password" : "login",
           ...(authMode === "register" ? { name: authName.trim() } : {}),
           email: authEmail.trim(),
-          password: authPassword
+          password: authPassword,
+          ...(authMode === "reset" ? { token: authResetToken } : {})
         })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Unable to sign in. Please try again.");
+      if (authMode === "forgot") { setAuthNotice(data.message || "If an account exists for this email, a reset link has been sent."); setAuthPassword(""); return; }
       setAuthUser(data.user);
       setAuthStatus("ready");
       setAuthModalOpen(false);
@@ -432,6 +460,38 @@ export default function App() {
     }
   }
 
+
+  async function signInWithGoogle() {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) { setAuthError("Google sign-in is not configured. Add VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID."); return; }
+    setGoogleBusy(true); setAuthError("");
+    try {
+      if (!window.google?.accounts?.id) await new Promise((resolve, reject) => {
+        const existing = document.querySelector("[data-google-identity]");
+        if (existing) { existing.addEventListener("load", resolve, { once: true }); existing.addEventListener("error", reject, { once: true }); return; }
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client"; script.async = true; script.defer = true;
+        script.dataset.googleIdentity = "true"; script.onload = resolve; script.onerror = () => reject(new Error("Unable to load Google sign-in."));
+        document.head.appendChild(script);
+      });
+      if (!window.google?.accounts?.id) throw new Error("Google sign-in could not be initialized.");
+      window.google.accounts.id.initialize({ client_id: clientId, callback: async ({ credential }) => {
+        try {
+          const response = await fetch("/api/auth", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ action: "google-login", credential }) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || "Google sign-in failed.");
+          setAuthUser(data.user); setAuthStatus("ready"); setAuthModalOpen(false); setAuthError("");
+        } catch (error) { setAuthError(error.message); }
+        finally { setGoogleBusy(false); }
+      }});
+      window.google.accounts.id.prompt(notification => {
+        if (notification?.isNotDisplayed?.() || notification?.isSkippedMoment?.()) {
+          setGoogleBusy(false);
+          setAuthError("Google sign-in could not be displayed. Try again or use email and password.");
+        }
+      });
+    } catch (error) { setAuthError(error.message || "Google sign-in is unavailable."); setGoogleBusy(false); }
+  }
 
   async function startProCheckout() {
     setProPaymentMessage("");
@@ -513,6 +573,23 @@ export default function App() {
       setProPaymentMessage(error.message || "Unable to open checkout.");
       setProPaymentBusy(false);
     }
+  }
+
+  async function submitRefundRequest(orderId) {
+    const reason = window.prompt("Please tell us why you are requesting a refund (at least 5 characters):");
+    if (reason === null) return;
+    if (reason.trim().length < 5) { setProPaymentMessage("Please provide a short reason (at least 5 characters)."); return; }
+    setProPaymentBusy(true); setProPaymentMessage("");
+    try {
+      const response = await fetch("/api/pro-refund-request", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ orderId, reason: reason.trim() }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not submit refund request.");
+      setProPaymentMessage(data.message || "Refund request submitted.");
+      const history = await fetch("/api/pro-refund-request", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      const historyData = await history.json().catch(() => ({}));
+      if (history.ok) setProPaymentHistory(historyData.payments || []);
+    } catch (error) { setProPaymentMessage(error.message); }
+    finally { setProPaymentBusy(false); }
   }
 
   async function signOut() {
@@ -697,6 +774,17 @@ export default function App() {
   const [selectedNoteIds, setSelectedNoteIds] = useState([]);
   const [previewNote, setPreviewNote] = useState(null);
   const [editingNote, setEditingNote] = useState(null);
+
+  useEffect(() => {
+    if (!authUser || active !== "Pro") return;
+    let cancelled = false;
+    fetch("/api/pro-refund-request", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Unable to load payment history."); return data; })
+      .then(data => { if (!cancelled) setProPaymentHistory(data.payments || []); })
+      .catch(error => { if (!cancelled) console.warn("[PAYMENT HISTORY]", error.message); });
+    return () => { cancelled = true; };
+  }, [authUser?.id, active]);
+  const noteEditorRef = useRef(null);
   const [copyStatus, setCopyStatus] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
   const [audioFile, setAudioFile] = useState(null);
@@ -949,6 +1037,7 @@ export default function App() {
         if (!response.ok) throw new Error(payload.error || "Cloud workspace migration failed.");
         if (cancelled) return;
         const cloud = payload.workspace || {};
+        workspaceRevisionRef.current = Number(cloud.revision) || 0;
         setNotes(Array.isArray(cloud.notes) ? cloud.notes : []);
         setCollections(Array.isArray(cloud.collections) ? cloud.collections : []);
         setStudyPlans(Array.isArray(cloud.studyPlans) ? cloud.studyPlans : []);
@@ -978,13 +1067,13 @@ export default function App() {
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
             action: "replace",
+            baseRevision: workspaceRevisionRef.current,
             workspace: { notes, collections, studyPlans, quizAttempts, settings, dailyGoal: dailyStudyGoal, notifications }
           })
         });
-        if (!response.ok) {
-          const payload = await response.json().catch(() => ({}));
-          throw new Error(payload.error || "Cloud workspace save failed.");
-        }
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Cloud workspace save failed.");
+        workspaceRevisionRef.current = Number(payload.workspace?.revision) || workspaceRevisionRef.current;
       } catch (error) {
         console.error("[WORKSPACE SYNC] Auto-save failed; local data is preserved:", error);
         setWorkspaceSyncStatus("error");
@@ -3023,10 +3112,39 @@ export default function App() {
     if (previewNote?.id === noteId) setPreviewNote(null);
   }
 
+  function wrapNoteEditorSelection(before, after) {
+    const editor = noteEditorRef.current;
+    if (!editor) return;
+    const start = editor.selectionStart ?? 0;
+    const end = editor.selectionEnd ?? 0;
+    const value = String(editingNote?.content || "");
+    const selected = value.slice(start, end);
+    const replacement = before + selected + after;
+    const next = value.slice(0, start) + replacement + value.slice(end);
+    setEditingNote((previous) => ({ ...previous, content: next }));
+    requestAnimationFrame(() => {
+      editor.focus();
+      const cursor = start + replacement.length;
+      editor.setSelectionRange(cursor, cursor);
+    });
+  }
+
   function saveNoteEdits(event) {
     event.preventDefault();
     if (!editingNote?.title?.trim()) return;
-    const updatedNote = { ...editingNote, title: editingNote.title.trim(), subject: editingNote.subject.trim() || "General", tag: editingNote.tag.trim() || "Personal notes" };
+    const previousNote = notes.find((note) => note.id === editingNote.id);
+    const contentChanged = previousNote && String(previousNote.content || "") !== String(editingNote.content || "");
+    const history = Array.isArray(editingNote.versionHistory) ? editingNote.versionHistory : [];
+    const updatedNote = {
+      ...editingNote,
+      title: editingNote.title.trim(),
+      subject: editingNote.subject.trim() || "General",
+      tag: editingNote.tag.trim() || "Personal notes",
+      versionHistory: contentChanged
+        ? [{ content: previousNote.content || "", savedAt: new Date().toISOString() }, ...history].slice(0, 20)
+        : history,
+      updatedAt: new Date().toISOString()
+    };
     setNotes((previous) => previous.map((note) => note.id === updatedNote.id ? updatedNote : note));
     if (previewNote?.id === updatedNote.id) setPreviewNote(updatedNote);
     setEditingNote(null);
@@ -3136,20 +3254,22 @@ export default function App() {
           </div>
           <section className="auth-panel">
             <div className="auth-panel-top"><span>WELCOME TO NOTEMAP AI</span><span className="auth-secure"><FiCheckCircle /> Secure account</span></div>
-            <div className="auth-form-heading"><h2>{authMode === "register" ? "Create your account" : "Welcome back"}</h2><p>{authMode === "register" ? "Start building your personal learning space." : "Sign in to continue your learning journey."}</p></div>
-            <div className="auth-tabs" role="tablist" aria-label="Account access">
+            <div className="auth-form-heading"><h2>{authMode === "register" ? "Create your account" : authMode === "forgot" ? "Reset your password" : authMode === "reset" ? "Choose a new password" : "Welcome back"}</h2><p>{authMode === "register" ? "Start building your personal learning space." : authMode === "forgot" ? "We will email you a secure, time-limited reset link." : authMode === "reset" ? "Your reset link is valid for 30 minutes." : "Sign in to continue your learning journey."}</p></div>
+            {!["forgot", "reset"].includes(authMode) && <div className="auth-tabs" role="tablist" aria-label="Account access">
               <button type="button" className={authMode === "login" ? "active" : ""} onClick={() => { setAuthMode("login"); setAuthError(""); }}>Sign in</button>
               <button type="button" className={authMode === "register" ? "active" : ""} onClick={() => { setAuthMode("register"); setAuthError(""); }}>Create account</button>
-            </div>
+            </div>}
             <form className="auth-form" onSubmit={submitAuth}>
               {authMode === "register" && <label>Your name<span className="auth-input-wrap"><FiBookOpen /><input autoComplete="name" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder="Enter your full name" minLength={2} maxLength={80} required /></span></label>}
-              <label>Email address<span className="auth-input-wrap"><FiBell /><input type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" maxLength={254} required /></span></label>
-              <label>Password<span className="auth-input-wrap"><FiCheckCircle /><input type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder={authMode === "register" ? "Create a strong password" : "Enter your password"} minLength={8} maxLength={128} required /></span></label>
-              {authMode === "register" && <small className="auth-password-hint">Use at least 8 characters.</small>}
+              {authMode !== "reset" && <label>Email address<span className="auth-input-wrap"><FiBell /><input type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" maxLength={254} required /></span></label>}
+              {authMode !== "forgot" && <label>{authMode === "reset" ? "New password" : "Password"}<span className="auth-input-wrap"><FiCheckCircle /><input type="password" autoComplete={["register", "reset"].includes(authMode) ? "new-password" : "current-password"} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder={authMode === "register" ? "Create a strong password" : "Enter your password"} minLength={8} maxLength={128} required /></span></label>}
+              {["register", "reset"].includes(authMode) && <small className="auth-password-hint">Use at least 8 characters.</small>}
               {authError && <div className="auth-alert" role="alert">{authError}</div>}
               {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
-              <button className="auth-submit" type="submit" disabled={authBusy || authStatus === "unavailable"}>{authBusy ? <><span className="auth-button-spinner" /> Please wait...</> : authMode === "register" ? "Create your account" : "Sign in to NoteMap"} <span>→</span></button>
+              <button className="auth-submit" type="submit" disabled={authBusy || authStatus === "unavailable"}>{authBusy ? <><span className="auth-button-spinner" /> Please wait...</> : authMode === "register" ? "Create your account" : authMode === "forgot" ? "Send reset link" : authMode === "reset" ? "Update password" : "Sign in to NoteMap"} <span>→</span></button>
             </form>
+            {authMode === "login" && <div className="auth-extra-actions"><button type="button" onClick={() => { setAuthMode("forgot"); setAuthError(""); setAuthNotice(""); }}>Forgot password?</button><span>or</span><button type="button" disabled={googleBusy} onClick={signInWithGoogle}>{googleBusy ? "Connecting…" : "Continue with Google"}</button></div>}
+            {["forgot", "reset"].includes(authMode) && <button type="button" className="auth-back-login" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}>Back to sign in</button>}
             {authStatus === "unavailable" && <div className="auth-setup-note"><strong>Account service needs configuration</strong><p>Set <code>MONGODB_URI</code> and <code>AUTH_JWT_SECRET</code> in your Vercel environment variables, then redeploy.</p></div>}
             <p className="auth-terms">Your account session is protected with a secure, HttpOnly cookie.</p>
           </section>
@@ -5128,6 +5248,9 @@ export default function App() {
               <button type="button" onClick={startProCheckout} disabled={isProActive || proPaymentBusy || !proCheckoutInfo?.enabled}>{isProActive ? "Pro is active" : proPaymentBusy ? "Please wait…" : "Upgrade securely"} <FiZap /></button>
             </div>
             {proPaymentMessage && <div className="pro-payment-message" role="status">{proPaymentMessage}</div>}
+            {authUser && <section className="pro-payment-history"><div><span className="section-kicker">ACCOUNT BILLING</span><h3>Payment history</h3><p>Pro is a one-time 30-day purchase and does not auto-renew. Refund requests are reviewed manually; completed refunds are reconciled from Razorpay webhooks.</p></div>
+              {proPaymentHistory.length ? proPaymentHistory.map(payment => <article key={payment.orderId}><div><strong>{new Intl.NumberFormat("en-IN", { style: "currency", currency: payment.currency || "INR" }).format((payment.amount || 0) / 100)}</strong><small>{payment.paidAt ? new Date(payment.paidAt).toLocaleDateString("en-IN") : "Payment pending"} · {payment.status}</small></div><div><span>{payment.refundRequest ? "Refund " + payment.refundRequest.status : payment.refundStatus === "refunded" ? "Refunded" : payment.refundStatus === "partial" ? "Partially refunded" : ""}</span>{payment.status === "paid" && !payment.refundRequest && payment.refundStatus !== "refunded" && <button type="button" disabled={proPaymentBusy} onClick={() => submitRefundRequest(payment.orderId)}>Request refund</button>}</div></article>) : <p className="pro-payment-empty">No payment records yet.</p>}
+            </section>}
 
             <div className="pro-faq-section">
               <div className="pro-section-heading compact"><span>GOOD TO KNOW</span><h2>Frequently asked questions</h2></div>
@@ -5350,7 +5473,15 @@ export default function App() {
                   <label>Subject<input value={editingNote.subject || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, subject: event.target.value }))} /></label>
                   <label>Tag<input value={editingNote.tag || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, tag: event.target.value }))} /></label>
                 </div>
-                <label>Study content<textarea rows={10} value={editingNote.content || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, content: event.target.value }))} placeholder="Write or paste your study notes here..." /></label>
+                <div className="note-editor-toolbar" role="toolbar" aria-label="Study content formatting">
+                  <button type="button" onClick={() => wrapNoteEditorSelection("**", "**")}><strong>B</strong> Bold</button>
+                  <button type="button" onClick={() => wrapNoteEditorSelection("## ", "")}>H2</button>
+                  <button type="button" onClick={() => wrapNoteEditorSelection("==", "==")}>Highlight</button>
+                  <button type="button" onClick={() => wrapNoteEditorSelection("- ", "")}>• List</button>
+                  <span>Markdown supported</span>
+                </div>
+                <label>Study content<textarea ref={noteEditorRef} rows={14} value={editingNote.content || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, content: event.target.value }))} placeholder="Write or paste your study notes here..." /></label>
+                {(editingNote.versionHistory || []).length > 0 && <details className="note-version-history"><summary>Version history · {editingNote.versionHistory.length} saved versions</summary>{editingNote.versionHistory.map((version, index) => <div key={version.savedAt || index}><span>{new Date(version.savedAt).toLocaleString()}</span><button type="button" onClick={() => setEditingNote((previous) => ({ ...previous, content: version.content || "" }))}>Restore this version</button></div>)}</details>}
                 <div className="note-edit-actions"><button type="button" className="note-edit-cancel" onClick={() => setEditingNote(null)}>Cancel</button><button type="submit" className="note-edit-save"><FiCheckCircle /> Save changes</button></div>
               </form>
             </section>
@@ -5407,7 +5538,13 @@ export default function App() {
                         <button type="button" className={`section-bookmark-button ${isBookmarked ? "is-bookmarked" : ""}`} title={isBookmarked ? "Remove section bookmark" : "Bookmark this section"} aria-label={isBookmarked ? "Remove section bookmark" : "Bookmark this section"} onClick={() => toggleSectionBookmark(previewNote.id, current.id, current.title)}><FiBookmark fill={isBookmarked ? "currentColor" : "none"} /></button>
                       </Tag>;
                     };
+                    const highlightedContent = String(previewNote.content).replace(/==([^=\n]+)==/g, "**[[HIGHLIGHT]]$1[[/HIGHLIGHT]]**");
                     return <ReactMarkdown components={{
+                      strong({ children }) {
+                        const value = Children.toArray(children).join("");
+                        if (value.includes("[[HIGHLIGHT]]")) return <mark>{value.replace("[[HIGHLIGHT]]", "").replace("[[/HIGHLIGHT]]", "")}</mark>;
+                        return <strong>{children}</strong>;
+                      },
                       h1: renderHeading("h1"),
                       h2: renderHeading("h2"),
                       h3: renderHeading("h3"),
@@ -5421,7 +5558,7 @@ export default function App() {
                         if (src === "generate-image" || src === "notemap-ai-image") return <GeneratedImage prompt={alt} />;
                         return <img src={src} alt={alt || ""} loading="lazy" {...props} />;
                       }
-                    }}>{previewNote.content}</ReactMarkdown>;
+                    }}>{highlightedContent}</ReactMarkdown>;
                   })() : <div className="note-preview-empty">This starter note is a sample library item and does not contain generated note content yet. Generate a note from a YouTube lecture to see its full content here.</div>}
                 </div>
               </div>

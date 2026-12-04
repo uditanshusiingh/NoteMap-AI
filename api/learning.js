@@ -101,6 +101,7 @@ export default async function handler(req, res) {
       const schedule = calculateNextReview(data.flashcards[index], body.rating);
       data.flashcards[index] = { ...data.flashcards[index], ...schedule };
       doc.flashcards = data.flashcards;
+      doc.revision = (Number(doc.revision) || 0) + 1;
       await doc.save();
       return res.status(200).json({ card: data.flashcards[index] });
     }
