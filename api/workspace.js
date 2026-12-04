@@ -47,7 +47,13 @@ function mergeById(cloud = [], local = []) {
   for (const item of cloud) if (item && item.id != null) merged.set(String(item.id), item);
   for (const item of local) if (item && item.id != null) {
     const key = String(item.id);
-    merged.set(key, merged.has(key) ? { ...merged.get(key), ...item } : item);
+    const current = merged.get(key);
+    if (!current) merged.set(key, item);
+    else {
+      const cloudUpdated = Date.parse(current.updatedAt || current.modifiedAt || "") || 0;
+      const localUpdated = Date.parse(item.updatedAt || item.modifiedAt || "") || 0;
+      if (localUpdated > cloudUpdated) merged.set(key, { ...current, ...item });
+    }
   }
   const noId = [...cloud, ...local].filter(item => item && item.id == null);
   return [...merged.values(), ...noId].slice(-10000);
