@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FiBookOpen, FiCalendar, FiClock, FiGitBranch, FiSearch, FiTrash2, FiRotateCcw, FiZap, FiBookmark, FiPlus, FiCheckCircle } from "react-icons/fi";
+
+const EMPTY = { flashcards: [], bookmarks: [], knowledgeGraph: [], pomodoroSessions: [], calendarEvents: [], studyEvents: [], recycleBin: [], templates: [], notes: [], collections: [], studyPlans: [], quizAttempts: [] };
+const TABS = [
+  ["flashcards", "Flashcards"], ["calendar", "Study calendar"], ["focus", "Focus timer"],
+  ["analytics", "Analytics"], ["graph", "Knowledge graph"], ["bookmarks", "Bookmarks"],
+  ["templates", "Templates"], ["trash", "Recycle bin"]
+];
+const makeId = () => globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(16).slice(2);
+
+export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenAssistant }) {
+  const [tab, setTab] = useState("flashcards");
+  const [data, setData] = useState(EMPTY);
+  const [stats, setStats] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState(null);
+  const [front, setFront] = useState("");
+  const [back, setBack] = useState("");
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
+  const [graphTitle, setGraphTitle] = useState("");
+  const [bookmarkTitle, setBookmarkTitle] = useState("");
+  const [bookmarkUrl, setBookmarkUrl] = useState("");
+  const [seconds, setSeconds] = useState(25 * 60);
+  const [running, setRunning] = useState(false);
+
+  const request = useCallback(async (body) => {
+    const response = await fetch("/api/learning", {
+      method: body ? "POST" : "GET",
+      credentials: "same-origin",
+      headers: body ? { "Content-Type": "application/json", Accept: "application/json" } : { Accept: "application/json" },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || "Learning workspace request failed.");
+    return payload;
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!authenticated) return;
+    try {
+      const payload = await request();
+      setData({ ...EMPTY, ...(payload.workspace || {}) });
+      setStats(payload.analytics || {});
+    } catch (error) { setMessage(error.message); }
+  }, [authenticated, request]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = setInterval(() => setSeconds(value => Math.max(0, value - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  useEffect(() => {
+    if (seconds !== 0 || !running) return;
+    setRunning(false);
+    request({ action: "record-study", durationMinutes: 25, kind: "pomodoro" })
+      .then(payload => { setStats(payload.analytics || {}); setMessage("Focus session completed and saved."); refresh(); })
+      .catch(error => setMessage(error.message));
+  }, [seconds, running, request, refresh]);
+
+  const save = async (collection, item) => {
+    setBusy(true); setMessage("");
+    try { await request({ action: "upsert", collection, item }); await refresh(); setMessage("Saved to your cloud workspace."); }
+    catch (error) { setMessage(error.message); }
+    finally { setBusy(false); }
+  };
+  const mutate = async (body, success) => {
+    setBusy(true); setMessage("");
+    try { await request(body); await refresh(); setMessage(success); }
+    catch (error) { setMessage(error.message); }
+    finally { setBusy(false); }
+  };
+  const dueCards = useMemo(() => data.flashcards.filter(card => !card.nextReviewAt || new Date(card.nextReviewAt).getTime() <= Date.now()), [data.flashcards]);
+
+  if (!authenticated) return <section className="learning-hub page-section"><div className="learning-empty"><FiBookOpen /><h2>Your learning hub</h2><p>Sign in to use cloud-synced flashcards, spaced repetition, study calendar, focus sessions and learning analytics.</p><button type="button" onClick={onRequireLogin}>Sign in / Create account</button></div></section>;
+
+  return <section className="learning-hub page-section">
+    <div className="learning-hub-heading"><div><span className="section-kicker">LEARN · ORGANIZE · IMPROVE</span><h1>Learning Hub</h1><p>Your study tools, revision schedule and progress in one place.</p></div><button type="button" className="learning-assistant-link" onClick={onOpenAssistant}><FiZap /> Ask AI Study Assistant</button></div>
+    <div className="learning-tabs" role="tablist" aria-label="Learning tools">{TABS.map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} key={id} onClick={() => setTab(id)}>{label}</button>)}</div>
+    {message && <div className="learning-message" role="status">{message}</div>}
+    <div className="learning-panel">
+      {tab === "flashcards" && <>
+        <div className="learning-panel-heading"><div><h2>Spaced repetition</h2><p>{dueCards.length} cards due for review</p></div><span className="learning-count">{data.flashcards.length} total cards</span></div>
+        <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!front.trim() || !back.trim()) return; save("flashcards", { id: makeId(), front: front.trim(), back: back.trim(), createdAt: new Date().toISOString(), repetitions: 0, easeFactor: 2.5, intervalDays: 0 }); setFront(""); setBack(""); }}>
+          <input value={front} onChange={e => setFront(e.target.value)} placeholder="Question / front side" aria-label="Flashcard question" maxLength={500} />
+          <input value={back} onChange={e => setBack(e.target.value)} placeholder="Answer / back side" aria-label="Flashcard answer" maxLength={2000} />
+          <button disabled={busy}><FiPlus /> Add card</button>
+        </form>
+        <div className="learning-record-list">{dueCards.length ? dueCards.map(card => <article className="learning-record" key={card.id}><div><strong>{card.front}</strong><p>{card.back}</p><small>Next review: {card.nextReviewAt ? new Date(card.nextReviewAt).toLocaleDateString() : "Due now"}</small></div><div className="learning-record-actions">{["again","hard","good","easy"].map(rating => <button type="button" key={rating} disabled={busy} onClick={() => mutate({ action: "review-flashcard", id: String(card.id), rating }, "Review saved. Next review scheduled.")}>{rating}</button>)}</div></article>) : <p className="learning-muted">No cards due. Add a flashcard to start your revision cycle.</p>}</div>
+      </>}
+      {tab === "calendar" && <>
+        <div className="learning-panel-heading"><div><h2>Study calendar</h2><p>Plan the next learning sessions.</p></div><FiCalendar /></div>
+        <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!eventTitle.trim()) return; save("calendarEvents", { id: makeId(), title: eventTitle.trim(), date: eventDate, completed: false, createdAt: new Date().toISOString() }); setEventTitle(""); }}>
+          <input value={eventTitle} onChange={e => setEventTitle(e.target.value)} placeholder="Study topic or task" aria-label="Study event title" maxLength={160} />
+          <input type="date" value={eventDate} onChange={e => setEventDate(e.target.value)} aria-label="Study date" />
+          <button disabled={busy}><FiPlus /> Add to calendar</button>
+        </form>
+        <div className="learning-record-list">{[...data.calendarEvents].sort((a,b) => String(a.date).localeCompare(String(b.date))).map(item => <article className="learning-record" key={item.id}><div><strong>{item.title}</strong><p>{item.date}</p></div><div className="learning-record-actions"><button type="button" onClick={() => save("calendarEvents", { ...item, completed: !item.completed })}>{item.completed ? "Completed" : "Mark done"}</button><button type="button" className="danger" onClick={() => mutate({ action: "trash", collection: "calendarEvents", id: String(item.id) }, "Event moved to Recycle bin.")}><FiTrash2 /></button></div></article>)}{!data.calendarEvents.length && <p className="learning-muted">No study events scheduled yet.</p>}</div>
+      </>}
+      {tab === "focus" && <div className="learning-focus"><span className="section-kicker">POMODORO FOCUS</span><div className="learning-timer">{String(Math.floor(seconds/60)).padStart(2,"0")}:{String(seconds%60).padStart(2,"0")}</div><p>Focus for 25 minutes, then take a short break.</p><div><button type="button" onClick={() => setRunning(v => !v)}>{running ? "Pause" : "Start focus"}</button><button type="button" className="secondary" onClick={() => { setRunning(false); setSeconds(25*60); }}>Reset</button></div><small>{data.pomodoroSessions.length} saved focus sessions · {stats.totalStudyMinutes || 0} total study minutes</small></div>}
+      {tab === "analytics" && <><div className="learning-panel-heading"><div><h2>Learning analytics</h2><p>Your progress from recorded sessions and quizzes.</p></div></div><div className="learning-stat-grid"><article><strong>{Math.floor((stats.totalStudyMinutes || 0)/60)}h {(stats.totalStudyMinutes || 0)%60}m</strong><span>Total study time</span></article><article><strong>{stats.todayStudyMinutes || 0}m</strong><span>Today</span></article><article><strong>{stats.averageQuizScore || 0}%</strong><span>Average quiz score</span></article><article><strong>{stats.flashcardsDue || 0}</strong><span>Flashcards due</span></article><article><strong>{stats.quizAttempts || 0}</strong><span>Quiz attempts</span></article><article><strong>{stats.completedStudyEvents || 0}</strong><span>Completed study tasks</span></article></div></>}
+      {tab === "graph" && <>
+        <div className="learning-panel-heading"><div><h2>Knowledge graph</h2><p>Build a connected map of concepts and subjects.</p></div><FiGitBranch /></div>
+        <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphTitle.trim()) return; save("knowledgeGraph", { id: makeId(), title: graphTitle.trim(), createdAt: new Date().toISOString(), relatedTo: [] }); setGraphTitle(""); }}><input value={graphTitle} onChange={e => setGraphTitle(e.target.value)} placeholder="Add a concept or topic" aria-label="Knowledge graph concept" maxLength={160} /><button disabled={busy}><FiPlus /> Add concept</button></form>
+        <div className="learning-node-grid">{data.knowledgeGraph.map(node => <article key={node.id}><FiGitBranch /><strong>{node.title}</strong><small>{(node.relatedTo || []).length} connections</small></article>)}</div>
+      </>}
+      {tab === "bookmarks" && <>
+        <div className="learning-panel-heading"><div><h2>Bookmarks & highlights</h2><p>Keep useful resources close at hand.</p></div><FiBookmark /></div>
+        <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!bookmarkTitle.trim() || !/^https?:\/\//i.test(bookmarkUrl)) return; save("bookmarks", { id: makeId(), title: bookmarkTitle.trim(), url: bookmarkUrl.trim(), createdAt: new Date().toISOString() }); setBookmarkTitle(""); setBookmarkUrl(""); }}><input value={bookmarkTitle} onChange={e => setBookmarkTitle(e.target.value)} placeholder="Resource title" aria-label="Bookmark title" maxLength={160} /><input value={bookmarkUrl} onChange={e => setBookmarkUrl(e.target.value)} placeholder="https://..." aria-label="Bookmark URL" type="url" /><button disabled={busy}><FiPlus /> Save bookmark</button></form>
+        <div className="learning-record-list">{data.bookmarks.map(item => <article className="learning-record" key={item.id}><div><strong>{item.title}</strong><p><a href={item.url} target="_blank" rel="noreferrer">{item.url}</a></p></div><button type="button" className="danger" onClick={() => mutate({ action: "trash", collection: "bookmarks", id: String(item.id) }, "Bookmark moved to Recycle bin.")}><FiTrash2 /></button></article>)}</div>
+      </>}
+      {tab === "templates" && <>
+        <div className="learning-panel-heading"><div><h2>Note templates</h2><p>Reusable structures for consistent study notes.</p></div></div>
+        <div className="learning-template-grid">{[["Cornell Notes","Cue questions · Notes · Summary"],["Lecture Notes","Topic · Key concepts · Examples · Recap"],["Interview Prep","Concept · Explanation · Code · Complexity"],["Revision Sheet","Definitions · Formulas · Common mistakes"]].map(([title,description]) => <article key={title}><strong>{title}</strong><p>{description}</p><button type="button" onClick={() => save("templates", { id: makeId(), title, description, createdAt: new Date().toISOString() })}><FiPlus /> Save template</button></article>)}</div>
+        {data.templates.length > 0 && <p className="learning-muted">{data.templates.length} saved templates in your workspace.</p>}
+      </>}
+      {tab === "trash" && <>
+        <div className="learning-panel-heading"><div><h2>Recycle bin</h2><p>Restore deleted items or permanently remove them.</p></div><FiTrash2 /></div>
+        <div className="learning-record-list">{data.recycleBin.map(item => <article className="learning-record" key={item.id}><div><strong>{item.title || item.front || item.name || "Deleted item"}</strong><p>{item.originalCollection} · Deleted {item.deletedAt ? new Date(item.deletedAt).toLocaleDateString() : ""}</p></div><div className="learning-record-actions"><button type="button" disabled={busy} onClick={() => mutate({ action: "restore", id: String(item.id) }, "Item restored.")}><FiRotateCcw /> Restore</button><button type="button" className="danger" disabled={busy} onClick={() => { if (window.confirm("Permanently delete this item? This cannot be undone.")) mutate({ action: "permanently-delete", id: String(item.id) }, "Item permanently deleted."); }}><FiTrash2 /> Delete</button></div></article>)}{!data.recycleBin.length && <p className="learning-muted">Your Recycle bin is empty.</p>}</div>
+      </>}
+    </div>
+    <div className="learning-search"><FiSearch /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search notes, flashcards, bookmarks and templates" aria-label="Search all learning content" /><button type="button" onClick={async () => { try { const payload = await request({ action: "search", query }); setResults(payload.results || []); } catch (error) { setMessage(error.message); } }}>Search</button></div>
+    {results && <div className="learning-search-results"><div className="learning-panel-heading"><h2>Search results ({results.length})</h2><button type="button" onClick={() => setResults(null)}>Clear</button></div>{results.map(item => <article key={item.collection + item.id}><strong>{item.title}</strong><small>{item.collection}</small><p>{item.excerpt}</p></article>)}</div>}
+  </section>;
+}
