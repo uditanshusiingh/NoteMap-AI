@@ -34,6 +34,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
   const [bookmarkTitle, setBookmarkTitle] = useState("");
   const [bookmarkUrl, setBookmarkUrl] = useState("");
   const [examTopic, setExamTopic] = useState("");
+  const [examBusy, setExamBusy] = useState(false);
   const [examDuration, setExamDuration] = useState(15);
   const [examQuestions, setExamQuestions] = useState([]);
   const [examAnswers, setExamAnswers] = useState({});
