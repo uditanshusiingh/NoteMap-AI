@@ -34,10 +34,11 @@ test("shared Pro router rejects unknown actions", async () => {
   assert.match(res.body.error, /unknown pro api action/i);
 });
 
-test("legacy Pro payment URLs rewrite to the shared function", async () => {
+test("legacy Pro payment URLs rewrite to the consolidated API function", async () => {
   const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
   assert.deepEqual(config.rewrites, [
-    { source: "/api/pro-checkout", destination: "/api/pro?action=checkout" },
-    { source: "/api/pro-verify", destination: "/api/pro?action=verify" }
+    { source: "/api/pro-checkout", destination: "/api/index?route=pro&action=checkout" },
+    { source: "/api/pro-verify", destination: "/api/index?route=pro&action=verify" },
+    { source: "/api/:path*", destination: "/api/index?route=:path*" }
   ]);
 });
