@@ -484,7 +484,12 @@ export default function App() {
         } catch (error) { setAuthError(error.message); }
         finally { setGoogleBusy(false); }
       }});
-      window.google.accounts.id.prompt();
+      window.google.accounts.id.prompt(notification => {
+        if (notification?.isNotDisplayed?.() || notification?.isSkippedMoment?.()) {
+          setGoogleBusy(false);
+          setAuthError("Google sign-in could not be displayed. Try again or use email and password.");
+        }
+      });
     } catch (error) { setAuthError(error.message || "Google sign-in is unavailable."); setGoogleBusy(false); }
   }
 
