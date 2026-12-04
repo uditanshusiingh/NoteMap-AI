@@ -38,6 +38,7 @@ jobs:
           node --check lib/learning-utils.js
           node --check lib/api-handlers/generate.js
           node --check lib/api-handlers/transcribe.js
+          node --check lib/api-handlers/media-jobs.js
           node --check lib/api-handlers/analyze-frames.js
           node --check lib/youtube-extractor.js
           node --check scripts/verify-production.mjs
