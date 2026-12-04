@@ -179,7 +179,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
           finally { setAiBusy(false); }
         }}>
           <input value={aiTopic} onChange={e => setAiTopic(e.target.value)} placeholder="Generate flashcards with AI · Enter a topic" aria-label="AI flashcard topic" maxLength={120} />
-          <button disabled={aiBusy || aiTopic.trim().length < 2}><FiZap /> {aiBusy ? "Generating…" : "Generate 10 with AI"}</button>
+          <button disabled={aiBusy || aiTopic.trim().length < 2}><FiZap /> {aiBusy ? "Generating…" : "Generate 10 with AI"}</button><small className="learning-quota-hint">Free plan: up to 10 AI flashcard generations per day. Pro: no daily flashcard quota.</small>
         </form>
         <div className="learning-record-list">{dueCards.length ? dueCards.map(card => <article className="learning-record" key={card.id}><div><strong>{card.front}</strong><p>{card.back}</p><small>Next review: {card.nextReviewAt ? new Date(card.nextReviewAt).toLocaleDateString() : "Due now"}</small></div><div className="learning-record-actions">{["again","hard","good","easy"].map(rating => <button type="button" key={rating} disabled={busy} onClick={() => mutate({ action: "review-flashcard", id: String(card.id), rating }, "Review saved. Next review scheduled.")}>{rating}</button>)}</div></article>) : <p className="learning-muted">No cards due. Add a flashcard to start your revision cycle.</p>}</div>
       </>}
