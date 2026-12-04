@@ -3214,7 +3214,7 @@ export default function App() {
             </div>}
             <form className="auth-form" onSubmit={submitAuth}>
               {authMode === "register" && <label>Your name<span className="auth-input-wrap"><FiBookOpen /><input autoComplete="name" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder="Enter your full name" minLength={2} maxLength={80} required /></span></label>}
-              <label>Email address<span className="auth-input-wrap"><FiBell /><input type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" maxLength={254} required /></span></label>
+              {authMode !== "reset" && <label>Email address<span className="auth-input-wrap"><FiBell /><input type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" maxLength={254} required /></span></label>}
               {authMode !== "forgot" && <label>{authMode === "reset" ? "New password" : "Password"}<span className="auth-input-wrap"><FiCheckCircle /><input type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder={authMode === "register" ? "Create a strong password" : "Enter your password"} minLength={8} maxLength={128} required /></span></label>}
               {["register", "reset"].includes(authMode) && <small className="auth-password-hint">Use at least 8 characters.</small>}
               {authError && <div className="auth-alert" role="alert">{authError}</div>}
