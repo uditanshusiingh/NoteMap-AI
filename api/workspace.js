@@ -104,8 +104,11 @@ export default async function handler(req, res) {
     const baseRevision = Number(req.body?.baseRevision);
     if (!Number.isSafeInteger(baseRevision) || baseRevision < 0)
       return res.status(400).json({ error: "Workspace revision is required. Reload your workspace and try again." });
+    const revisionFilter = baseRevision === 0
+      ? { userId: user._id, $or: [{ revision: 0 }, { revision: { $exists: false } }] }
+      : { userId: user._id, revision: baseRevision };
     const doc = await WorkspaceData.findOneAndUpdate(
-      { userId: user._id, revision: baseRevision },
+      revisionFilter,
       { $set: incoming, $inc: { revision: 1, __v: 1 }, $setOnInsert: { userId: user._id } },
       { new: true, runValidators: true }
     ).lean();
