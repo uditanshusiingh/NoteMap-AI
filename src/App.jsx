@@ -5,6 +5,7 @@ import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/700.css";
 import { Children, isValidElement, useEffect, useMemo, useState, useId, useRef } from "react";
 import ReactMarkdown from "react-markdown";
+import UnifiedLearning from "./UnifiedLearning.jsx";
 import { summarizeQuizPerformance } from "../lib/quiz-analytics.js";
 import { gradeQuiz } from "../lib/quiz-utils.js";
 import { mergeTranscriptSources } from "../lib/source-merger.js";
@@ -1013,7 +1014,8 @@ export default function App() {
     { label: "Question Solver", icon: <FiFileText /> },
     { label: "AI Diagrams", icon: <FiGitBranch /> },
     { label: "Source Tools", icon: <FiFileText /> },
-    { label: "Study Planner", icon: <FiCalendar /> }
+    { label: "Study Planner", icon: <FiCalendar /> },
+    { label: "Learning Hub", icon: <FiTarget /> }
   ];
 
   // Filter notes according to active page
@@ -4922,6 +4924,14 @@ export default function App() {
           </section>
         )}
 
+        {active === "Learning Hub" && (
+          <UnifiedLearning
+            authenticated={Boolean(authUser)}
+            onRequireLogin={() => { setAuthMode("login"); setAuthError(""); setAuthModalOpen(true); }}
+            onOpenAssistant={() => navigateTo("Question Solver")}
+          />
+        )}
+
         {/* PROFILE PAGE */}
         {active === "Profile" && (
           <section className="account-page page-section">
@@ -5105,7 +5115,8 @@ export default function App() {
                 <div className="pro-comparison-row"><span>Study notes and library</span><strong><FiCheckCircle /></strong><strong className="pro-column-highlight"><FiCheckCircle /></strong></div>
                 <div className="pro-comparison-row"><span>AI note generation</span><strong>5 per day</strong><strong className="pro-column-highlight">Higher limits*</strong></div>
                 <div className="pro-comparison-row"><span>AI diagrams</span><strong>3 per day</strong><strong className="pro-column-highlight">Higher limits*</strong></div>
-                <div className="pro-comparison-row"><span>Practice quizzes</span><strong>3 per day</strong><strong className="pro-column-highlight">Higher limits*</strong></div>
+                <div className="pro-comparison-row"><span>Practice quizzes</span><strong>3 per day</strong><strong className="pro-column-highlight">No daily quota</strong></div>
+                <div className="pro-comparison-row"><span>AI flashcard generation</span><strong>10 per day</strong><strong className="pro-column-highlight">No daily quota</strong></div>
                 <div className="pro-comparison-row"><span>Revision tools</span><strong>Core tools</strong><strong className="pro-column-highlight">Enhanced*</strong></div>
                 <div className="pro-comparison-row"><span>Advanced learning features</span><strong>—</strong><strong className="pro-column-highlight">Planned*</strong></div>
               </div>
