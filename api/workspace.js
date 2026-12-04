@@ -90,7 +90,7 @@ export default async function handler(req, res) {
         merged.dailyGoal = existing?.dailyGoal ?? incoming.dailyGoal;
       merged.revision = Number(existing?.revision || 0) + 1;
       const doc = await WorkspaceData.findOneAndUpdate(
-        { userId: user._id }, { $set: merged, $setOnInsert: { userId: user._id } },
+        { userId: user._id }, { $set: merged, $setOnInsert: { userId: user._id }, $inc: { __v: 1 } },
         { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
       ).lean();
       return res.status(200).json({ workspace: publicSnapshot(doc), migrated: true });
@@ -100,7 +100,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Workspace revision is required. Reload your workspace and try again." });
     const doc = await WorkspaceData.findOneAndUpdate(
       { userId: user._id, revision: baseRevision },
-      { $set: incoming, $inc: { revision: 1 }, $setOnInsert: { userId: user._id } },
+      { $set: incoming, $inc: { revision: 1, __v: 1 }, $setOnInsert: { userId: user._id } },
       { new: true, runValidators: true }
     ).lean();
     if (!doc) {
