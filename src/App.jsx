@@ -5,6 +5,7 @@ import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/700.css";
 import { Children, isValidElement, useEffect, useMemo, useState, useId, useRef } from "react";
 import ReactMarkdown from "react-markdown";
+import UnifiedLearning from "./UnifiedLearning.jsx";
 import { summarizeQuizPerformance } from "../lib/quiz-analytics.js";
 import { gradeQuiz } from "../lib/quiz-utils.js";
 import { mergeTranscriptSources } from "../lib/source-merger.js";
@@ -1013,7 +1014,8 @@ export default function App() {
     { label: "Question Solver", icon: <FiFileText /> },
     { label: "AI Diagrams", icon: <FiGitBranch /> },
     { label: "Source Tools", icon: <FiFileText /> },
-    { label: "Study Planner", icon: <FiCalendar /> }
+    { label: "Study Planner", icon: <FiCalendar /> },
+    { label: "Learning Hub", icon: <FiTarget /> }
   ];
 
   // Filter notes according to active page
@@ -4920,6 +4922,14 @@ export default function App() {
               </section>
             )}
           </section>
+        )}
+
+        {active === "Learning Hub" && (
+          <UnifiedLearning
+            authenticated={Boolean(authUser)}
+            onRequireLogin={() => { setAuthMode("login"); setAuthError(""); setAuthModalOpen(true); }}
+            onOpenAssistant={() => navigateTo("Question Solver")}
+          />
         )}
 
         {/* PROFILE PAGE */}
