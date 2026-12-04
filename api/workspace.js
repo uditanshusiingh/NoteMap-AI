@@ -107,11 +107,16 @@ export default async function handler(req, res) {
     const revisionFilter = baseRevision === 0
       ? { userId: user._id, $or: [{ revision: 0 }, { revision: { $exists: false } }] }
       : { userId: user._id, revision: baseRevision };
-    const doc = await WorkspaceData.findOneAndUpdate(
-      revisionFilter,
-      { $set: incoming, $inc: { revision: 1, __v: 1 }, $setOnInsert: { userId: user._id } },
-      { new: true, runValidators: true }
-    ).lean();
+    let doc = null;
+    try {
+      doc = await WorkspaceData.findOneAndUpdate(
+        revisionFilter,
+        { $set: incoming, $inc: { revision: 1, __v: 1 }, $setOnInsert: { userId: user._id } },
+        { upsert: baseRevision === 0, new: true, runValidators: true, setDefaultsOnInsert: true }
+      ).lean();
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
+    }
     if (!doc) {
       const latest = await WorkspaceData.findOne({ userId: user._id }).lean();
       return res.status(409).json({ error: "This workspace changed on another device. Your local changes are preserved; reload the latest cloud version before continuing.", conflict: true, workspace: publicSnapshot(latest) });
