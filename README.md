@@ -44,7 +44,10 @@ The workspace also includes tools for asking questions, creating Mermaid diagram
 - **Practice Quizzes** — generate questions, submit answers, and review explanations.
 - **Study Planner** — organize study tasks and track completion.
 - **Notes Library** — save notes and organize them into collections.
-- **Learning analytics** — review quiz performance and weak-topic trends.
+- **Learning Hub** — manage AI-generated flashcards, spaced repetition, study calendar, Pomodoro focus sessions, knowledge graph, bookmarks, templates, recycle bin and global workspace search.
+- **Learning analytics** — track study time, streaks, revision completion, quiz averages and stronger/weaker topics.
+- **Workspace portability** — import and export your learning workspace as JSON.
+- **Installable PWA** — install NoteMap AI and load its cached app shell offline; authenticated APIs remain network-only.
 
 ### Flexible AI providers
 NoteMap supports configurable provider priority and model preferences. Providers without credentials are skipped, and the generation layer can fall back to another configured provider when a request fails or a provider is unavailable.
@@ -192,7 +195,7 @@ NoteMap-AI/
 │   └── LONG_MEDIA_WORKER.md
 ├── lib/                    # Shared server-side utilities
 ├── local-media-worker/     # Optional Windows local media processor
-├── public/                 # Static public assets
+├── public/                 # Static public assets\n│   ├── manifest.webmanifest\n│   ├── sw.js\n│   └── pwa-icon.svg
 ├── scripts/                # Verification and utility scripts
 ├── src/                    # React application source
 │   ├── App.jsx
@@ -235,7 +238,7 @@ node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 
 Set `AUTH_JWT_SECRET` and `MONGODB_URI` in local `.env.local` and the hosting provider's server-side environment settings. Never expose either value through a `VITE_` variable or commit it to Git. Configure the same variables in Vercel Preview and Production environments before testing account creation.
 
-**Current scope:** this is the backend authentication foundation. The existing workspace data is still stored in browser `localStorage`; account-based note synchronization and the sign-in UI must be integrated as the next steps before accounts provide cross-device continuity. Password reset is not enabled until a verified email delivery provider is configured.
+**Account workspace:** the application includes the sign-in/sign-up UI, authenticated MongoDB workspace synchronization and guest-to-account migration. The Learning Hub stores its learning collections in the account-scoped MongoDB workspace. Existing note-generation screens continue to maintain a browser-local working copy and sync it to the signed-in account. Password reset and Google OAuth are not enabled yet; they require a verified email delivery and OAuth provider configuration.
 
 ---
 
@@ -246,7 +249,7 @@ Set `AUTH_JWT_SECRET` and `MONGODB_URI` in local `.env.local` and the hosting pr
 - Local video analysis samples frames from a file supplied by the user; it does not download YouTube videos or bypass platform restrictions.
 - PDF text extraction works best with selectable text. Scanned pages may require the supported OCR path.
 - PowerPoint extraction targets `.pptx` files.
-- Notes, collections, study plans, quiz attempts, and preferences are stored in browser `localStorage`. They are not currently synchronized across devices through a user account.
+- The signed-in workspace syncs supported note and planner data to MongoDB. The Learning Hub uses authenticated account-scoped APIs for flashcards, bookmarks, knowledge graph, study sessions, calendar events, templates, recycle-bin items and analytics. Guest data remains browser-local until migrated during account signup/sign-in.
 - The local media worker runs on the user's Windows computer. The computer must remain awake and the worker terminal must stay open during processing. Jobs are local to that machine.
 
 For detailed local processing requirements and troubleshooting, read **[docs/LONG_MEDIA_WORKER.md](docs/LONG_MEDIA_WORKER.md)**.
