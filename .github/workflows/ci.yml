@@ -27,6 +27,7 @@ jobs:
           node --check api/generate-quiz.js
           node --check api/generate-flashcards.js
           node --check api/learning.js
+          node --check api/study-assistant.js
           node --check lib/learning-utils.js
           node --check api/generate.js
           node --check api/transcribe.js
