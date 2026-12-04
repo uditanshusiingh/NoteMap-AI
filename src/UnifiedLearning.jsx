@@ -25,6 +25,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
   const [results, setResults] = useState(null);
   const [front, setFront] = useState("");
   const [aiTopic, setAiTopic] = useState("");
+  const [flashcardSourceNoteId, setFlashcardSourceNoteId] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [back, setBack] = useState("");
   const [eventTitle, setEventTitle] = useState("");
@@ -228,7 +229,7 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
           e.preventDefault(); if (aiTopic.trim().length < 2 || aiBusy) return;
           setAiBusy(true); setMessage("");
           try {
-            const response = await fetch("/api/generate-flashcards", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ topic: aiTopic.trim(), count: 10, language: "hinglish" }) });
+            const response = await fetch("/api/generate-flashcards", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ topic: aiTopic.trim(), sourceText: (() => { const note = data.notes.find(item => String(item.id) === String(flashcardSourceNoteId)); return note?.content || note?.markdown || ""; })(), count: 10, language: "hinglish" }) });
             const payload = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(payload.error || "AI flashcard generation failed.");
             await request({ action: "upsert-many", collection: "flashcards", items: payload.cards || [] });
@@ -237,7 +238,8 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
           finally { setAiBusy(false); }
         }}>
           <input value={aiTopic} onChange={e => setAiTopic(e.target.value)} placeholder="Generate flashcards with AI · Enter a topic" aria-label="AI flashcard topic" maxLength={120} />
-          <button disabled={aiBusy || aiTopic.trim().length < 2}><FiZap /> {aiBusy ? "Generating…" : "Generate 10 with AI"}</button><small className="learning-quota-hint">Free plan: up to 10 AI flashcard generations per day. Pro: no daily flashcard quota.</small>
+          <select value={flashcardSourceNoteId} onChange={e => setFlashcardSourceNoteId(e.target.value)} aria-label="Generate flashcards from saved note"><option value="">Use general topic knowledge</option>{data.notes.map(note => <option key={note.id} value={String(note.id)}>From note: {note.title || "Untitled note"}</option>)}</select>
+          <button disabled={aiBusy || (aiTopic.trim().length < 2 && !flashcardSourceNoteId)}><FiZap /> {aiBusy ? "Generating…" : "Generate 10 with AI"}</button><small className="learning-quota-hint">Free plan: up to 10 AI flashcard generations per day. Pro: no daily flashcard quota.</small>
         </form>
         <div className="learning-record-list">{dueCards.length ? dueCards.map(card => <article className="learning-record" key={card.id}><div><strong>{card.front}</strong><p>{card.back}</p><small>Next review: {card.nextReviewAt ? new Date(card.nextReviewAt).toLocaleDateString() : "Due now"}</small></div><div className="learning-record-actions">{["again","hard","good","easy"].map(rating => <button type="button" key={rating} disabled={busy} onClick={() => mutate({ action: "review-flashcard", id: String(card.id), rating }, "Review saved. Next review scheduled.")}>{rating}</button>)}</div></article>) : <p className="learning-muted">No cards due. Add a flashcard to start your revision cycle.</p>}</div>
       </>}
