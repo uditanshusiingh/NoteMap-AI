@@ -373,7 +373,18 @@ export default function App() {
   const [proCheckoutInfo, setProCheckoutInfo] = useState(null);
   const [proPaymentBusy, setProPaymentBusy] = useState(false);
   const [proPaymentMessage, setProPaymentMessage] = useState("");
+  const [proPaymentHistory, setProPaymentHistory] = useState([]);
   const isProActive = Boolean(authUser?.plan === "pro" && authUser?.subscriptionStatus === "active");
+
+  useEffect(() => {
+    if (!authUser || active !== "Pro") return;
+    let cancelled = false;
+    fetch("/api/pro-refund-request", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Unable to load payment history."); return data; })
+      .then(data => { if (!cancelled) setProPaymentHistory(data.payments || []); })
+      .catch(error => { if (!cancelled) console.warn("[PAYMENT HISTORY]", error.message); });
+    return () => { cancelled = true; };
+  }, [authUser?.id, active]);
 
   useEffect(() => {
     const report = (error, type) => {
@@ -566,6 +577,23 @@ export default function App() {
       setProPaymentMessage(error.message || "Unable to open checkout.");
       setProPaymentBusy(false);
     }
+  }
+
+  async function submitRefundRequest(orderId) {
+    const reason = window.prompt("Please tell us why you are requesting a refund (at least 5 characters):");
+    if (reason === null) return;
+    if (reason.trim().length < 5) { setProPaymentMessage("Please provide a short reason (at least 5 characters)."); return; }
+    setProPaymentBusy(true); setProPaymentMessage("");
+    try {
+      const response = await fetch("/api/pro-refund-request", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ orderId, reason: reason.trim() }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not submit refund request.");
+      setProPaymentMessage(data.message || "Refund request submitted.");
+      const history = await fetch("/api/pro-refund-request", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      const historyData = await history.json().catch(() => ({}));
+      if (history.ok) setProPaymentHistory(historyData.payments || []);
+    } catch (error) { setProPaymentMessage(error.message); }
+    finally { setProPaymentBusy(false); }
   }
 
   async function signOut() {
@@ -5213,6 +5241,9 @@ export default function App() {
               <button type="button" onClick={startProCheckout} disabled={isProActive || proPaymentBusy || !proCheckoutInfo?.enabled}>{isProActive ? "Pro is active" : proPaymentBusy ? "Please wait…" : "Upgrade securely"} <FiZap /></button>
             </div>
             {proPaymentMessage && <div className="pro-payment-message" role="status">{proPaymentMessage}</div>}
+            {authUser && <section className="pro-payment-history"><div><span className="section-kicker">ACCOUNT BILLING</span><h3>Payment history</h3><p>Pro is a one-time 30-day purchase and does not auto-renew. Refund requests are reviewed manually; completed refunds are reconciled from Razorpay webhooks.</p></div>
+              {proPaymentHistory.length ? proPaymentHistory.map(payment => <article key={payment.orderId}><div><strong>{new Intl.NumberFormat("en-IN", { style: "currency", currency: payment.currency || "INR" }).format((payment.amount || 0) / 100)}</strong><small>{payment.paidAt ? new Date(payment.paidAt).toLocaleDateString("en-IN") : "Payment pending"} · {payment.status}</small></div><div><span>{payment.refundRequest ? "Refund " + payment.refundRequest.status : payment.refundStatus === "refunded" ? "Refunded" : payment.refundStatus === "partial" ? "Partially refunded" : ""}</span>{payment.status === "paid" && !payment.refundRequest && payment.refundStatus !== "refunded" && <button type="button" disabled={proPaymentBusy} onClick={() => submitRefundRequest(payment.orderId)}>Request refund</button>}</div></article>) : <p className="pro-payment-empty">No payment records yet.</p>}
+            </section>}
 
             <div className="pro-faq-section">
               <div className="pro-section-heading compact"><span>GOOD TO KNOW</span><h2>Frequently asked questions</h2></div>
