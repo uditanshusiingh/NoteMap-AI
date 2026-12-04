@@ -124,10 +124,18 @@ export default function PhaseExpansion({ data, stats, request, refresh, setMessa
       for (const collection of collections) {
         if (incoming[collection] === undefined) continue;
         if (!Array.isArray(incoming[collection]) || incoming[collection].length > 5000) throw new Error("Invalid " + collection + " data.");
-        for (let i = 0; i < incoming[collection].length; i += 20) {
-          const items = incoming[collection].slice(i, i + 20).map(item => ({ ...item, id: String(item.id || makeId()) }));
-          await request({ action: "upsert-many", collection, items });
+        let chunk = [], chunkBytes = 0;
+        for (const raw of incoming[collection]) {
+          if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Invalid record in " + collection + ".");
+          const item = { ...raw, id: String(raw.id || makeId()) };
+          const itemBytes = encoder.encode(JSON.stringify(item)).length;
+          if (itemBytes > 100_000) throw new Error("A record in " + collection + " exceeds the 100 KB limit.");
+          if (chunk.length >= 20 || chunkBytes + itemBytes > 90_000) {
+            await request({ action: "upsert-many", collection, items: chunk }); chunk = []; chunkBytes = 0;
+          }
+          chunk.push(item); chunkBytes += itemBytes;
         }
+        if (chunk.length) await request({ action: "upsert-many", collection, items: chunk });
       }
       await refresh(); setMessage("ZIP backup restored into your cloud workspace. Matching IDs were updated.");
     } catch (error) { setMessage(error.message || "Could not import ZIP backup."); }
