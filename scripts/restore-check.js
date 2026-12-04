@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import { connectDB } from "../lib/db.js";
 import { User, Note, PlanUsage, PaymentOrder, RefundRequest, WebhookEvent, WorkspaceData } from "../lib/models.js";
 
-const MODELS = [User, Note, PlanUsage, PaymentOrder, WebhookEvent, WorkspaceData];
+const MODELS = [User, Note, PlanUsage, PaymentOrder, RefundRequest, WebhookEvent, WorkspaceData];
 const INPUT = process.env.BACKUP_INPUT || "artifacts/notemap-mongodb-backup.enc";
 
 function decode(value) {
