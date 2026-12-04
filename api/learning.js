@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { connectDB } from "../lib/db.js";
 import { WorkspaceData } from "../lib/models.js";
 import { getAuthenticatedUser } from "./auth.js";
@@ -124,9 +125,9 @@ export default async function handler(req, res) {
       const durationMinutes = Number(body.durationMinutes);
       if (!Number.isFinite(durationMinutes) || durationMinutes <= 0 || durationMinutes > 240)
         return res.status(400).json({ error: "Study duration must be between 1 and 240 minutes." });
-      const session = { id: crypto.randomUUID(), durationMinutes, completedAt: new Date().toISOString(), kind: String(body.kind || "study").slice(0, 40) };
+      const session = { id: randomUUID(), durationMinutes, completedAt: new Date().toISOString(), kind: String(body.kind || "study").slice(0, 40) };
       data.pomodoroSessions.push(session);
-      data.studyEvents.push({ id: crypto.randomUUID(), type: "study-session", completed: true, durationMinutes, createdAt: session.completedAt });
+      data.studyEvents.push({ id: randomUUID(), type: "study-session", completed: true, durationMinutes, createdAt: session.completedAt });
       doc.pomodoroSessions = data.pomodoroSessions.slice(-5000);
       doc.studyEvents = data.studyEvents.slice(-10000);
       await doc.save();
