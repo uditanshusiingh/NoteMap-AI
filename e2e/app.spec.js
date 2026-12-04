@@ -107,17 +107,17 @@ test("layout does not overflow on a narrow mobile viewport", async ({ page }) =>
 });
 
 test("Question Solver keeps removed self-assessment controls out of generated answers", async ({ page }) => {
-  const answers = "## Q1. Explain recursion\\n\\nRecursion is a function calling itself.\\n\\n## Q2. Explain iteration\\n\\nIteration repeats a block using loops.";
+  const answers = "## Q1. Explain recursion\n\nRecursion is a function calling itself.\n\n## Q2. Explain iteration\n\nIteration repeats a block using loops.";
   await page.route("**/api/answer-questions", async route => {
     await route.fulfill({ status: 200, contentType: "text/event-stream", headers: { "Cache-Control": "no-cache" }, body: [
-      "event: start\\ndata: {\\\"totalBatches\\\":1}\\n\\n",
-      "event: progress\\ndata: {\\\"currentBatch\\\":1,\\\"totalBatches\\\":1,\\\"status\\\":\\\"completed\\\"}\\n\\n",
-      "event: complete\\ndata: " + JSON.stringify({ answers }) + "\\n\\n"
+      "event: start\ndata: {\\"totalBatches\\":1}\n\n",
+      "event: progress\ndata: {\\"currentBatch\\":1,\\"totalBatches\\":1,\\"status\\":\\"completed\\"}\n\n",
+      "event: complete\ndata: " + JSON.stringify({ answers }) + "\n\n"
     ].join("") });
   });
   await page.locator(".sidebar .nav-link").filter({ hasText: "Question Solver" }).first().click();
   await page.locator("#question-subject").fill("DSA");
-  await page.locator("#question-paper-text").fill("Q1. Explain recursion.\\nQ2. Explain iteration.");
+  await page.locator("#question-paper-text").fill("Q1. Explain recursion.\nQ2. Explain iteration.");
   await page.getByRole("button", { name: /generate all answers/i }).click();
   await expect(page.getByRole("heading", { name: "All answers are ready" })).toBeVisible();
   await expect(page.locator("#question-answer-0")).toContainText("Recursion is a function calling itself.");
