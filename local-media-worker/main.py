@@ -1,3 +1,4 @@
+import html
 import os
 import re
 import shutil
@@ -6,11 +7,13 @@ import tempfile
 import threading
 import uuid
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from faster_whisper import WhisperModel
+from yt_dlp import YoutubeDL
 
 MAX_VIDEO_SECONDS = 5 * 60 * 60
 MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024
@@ -188,6 +191,109 @@ def process(job_id, file_path, kind, result_path):
         file_path.unlink(missing_ok=True)
 
 
+def validate_youtube_url(value):
+    try:
+        parsed = urlparse(str(value or "").strip())
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme != "https" or parsed.username or parsed.password or parsed.port:
+            return False
+        if host == "youtu.be":
+            video_id = parsed.path.strip("/").split("/")[0]
+        elif host in {"youtube.com", "www.youtube.com", "m.youtube.com"}:
+            if parsed.path == "/watch":
+                video_id = parse_qs(parsed.query).get("v", [""])[0]
+            else:
+                parts = [part for part in parsed.path.split("/") if part]
+                video_id = parts[1] if len(parts) > 1 and parts[0] in {"shorts", "embed", "live"} else ""
+        else:
+            return False
+        return bool(re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id))
+    except (TypeError, ValueError):
+        return False
+
+
+def parse_vtt(path):
+    raw = path.read_text(encoding="utf-8", errors="replace")
+    lines = []
+    previous = ""
+    for line in raw.splitlines():
+        value = line.strip()
+        if not value or value.upper().startswith(("WEBVTT", "NOTE", "STYLE", "REGION")):
+            continue
+        if re.fullmatch(r"\d+", value) or "-->" in value:
+            continue
+        value = re.sub(r"<[^>]+>", "", value)
+        value = html.unescape(value)
+        value = re.sub(r"\s+", " ", value).strip()
+        if value and value != previous:
+            lines.append(value)
+            previous = value
+    return " ".join(lines).strip()
+
+
+def process_youtube(job_id, video_url, result_path):
+    temp_dir = Path(tempfile.mkdtemp(prefix="notemap-youtube-"))
+    try:
+        set_job(job_id, status="processing", stage="yt-dlp: checking captions", progressPercent=5)
+        subtitle_options = {
+            "skip_download": True, "writesubtitles": True, "writeautomaticsub": True,
+            "subtitleslangs": ["en.*", "hi.*", "en", "hi"], "subtitlesformat": "vtt/best",
+            "outtmpl": str(temp_dir / "youtube-source.%(ext)s"), "noplaylist": True,
+            "quiet": True, "no_warnings": True, "socket_timeout": 20, "retries": 1,
+        }
+        try:
+            with YoutubeDL(subtitle_options) as downloader:
+                downloader.download([video_url])
+        except Exception as exc:
+            set_job(job_id, stage="yt-dlp captions unavailable; trying audio", captionAttemptError=str(exc)[:300])
+
+        subtitle_files = sorted(temp_dir.glob("*.vtt")) + sorted(temp_dir.glob("*.srt"))
+        transcript_text = ""
+        for subtitle_file in subtitle_files:
+            transcript_text = parse_vtt(subtitle_file)
+            if len(transcript_text) >= 80:
+                break
+
+        source = "yt-dlp subtitles"
+        if len(transcript_text) < 80:
+            set_job(job_id, stage="yt-dlp: extracting permitted audio with FFmpeg", progressPercent=12)
+            def reject_unsupported(info, *, incomplete):
+                duration = info.get("duration")
+                if info.get("is_live"):
+                    return "Live streams are not supported for automatic transcription."
+                if duration and duration > MAX_VIDEO_SECONDS:
+                    return "Video duration exceeds the five-hour local processing limit."
+                return None
+
+            audio_options = {
+                "format": "bestaudio/best",
+                "outtmpl": str(temp_dir / "youtube-audio.%(ext)s"),
+                "noplaylist": True, "quiet": True, "no_warnings": True,
+                "socket_timeout": 20, "retries": 2, "fragment_retries": 2,
+                "max_filesize": 1024 * 1024 * 1024, "match_filter": reject_unsupported,
+                "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "64"}],
+            }
+            with YoutubeDL(audio_options) as downloader:
+                downloader.extract_info(video_url, download=True)
+            audio_files = sorted(temp_dir.glob("youtube-audio*.mp3"))
+            if not audio_files:
+                raise RuntimeError("yt-dlp could not create an audio file. The video may be unavailable or its audio may not be downloadable.")
+            set_job(job_id, stage="Whisper: transcribing extracted audio locally", progressPercent=18)
+            transcript_text = transcribe(audio_files[0], job_id)
+            source = "yt-dlp audio + FFmpeg + local Whisper"
+
+        if len(transcript_text) < 80:
+            raise RuntimeError("No usable YouTube subtitles or speech transcript could be extracted.")
+        result_path.write_text("## YouTube transcript\n" + transcript_text, encoding="utf-8")
+        set_job(job_id, status="completed", stage="Transcript ready for AI Notes", progressPercent=100,
+                transcriptCharacters=len(transcript_text), source=source, resultPath=str(result_path))
+    except Exception as exc:
+        set_job(job_id, status="failed", stage="YouTube extraction failed", error=str(exc)[:1200])
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+
 @app.get("/health")
 def health():
     return {"ok": True, "worker": "local", "modelLoaded": model is not None}
@@ -223,6 +329,20 @@ async def create_job(file: UploadFile = File(...), kind: str = "video"):
         jobs[job_id] = {"jobId": job_id, "status": "queued", "stage": "Queued",
                         "progressPercent": 0, "framesProcessed": 0, "totalFrames": 0}
     threading.Thread(target=process, args=(job_id, file_path, kind, result_path), daemon=True).start()
+    return {"jobId": job_id, "status": "queued"}
+
+
+@app.post("/youtube-jobs")
+def create_youtube_job(payload: dict):
+    video_url = str(payload.get("url", "")).strip()
+    if not validate_youtube_url(video_url):
+        raise HTTPException(400, "Enter a valid public YouTube video URL. Playlists and other websites are not supported.")
+    job_id = str(uuid.uuid4())
+    result_path = UPLOAD_DIR / f"{job_id}.md"
+    with jobs_lock:
+        jobs[job_id] = {"jobId": job_id, "status": "queued", "stage": "Queued",
+                        "progressPercent": 0, "framesProcessed": 0, "totalFrames": 0}
+    threading.Thread(target=process_youtube, args=(job_id, video_url, result_path), daemon=True).start()
     return {"jobId": job_id, "status": "queued"}
 
 
