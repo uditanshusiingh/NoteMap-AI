@@ -39,7 +39,7 @@ The workspace also includes tools for asking questions, creating Mermaid diagram
 - Paste a transcript manually whenever automatic extraction is unavailable.
 
 ### Study workspace
-- **Question Solver** — ask questions and receive generated explanations.
+- **Question Solver** — ask questions and receive generated explanations.\n- **AI Study Assistant** — ask questions grounded in saved notes with source references.
 - **AI Diagram Studio** — create flowcharts, sequence diagrams, mindmaps, class diagrams, ER diagrams, state diagrams, and timelines.
 - **Practice Quizzes** — generate questions, submit answers, and review explanations.
 - **Study Planner** — organize study tasks and track completion.
