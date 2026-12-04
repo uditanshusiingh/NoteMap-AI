@@ -28,6 +28,7 @@ database = client[DB_NAME] if DB_NAME else client.get_default_database()
 jobs = database["mediajobs"]
 users = database["users"]
 cache = database["youtube_transcript_cache"]
+worker_status = database["worker_status"]
 model = None
 
 jobs.create_index([("status", 1), ("createdAt", 1)])
@@ -63,6 +64,16 @@ def release_user_slot(job):
 def claim_job():
     current = now()
     stale = current - timedelta(minutes=LOCK_MINUTES)
+    exhausted = jobs.find({"status": "processing", "lockedAt": {"$lt": stale},
+                           "attempts": {"$gte": MAX_ATTEMPTS}})
+    for expired in exhausted:
+        jobs.update_one(
+            {"_id": expired["_id"], "status": "processing", "attempts": {"$gte": MAX_ATTEMPTS}},
+            {"$set": {"status": "failed", "stage": "Worker lease expired",
+                      "error": "The cloud worker stopped before this job could finish. Please retry.",
+                      "lockedAt": None, "workerId": "", "updatedAt": current}}
+        )
+        release_user_slot(expired)
     return jobs.find_one_and_update(
         {
             "attempts": {"$lt": MAX_ATTEMPTS},
@@ -252,7 +263,15 @@ def process(job):
 
 def main():
     print("[media-worker] Started", WORKER_ID, "model", MODEL_NAME, "database", database.name)
+    last_heartbeat = 0.0
     while True:
+        if time.monotonic() - last_heartbeat >= 10:
+            worker_status.update_one(
+                {"_id": "youtube-transcription"},
+                {"$set": {"lastSeenAt": now(), "workerId": WORKER_ID}},
+                upsert=True
+            )
+            last_heartbeat = time.monotonic()
         job = claim_job()
         if not job:
             time.sleep(POLL_SECONDS)
