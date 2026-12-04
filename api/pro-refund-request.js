@@ -33,7 +33,9 @@ export default async function handler(req, res) {
     if (order.refundStatus === "refunded" || order.status === "refunded") return res.status(409).json({ error: "This payment has already been refunded." });
     const existing = await RefundRequest.findOne({ paymentOrderId: order._id, status: { $in: ["requested", "approved", "processed"] } }).lean();
     if (existing) return res.status(409).json({ error: "A refund request already exists for this payment." });
-    const request = await RefundRequest.create({ userId: user._id, paymentOrderId: order._id, razorpayPaymentId: order.razorpayPaymentId, reason });
+    let request;
+    try { request = await RefundRequest.create({ userId: user._id, paymentOrderId: order._id, razorpayPaymentId: order.razorpayPaymentId, reason }); }
+    catch (error) { if (error?.code === 11000) return res.status(409).json({ error: "A refund request already exists for this payment." }); throw error; }
     return res.status(201).json({ ok: true, requestId: String(request._id), status: request.status, message: "Your refund request has been recorded. Refunds are reviewed and processed through the payment provider." });
   } catch (error) {
     console.error("[PRO REFUND REQUEST]", error.message);
