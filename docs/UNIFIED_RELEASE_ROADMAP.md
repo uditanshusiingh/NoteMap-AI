@@ -17,7 +17,7 @@ Status legend: **[x]** implemented in the current branch; **[~]** partially impl
 ### 2. Learning features
 - [x] AI flashcards generated from a topic, with source-text support in the API
 - [x] Flashcard review ratings and spaced-repetition scheduling
-- [~] AI Study Assistant foundation exists as Question Solver; note-grounded answers with source references still need implementation
+- [x] AI Study Assistant answers from selected saved notes and returns source references
 - [~] Practice quizzes and grading exist; dedicated timed Exam Mode still needs implementation
 - [x] Study Calendar task creation and completion
 
@@ -34,7 +34,7 @@ Status legend: **[x]** implemented in the current branch; **[~]** partially impl
 - [~] Full subject performance history and revision consistency calendar need deeper integration
 
 ### 5. Plans and monetization
-- [~] Existing server-side Free-plan quotas, per-user usage tracking and Razorpay checkout/payment verification; audit all new feature entitlements before release
+- [~] Server-side Free-plan quotas now cover notes, diagrams, quizzes and AI flashcard generation; per-user usage tracking and Razorpay checkout/payment verification exist; audit all new feature entitlements before release
 - [~] Pro activation and expiry foundations exist; refund/cancellation and full webhook lifecycle need end-to-end verification
 
 ### 6. Production readiness
