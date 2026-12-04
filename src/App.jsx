@@ -377,16 +377,6 @@ export default function App() {
   const isProActive = Boolean(authUser?.plan === "pro" && authUser?.subscriptionStatus === "active");
 
   useEffect(() => {
-    if (!authUser || active !== "Pro") return;
-    let cancelled = false;
-    fetch("/api/pro-refund-request", { credentials: "same-origin", headers: { Accept: "application/json" } })
-      .then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Unable to load payment history."); return data; })
-      .then(data => { if (!cancelled) setProPaymentHistory(data.payments || []); })
-      .catch(error => { if (!cancelled) console.warn("[PAYMENT HISTORY]", error.message); });
-    return () => { cancelled = true; };
-  }, [authUser?.id, active]);
-
-  useEffect(() => {
     const report = (error, type) => {
       const payload = { type: String(type || "Error").slice(0, 80), message: String(error?.message || error || "Unknown client error").slice(0, 500), stack: String(error?.stack || "").slice(0, 3500), path: window.location.pathname };
       fetch("/api/client-error", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }).catch(() => {});
@@ -778,6 +768,16 @@ export default function App() {
   const [selectedNoteIds, setSelectedNoteIds] = useState([]);
   const [previewNote, setPreviewNote] = useState(null);
   const [editingNote, setEditingNote] = useState(null);
+
+  useEffect(() => {
+    if (!authUser || active !== "Pro") return;
+    let cancelled = false;
+    fetch("/api/pro-refund-request", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Unable to load payment history."); return data; })
+      .then(data => { if (!cancelled) setProPaymentHistory(data.payments || []); })
+      .catch(error => { if (!cancelled) console.warn("[PAYMENT HISTORY]", error.message); });
+    return () => { cancelled = true; };
+  }, [authUser?.id, active]);
   const noteEditorRef = useRef(null);
   const [copyStatus, setCopyStatus] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
