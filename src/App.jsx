@@ -697,6 +697,7 @@ export default function App() {
   const [selectedNoteIds, setSelectedNoteIds] = useState([]);
   const [previewNote, setPreviewNote] = useState(null);
   const [editingNote, setEditingNote] = useState(null);
+  const noteEditorRef = useRef(null);
   const [copyStatus, setCopyStatus] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
   const [audioFile, setAudioFile] = useState(null);
@@ -3023,10 +3024,39 @@ export default function App() {
     if (previewNote?.id === noteId) setPreviewNote(null);
   }
 
+  function wrapNoteEditorSelection(before, after) {
+    const editor = noteEditorRef.current;
+    if (!editor) return;
+    const start = editor.selectionStart ?? 0;
+    const end = editor.selectionEnd ?? 0;
+    const value = String(editingNote?.content || "");
+    const selected = value.slice(start, end);
+    const replacement = before + selected + after;
+    const next = value.slice(0, start) + replacement + value.slice(end);
+    setEditingNote((previous) => ({ ...previous, content: next }));
+    requestAnimationFrame(() => {
+      editor.focus();
+      const cursor = start + replacement.length;
+      editor.setSelectionRange(cursor, cursor);
+    });
+  }
+
   function saveNoteEdits(event) {
     event.preventDefault();
     if (!editingNote?.title?.trim()) return;
-    const updatedNote = { ...editingNote, title: editingNote.title.trim(), subject: editingNote.subject.trim() || "General", tag: editingNote.tag.trim() || "Personal notes" };
+    const previousNote = notes.find((note) => note.id === editingNote.id);
+    const contentChanged = previousNote && String(previousNote.content || "") !== String(editingNote.content || "");
+    const history = Array.isArray(editingNote.versionHistory) ? editingNote.versionHistory : [];
+    const updatedNote = {
+      ...editingNote,
+      title: editingNote.title.trim(),
+      subject: editingNote.subject.trim() || "General",
+      tag: editingNote.tag.trim() || "Personal notes",
+      versionHistory: contentChanged
+        ? [{ content: previousNote.content || "", savedAt: new Date().toISOString() }, ...history].slice(0, 20)
+        : history,
+      updatedAt: new Date().toISOString()
+    };
     setNotes((previous) => previous.map((note) => note.id === updatedNote.id ? updatedNote : note));
     if (previewNote?.id === updatedNote.id) setPreviewNote(updatedNote);
     setEditingNote(null);
@@ -5350,7 +5380,15 @@ export default function App() {
                   <label>Subject<input value={editingNote.subject || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, subject: event.target.value }))} /></label>
                   <label>Tag<input value={editingNote.tag || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, tag: event.target.value }))} /></label>
                 </div>
-                <label>Study content<textarea rows={10} value={editingNote.content || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, content: event.target.value }))} placeholder="Write or paste your study notes here..." /></label>
+                <div className="note-editor-toolbar" role="toolbar" aria-label="Study content formatting">
+                  <button type="button" onClick={() => wrapNoteEditorSelection("**", "**")}><strong>B</strong> Bold</button>
+                  <button type="button" onClick={() => wrapNoteEditorSelection("## ", "")}>H2</button>
+                  <button type="button" onClick={() => wrapNoteEditorSelection("==", "==")}>Highlight</button>
+                  <button type="button" onClick={() => wrapNoteEditorSelection("- ", "")}>• List</button>
+                  <span>Markdown supported</span>
+                </div>
+                <label>Study content<textarea ref={noteEditorRef} rows={14} value={editingNote.content || ""} onChange={(event) => setEditingNote((previous) => ({ ...previous, content: event.target.value }))} placeholder="Write or paste your study notes here..." /></label>
+                {(editingNote.versionHistory || []).length > 0 && <details className="note-version-history"><summary>Version history · {editingNote.versionHistory.length} saved versions</summary>{editingNote.versionHistory.map((version, index) => <div key={version.savedAt || index}><span>{new Date(version.savedAt).toLocaleString()}</span><button type="button" onClick={() => setEditingNote((previous) => ({ ...previous, content: version.content || "" }))}>Restore this version</button></div>)}</details>}
                 <div className="note-edit-actions"><button type="button" className="note-edit-cancel" onClick={() => setEditingNote(null)}>Cancel</button><button type="submit" className="note-edit-save"><FiCheckCircle /> Save changes</button></div>
               </form>
             </section>
@@ -5407,7 +5445,13 @@ export default function App() {
                         <button type="button" className={`section-bookmark-button ${isBookmarked ? "is-bookmarked" : ""}`} title={isBookmarked ? "Remove section bookmark" : "Bookmark this section"} aria-label={isBookmarked ? "Remove section bookmark" : "Bookmark this section"} onClick={() => toggleSectionBookmark(previewNote.id, current.id, current.title)}><FiBookmark fill={isBookmarked ? "currentColor" : "none"} /></button>
                       </Tag>;
                     };
+                    const highlightedContent = String(previewNote.content).replace(/==([^=\\n]+)==/g, "**[[HIGHLIGHT]]$1[[/HIGHLIGHT]]**");
                     return <ReactMarkdown components={{
+                      strong({ children }) {
+                        const value = Children.toArray(children).join("");
+                        if (value.includes("[[HIGHLIGHT]]")) return <mark>{value.replace("[[HIGHLIGHT]]", "").replace("[[/HIGHLIGHT]]", "")}</mark>;
+                        return <strong>{children}</strong>;
+                      },
                       h1: renderHeading("h1"),
                       h2: renderHeading("h2"),
                       h3: renderHeading("h3"),
@@ -5421,7 +5465,7 @@ export default function App() {
                         if (src === "generate-image" || src === "notemap-ai-image") return <GeneratedImage prompt={alt} />;
                         return <img src={src} alt={alt || ""} loading="lazy" {...props} />;
                       }
-                    }}>{previewNote.content}</ReactMarkdown>;
+                    }}>{highlightedContent}</ReactMarkdown>;
                   })() : <div className="note-preview-empty">This starter note is a sample library item and does not contain generated note content yet. Generate a note from a YouTube lecture to see its full content here.</div>}
                 </div>
               </div>
