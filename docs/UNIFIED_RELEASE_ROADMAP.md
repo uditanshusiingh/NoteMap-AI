@@ -18,7 +18,7 @@ Status legend: **[x]** implemented in the current branch; **[~]** partially impl
 - [x] AI flashcards generated from a topic, with source-text support in the API
 - [x] Flashcard review ratings and spaced-repetition scheduling
 - [x] AI Study Assistant answers from selected saved notes and returns source references
-- [~] Practice quizzes and grading exist; dedicated timed Exam Mode still needs implementation
+- [x] Practice quizzes and grading plus timed Exam Mode with saved attempts and scores
 - [x] Study Calendar task creation and completion
 
 ### 3. Productivity and knowledge management
