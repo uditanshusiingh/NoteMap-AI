@@ -3,7 +3,7 @@ import { FiBookOpen, FiCalendar, FiClock, FiGitBranch, FiSearch, FiTrash2, FiRot
 
 const EMPTY = { flashcards: [], bookmarks: [], knowledgeGraph: [], pomodoroSessions: [], calendarEvents: [], studyEvents: [], recycleBin: [], templates: [], notes: [], collections: [], studyPlans: [], quizAttempts: [] };
 const TABS = [
-  ["assistant", "AI Assistant"], ["flashcards", "Flashcards"], ["calendar", "Study calendar"], ["focus", "Focus timer"],
+  ["assistant", "AI Assistant"], ["flashcards", "Flashcards"], ["exam", "Exam Mode"], ["calendar", "Study calendar"], ["focus", "Focus timer"],
   ["analytics", "Analytics"], ["graph", "Knowledge graph"], ["bookmarks", "Bookmarks"],
   ["templates", "Templates"], ["trash", "Recycle bin"]
 ];
@@ -33,6 +33,13 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
   const [graphTo, setGraphTo] = useState("");
   const [bookmarkTitle, setBookmarkTitle] = useState("");
   const [bookmarkUrl, setBookmarkUrl] = useState("");
+  const [examTopic, setExamTopic] = useState("");
+  const [examDuration, setExamDuration] = useState(15);
+  const [examQuestions, setExamQuestions] = useState([]);
+  const [examAnswers, setExamAnswers] = useState({});
+  const [examSeconds, setExamSeconds] = useState(0);
+  const [examStatus, setExamStatus] = useState("idle");
+  const [examScore, setExamScore] = useState(null);
   const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
 
@@ -82,6 +89,43 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
     try { await request(body); await refresh(); setMessage(success); }
     catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
+  };
+
+  useEffect(() => {
+    if (examStatus !== "active") return undefined;
+    const timer = setInterval(() => setExamSeconds(value => Math.max(0, value - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [examStatus]);
+  useEffect(() => {
+    if (examStatus === "active" && examSeconds === 0) finishExam(true);
+  }, [examSeconds, examStatus]);
+  const finishExam = async timedOut => {
+    if (!["active"].includes(examStatus)) return;
+    setExamStatus("submitting");
+    const correct = examQuestions.filter(question => examAnswers[question.id] === question.correctIndex).length;
+    const percentage = examQuestions.length ? Math.round(correct / examQuestions.length * 100) : 0;
+    const attempt = { id: makeId(), topic: examTopic, subject: examTopic, score: percentage, percentage, correct, total: examQuestions.length, timedOut: Boolean(timedOut), createdAt: new Date().toISOString() };
+    setExamScore(attempt);
+    try {
+      await request({ action: "upsert", collection: "quizAttempts", item: attempt });
+      await refresh();
+      setMessage(timedOut ? "Time is up. Your exam result has been saved." : "Exam submitted. Your result has been saved.");
+    } catch (error) { setMessage(error.message); }
+    finally { setExamStatus("complete"); }
+  };
+  const startExam = async event => {
+    event.preventDefault();
+    if (examTopic.trim().length < 2 || examBusy) return;
+    setExamBusy(true); setExamScore(null); setExamAnswers({}); setExamQuestions([]); setMessage("");
+    try {
+      const response = await fetch("/api/generate-quiz", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ topic: examTopic.trim(), count: 5, difficulty: "intermediate", language: "hinglish" }) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Could not generate exam questions.");
+      setExamQuestions(payload.questions || []);
+      setExamSeconds(examDuration * 60);
+      setExamStatus("active");
+    } catch (error) { setMessage(error.message); }
+    finally { setExamBusy(false); }
   };
   const dueCards = useMemo(() => data.flashcards.filter(card => !card.nextReviewAt || new Date(card.nextReviewAt).getTime() <= Date.now()), [data.flashcards]);
   const exportWorkspace = () => {
@@ -158,6 +202,13 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
           <button disabled={assistantBusy || assistantQuestion.trim().length < 3}><FiZap /> {assistantBusy ? "Thinking…" : "Ask from my notes"}</button>
         </form>
         {assistantAnswer && <article className="learning-assistant-answer"><h3>Answer</h3><pre>{assistantAnswer}</pre><div><strong>Sources used</strong>{assistantSources.map(source => <span key={source.id}>[{source.reference}] {source.title}</span>)}</div></article>}
+      </>}
+      {tab === "exam" && <>
+        <div className="learning-panel-heading"><div><h2>Timed Exam Mode</h2><p>Generate a timed practice paper, answer independently and review your result.</p></div><FiClock /></div>
+        {examStatus === "idle" && <form className="learning-inline-form" onSubmit={startExam}><input value={examTopic} onChange={e => setExamTopic(e.target.value)} placeholder="Exam topic or subject" aria-label="Exam topic" maxLength={120} /><select value={examDuration} onChange={e => setExamDuration(Number(e.target.value))} aria-label="Exam duration"><option value={5}>5 minutes</option><option value={10}>10 minutes</option><option value={15}>15 minutes</option><option value={20}>20 minutes</option><option value={30}>30 minutes</option></select><button disabled={examBusy || examTopic.trim().length < 2}><FiZap /> {examBusy ? "Preparing exam…" : "Generate exam"}</button></form>}
+        {examStatus === "active" && <><div className="learning-exam-timer" role="timer">Time left: {String(Math.floor(examSeconds/60)).padStart(2,"0")}:{String(examSeconds%60).padStart(2,"0")}</div>{examQuestions.map((question,index) => <article className="learning-exam-question" key={question.id}><strong>{index+1}. {question.question}</strong>{question.options.map((option,optionIndex) => <label key={optionIndex}><input type="radio" name={question.id} checked={examAnswers[question.id] === optionIndex} onChange={() => setExamAnswers(previous => ({ ...previous, [question.id]: optionIndex }))} />{option}</label>)}</article>)}<button type="button" className="learning-exam-submit" onClick={() => finishExam(false)}>Submit exam</button></>}
+        {examStatus === "submitting" && <p className="learning-muted">Saving your exam result…</p>}
+        {examStatus === "complete" && examScore && <div className="learning-exam-result"><span className="section-kicker">EXAM RESULT</span><strong>{examScore.percentage}%</strong><p>{examScore.correct} correct out of {examScore.total} questions · {examScore.timedOut ? "Time expired" : "Submitted"}</p><button type="button" onClick={() => { setExamStatus("idle"); setExamQuestions([]); setExamScore(null); }}>Start another exam</button></div>}
       </>}
       {tab === "flashcards" && <>
         <div className="learning-panel-heading"><div><h2>Spaced repetition</h2><p>{dueCards.length} cards due for review</p></div><span className="learning-count">{data.flashcards.length} total cards</span></div>
