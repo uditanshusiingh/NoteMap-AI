@@ -24,6 +24,8 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
   const [eventTitle, setEventTitle] = useState("");
   const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
   const [graphTitle, setGraphTitle] = useState("");
+  const [graphFrom, setGraphFrom] = useState("");
+  const [graphTo, setGraphTo] = useState("");
   const [bookmarkTitle, setBookmarkTitle] = useState("");
   const [bookmarkUrl, setBookmarkUrl] = useState("");
   const [seconds, setSeconds] = useState(25 * 60);
@@ -124,7 +126,8 @@ export default function UnifiedLearning({ authenticated, onRequireLogin, onOpenA
       {tab === "graph" && <>
         <div className="learning-panel-heading"><div><h2>Knowledge graph</h2><p>Build a connected map of concepts and subjects.</p></div><FiGitBranch /></div>
         <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphTitle.trim()) return; save("knowledgeGraph", { id: makeId(), title: graphTitle.trim(), createdAt: new Date().toISOString(), relatedTo: [] }); setGraphTitle(""); }}><input value={graphTitle} onChange={e => setGraphTitle(e.target.value)} placeholder="Add a concept or topic" aria-label="Knowledge graph concept" maxLength={160} /><button disabled={busy}><FiPlus /> Add concept</button></form>
-        <div className="learning-node-grid">{data.knowledgeGraph.map(node => <article key={node.id}><FiGitBranch /><strong>{node.title}</strong><small>{(node.relatedTo || []).length} connections</small></article>)}</div>
+        {data.knowledgeGraph.length > 1 && <form className="learning-inline-form" onSubmit={e => { e.preventDefault(); if (!graphFrom || !graphTo || graphFrom === graphTo) return; const source = data.knowledgeGraph.find(node => String(node.id) === graphFrom); if (source) save("knowledgeGraph", { ...source, relatedTo: [...new Set([...(source.relatedTo || []), graphTo])] }); }}><select value={graphFrom} onChange={e => setGraphFrom(e.target.value)} aria-label="Concept to connect"><option value="">Select concept</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><select value={graphTo} onChange={e => setGraphTo(e.target.value)} aria-label="Related concept"><option value="">Connect to</option>{data.knowledgeGraph.map(node => <option value={node.id} key={node.id}>{node.title}</option>)}</select><button disabled={busy || !graphFrom || !graphTo || graphFrom === graphTo}>Connect concepts</button></form>}
+        <div className="learning-node-grid">{data.knowledgeGraph.map(node => <article key={node.id}><FiGitBranch /><strong>{node.title}</strong><small>{(node.relatedTo || []).map(id => data.knowledgeGraph.find(other => String(other.id) === String(id))?.title || "Linked concept").join(" · ") || "No connections yet"}</small></article>)}</div>
       </>}
       {tab === "bookmarks" && <>
         <div className="learning-panel-heading"><div><h2>Bookmarks & highlights</h2><p>Keep useful resources close at hand.</p></div><FiBookmark /></div>
