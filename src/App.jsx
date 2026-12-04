@@ -1528,51 +1528,42 @@ export default function App() {
   }
 
 
-  // Automatic fallback: hosted captions -> local yt-dlp subtitles -> FFmpeg audio -> Whisper.
+  // Cloud fallback: hosted captions -> isolated, account-owned cloud media job.
   async function extractYouTubeWithLocalWorker(videoUrl) {
     setLongMediaBusy(true);
     setLongMediaProgress(0);
-    setLongMediaStatus("Checking your local NoteMap worker...");
+    setLongMediaStatus("Queuing private cloud transcription...");
     try {
-      let health;
-      try {
-        health = await fetch("http://127.0.0.1:8765/health");
-      } catch {
-        throw new Error("Automatic YouTube transcription needs the NoteMap Local Media Worker. Run local-media-worker/start-windows.bat on your PC, keep it open, then retry. Manual audio upload is not required.");
-      }
-      if (!health.ok) throw new Error("The local NoteMap worker is not ready. Start local-media-worker/start-windows.bat and retry.");
-
-      setLongMediaStatus("Method 2/5: yt-dlp is checking available YouTube subtitles...");
-      const createResponse = await fetch("http://127.0.0.1:8765/youtube-jobs", {
+      const createResponse = await fetch("/api/media-jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: videoUrl })
       });
       const created = await createResponse.json().catch(() => ({}));
-      if (!createResponse.ok) throw new Error(created.detail || "Could not start automatic YouTube extraction.");
+      if (!createResponse.ok) throw new Error(created.error || "Could not start cloud YouTube transcription.");
+      if (!created.jobId) throw new Error("Cloud worker did not return a valid job ID.");
 
-      for (let attempt = 0; attempt < 7200; attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 5000));
-        const statusResponse = await fetch("http://127.0.0.1:8765/jobs/" + created.jobId);
+      setLongMediaStatus("Cloud job queued. Your laptop is not doing the transcription...");
+      for (let attempt = 0; attempt < 3600; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, Number(created.pollAfterMs) || 3000));
+        const statusResponse = await fetch("/api/media-jobs?jobId=" + encodeURIComponent(created.jobId), {
+          cache: "no-store"
+        });
         const statusData = await statusResponse.json().catch(() => ({}));
-        if (!statusResponse.ok) throw new Error(statusData.detail || "Could not retrieve YouTube extraction status.");
+        if (!statusResponse.ok) throw new Error(statusData.error || "Could not retrieve cloud job status.");
         setLongMediaProgress(Number(statusData.progressPercent || 0));
-        if (statusData.status === "failed") throw new Error(statusData.error || "Automatic YouTube extraction failed.");
+        if (statusData.status === "failed") throw new Error(statusData.error || "Cloud transcription failed.");
         if (statusData.status === "completed") {
-          const resultResponse = await fetch("http://127.0.0.1:8765/jobs/" + created.jobId + "/result");
-          if (!resultResponse.ok) throw new Error("Could not load the local YouTube transcript.");
-          const extractedText = await resultResponse.text();
-          if (extractedText.trim().length < 80) throw new Error("The local worker did not produce a usable transcript.");
+          const extractedText = String(statusData.transcript || "").trim();
+          if (extractedText.length < 80) throw new Error("The cloud worker did not produce a usable transcript.");
           setLongMediaProgress(100);
-          setLongMediaStatus(statusData.source === "yt-dlp subtitles"
-            ? "Method 2/5 completed: yt-dlp subtitles extracted. Sending transcript to AI Notes..."
-            : "Methods 3–4/5 completed: FFmpeg audio extraction and local Whisper transcription completed. Sending transcript to AI Notes...");
-          return extractedText.trim();
+          setLongMediaStatus("Cloud transcription completed. Sending transcript to AI Notes...");
+          return extractedText;
         }
-        setLongMediaStatus((statusData.stage || "Extracting YouTube content") + " · " +
+        setLongMediaStatus((statusData.stage || "Processing on cloud worker") + " · " +
           Math.round(Number(statusData.progressPercent || 0)) + "%");
       }
-      throw new Error("YouTube transcription is taking longer than expected. Keep the local worker running and retry.");
+      throw new Error("Cloud transcription is taking longer than expected. Your job remains queued or processing; retry checking it shortly.");
     } finally {
       setLongMediaBusy(false);
     }
@@ -1655,11 +1646,11 @@ export default function App() {
       if (response.status === 422 && data?.code === "CAPTIONS_UNAVAILABLE" && url.trim() && !transcript.trim()) {
         // Local Whisper may take longer than the hosted API request timeout.
         clearTimeout(timeoutId);
-        setGenerationStatus("Hosted captions unavailable. Starting automatic YouTube extraction...");
+        setGenerationStatus("Hosted captions unavailable. Starting secure cloud YouTube transcription...");
         const extractedTranscript = await extractYouTubeWithLocalWorker(url.trim());
         setTranscript(extractedTranscript);
         setShowTranscript(true);
-        setGenerationStatus("Method 5/5: Generating AI Notes from the extracted transcript...");
+        setGenerationStatus("Cloud transcription completed. Generating AI Notes...");
         response = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
