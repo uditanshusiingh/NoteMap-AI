@@ -32,21 +32,21 @@ await check("API routes reject unsupported methods", async () => {
   }
   return "All four AI routes return 405 for GET";
 });
-await check("Question Solver validates short input", async () => {
+await check("Question Solver requires an authenticated account", async () => {
   const response = await request("/api/answer-questions", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ questions: "x" })
   });
-  if (response.status !== 400 && response.status !== 429) throw new Error("Expected 400 (or a rate-limit 429), got HTTP " + response.status);
+  if (response.status !== 401 && response.status !== 429) throw new Error("Expected 401 (or a rate-limit 429), got HTTP " + response.status);
   const data = await response.json().catch(() => ({}));
-  if (response.status === 400 && !data.error) throw new Error("Validation response has no safe error message");
-  return "Input validation returned HTTP " + response.status;
+  if (response.status === 401 && !data.error) throw new Error("Authentication response has no safe error message");
+  return "Authentication guard returned HTTP " + response.status;
 });
-await check("Practice Quiz validates topic input", async () => {
+await check("Practice Quiz requires an authenticated account", async () => {
   const response = await request("/api/generate-quiz", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: "x", count: 5 })
   });
-  if (response.status !== 400 && response.status !== 429) throw new Error("Expected 400 (or a rate-limit 429), got HTTP " + response.status);
-  return "Quiz input validation returned HTTP " + response.status;
+  if (response.status !== 401 && response.status !== 429) throw new Error("Expected 401 (or a rate-limit 429), got HTTP " + response.status);
+  return "Authentication guard returned HTTP " + response.status;
 });
 await check("API security headers are present", async () => {
   const response = await request("/api/answer-questions", { method: "GET" });
