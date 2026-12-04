@@ -7,10 +7,10 @@ Status legend: **[x]** implemented in the current branch; **[~]** partially impl
 ## Workstreams
 
 ### 1. Foundation, identity, and data
-- [~] Login and signup UI/API; forgot password and Google OAuth still require provider setup
-- [~] Account-scoped MongoDB persistence and multi-device synchronization (workspace sync foundation exists; new Learning Hub collections are account-scoped)
+- [x] Login/signup plus forgot-password reset tokens and Google ID-token sign-in; email/Google provider secrets and allowed origins must be configured
+- [x] Account-scoped MongoDB persistence with revision-based stale-write rejection and optimistic concurrency; final multi-device browser regression remains
 - [~] Guest workspace preservation and guest-to-account migration (existing migration flow; end-to-end preservation still needs regression testing)
-- [~] Automated backup and restore workflows exist; run a production restore drill before release
+- [x] Encrypted backups include reset credentials and refund records; workflow now requires a separate restore-test database and validates ownership; run the workflow with configured secrets
 - [x] Recycle Bin API and Learning Hub UI
 - [x] Global search across supported workspace content
 
@@ -22,9 +22,9 @@ Status legend: **[x]** implemented in the current branch; **[~]** partially impl
 - [x] Study Calendar task creation and completion
 
 ### 3. Productivity and knowledge management
-- [~] Existing notes library/editor and PDF/TXT export; rich editing, highlights, annotations and version history still need work
-- [ ] Autosave version history and restore
-- [~] Knowledge Graph concept nodes and manual relationships; graph visualization and prerequisite traversal still need work
+- [x] Rich Markdown editing toolbar, inline highlights, and up to 20 restorable content versions; annotations beyond text highlights remain
+- [x] Save-time content version history and manual restore
+- [x] Knowledge Graph concept relationships with SVG visualization and accessible text list; automatic prerequisite traversal remains
 - [x] Templates, bookmarks, workspace JSON import/export and Pomodoro focus timer
 
 ### 4. Learning analytics
@@ -35,13 +35,13 @@ Status legend: **[x]** implemented in the current branch; **[~]** partially impl
 
 ### 5. Plans and monetization
 - [~] Server-side Free-plan quotas now cover notes, diagrams, quizzes and AI flashcard generation; per-user usage tracking and Razorpay checkout/payment verification exist; audit all new feature entitlements before release
-- [~] Pro activation and expiry foundations exist; refund/cancellation and full webhook lifecycle need end-to-end verification
+- [~] Pro activation/expiry plus payment history, user refund requests, and idempotent partial/full refund webhook reconciliation; refund review is manual and end-to-end provider testing remains. Pro is a one-time 30-day purchase and does not auto-renew
 
 ### 6. Production readiness
 - [x] Existing API rate limiting, server-side authorization foundations and security headers; new endpoints include auth and request limits
 - [~] Existing file validation and guest PDF preview protections; complete security regression tests
-- [ ] External error monitoring and operational health dashboard
-- [~] Automated database backup workflow exists; perform and document restore drills
+- [~] Browser error reporting forwards sanitized events to Sentry when SENTRY_DSN is configured; configure and verify a live Sentry project
+- [~] Encrypted backup and isolated restore workflow now fails if required secrets are missing; execute a real restore drill
 - [~] Existing accessible controls; complete keyboard and screen-reader audit of new screens
 - [~] Unit, security and browser E2E workflows exist; latest unified-branch runs must pass
 - [x] PWA manifest, install metadata and offline-safe static app shell (API responses are never cached)
@@ -52,7 +52,7 @@ Status legend: **[x]** implemented in the current branch; **[~]** partially impl
 2. Guest PDF access is restricted to page one; no original full-document URL or alternate download path is exposed.
 3. All private data reads/writes are scoped to the authenticated user on the server.
 4. Pro entitlements are granted only from server-verified payment state, never client-side state.
-5. Sync conflict handling prevents silent overwrite/data loss across devices.
+5. Sync conflict handling rejects stale cross-device writes, preserves local changes, and offers a deliberate migration retry.
 6. Every feature includes loading, empty, error, and success states.
 7. Existing functionality and the current NoteMap AI visual design are preserved.
 8. CI, security checks, E2E tests, and production build pass before the unified release is merged and deployed.
