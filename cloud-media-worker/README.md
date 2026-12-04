@@ -1,6 +1,6 @@
 # NoteMap AI cloud media worker
 
-This is a long-running Railway worker. It polls the MongoDB-backed \`MediaJob\` queue and processes public YouTube transcription jobs outside Vercel Functions and users' laptops.
+This is a long-running Railway worker. It polls the MongoDB-backed `MediaJob` queue and processes public YouTube transcription jobs outside Vercel Functions and users' laptops.
 
 ## What it does
 
@@ -15,23 +15,23 @@ The worker processes one job at a time per replica. Add Railway replicas to incr
 
 ## Railway deployment
 
-Create a new Railway service from this repository and set its **Dockerfile path** to \`cloud-media-worker/Dockerfile\` (or set the service root directory to \`cloud-media-worker\` and use \`Dockerfile\`).
+Create a new Railway service from this repository and set its **Dockerfile path** to `cloud-media-worker/Dockerfile` (or set the service root directory to `cloud-media-worker` and use `Dockerfile`).
 
 Required environment variables:
-- \`MONGODB_URI\` — same Atlas cluster used by NoteMap AI, with read/write access to the app database.
-- \`MONGODB_DB_NAME\` — optional; omit when the URI already includes the database name.
+- `MONGODB_URI` — same Atlas cluster used by NoteMap AI, with read/write access to the app database.
+- `MONGODB_DB_NAME` — optional; omit when the URI already includes the database name.
 
 Optional:
-- \`NOTEMAP_WHISPER_MODEL=base\` — CPU-friendly default; \`small\` improves accuracy but needs more compute.
-- \`NOTEMAP_MEDIA_POLL_SECONDS=3\`
-- \`NOTEMAP_MEDIA_LOCK_MINUTES=60\` — stale-job lease; minimum 30 minutes.
+- `NOTEMAP_WHISPER_MODEL=base` — CPU-friendly default; `small` improves accuracy but needs more compute.
+- `NOTEMAP_MEDIA_POLL_SECONDS=3`
+- `NOTEMAP_MEDIA_LOCK_MINUTES=60` — stale-job lease; minimum 30 minutes.
 
 Deploy as a **worker service**, not a public web service. No public port or worker API secret is required. Restrict the MongoDB database user to the NoteMap database and configure Atlas network access for Railway's egress addresses where practical. Never commit the MongoDB URI.
 
 ## Operational notes
 
-- Vercel handles AI note generation through the existing \`/api/generate\` endpoint; this worker handles only the long-running YouTube extraction/transcription fallback.
-- The browser polls \`/api/media-jobs\`; every read is scoped by the verified session's user ID.
+- Vercel handles AI note generation through the existing `/api/generate` endpoint; this worker handles only the long-running YouTube extraction/transcription fallback.
+- The browser polls `/api/media-jobs`; every read is scoped by the verified session's user ID.
 - Job documents expire after seven days. Public transcript cache entries expire after seven days.
 - Caption extraction is preferred. Audio fallback works only when YouTube exposes an accessible stream; the worker does not use cookies, access private videos, bypass DRM, or defeat access restrictions.
 - CPU Whisper fallback consumes cloud CPU and may incur Railway usage charges. Start with one replica and monitor resource usage.
