@@ -102,7 +102,8 @@ export default async function handler(req, res) {
       doc.dailyGoal = dailyGoal;
       await doc.save();
       return res.status(200).json({ dailyGoal: doc.dailyGoal });
-    }\n    if (action === "review-flashcard") {
+    }
+    if (action === "review-flashcard") {
       if (!validId(body.id)) return res.status(400).json({ error: "A valid flashcard ID is required." });
       const index = data.flashcards.findIndex(card => String(card.id) === body.id);
       if (index < 0) return res.status(404).json({ error: "Flashcard not found." });
