@@ -383,7 +383,7 @@ export default function App() {
   const workspaceRevisionRef = useRef(0);
   const [authMode, setAuthMode] = useState("login");
   const [authResetToken, setAuthResetToken] = useState("");
-  const [googleBusy, setGoogleBusy] = useState(false);
+  const googleButtonRef = useRef(null);
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -396,6 +396,86 @@ export default function App() {
   const [proPaymentMessage, setProPaymentMessage] = useState("");
   const [proPaymentHistory, setProPaymentHistory] = useState([]);
   const isProActive = Boolean(authUser?.plan === "pro" && authUser?.subscriptionStatus === "active");
+
+  useEffect(() => {
+    if (!authModalOpen || authMode !== "login") return undefined;
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      setAuthError("Google sign-in is not configured. Add VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID.");
+      return undefined;
+    }
+
+    let cancelled = false;
+    const mountGoogleButton = async () => {
+      try {
+        if (!window.google?.accounts?.id) {
+          await new Promise((resolve, reject) => {
+            let script = document.querySelector("script[data-google-identity]");
+            if (script) {
+              if (script.dataset.loaded === "true" && window.google?.accounts?.id) return resolve();
+              script.addEventListener("load", resolve, { once: true });
+              script.addEventListener("error", () => reject(new Error("Unable to load Google sign-in. Check your network or content blocker.")), { once: true });
+              return;
+            }
+            script = document.createElement("script");
+            script.src = "https://accounts.google.com/gsi/client";
+            script.async = true;
+            script.defer = true;
+            script.dataset.googleIdentity = "true";
+            script.onload = () => { script.dataset.loaded = "true"; resolve(); };
+            script.onerror = () => reject(new Error("Unable to load Google sign-in. Check your network or content blocker."));
+            document.head.appendChild(script);
+          });
+        }
+        if (cancelled) return;
+        if (!window.google?.accounts?.id) throw new Error("Google Identity Services did not initialize. Verify the OAuth Web Client ID and authorized JavaScript origin.");
+
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: async ({ credential }) => {
+            try {
+              const response = await fetch("/api/auth", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({ action: "google-login", credential })
+              });
+              const data = await response.json().catch(() => ({}));
+              if (!response.ok) throw new Error(data.error || "Google sign-in failed.");
+              setAuthUser(data.user);
+              setAuthStatus("ready");
+              setAuthModalOpen(false);
+              setAuthError("");
+            } catch (error) {
+              setAuthError(getAuthErrorMessage(error, "Google sign-in failed. Please try again."));
+            }
+          }
+        });
+
+        const buttonContainer = googleButtonRef.current;
+        if (!cancelled && buttonContainer) {
+          buttonContainer.replaceChildren();
+          window.google.accounts.id.renderButton(buttonContainer, {
+            type: "standard",
+            theme: settings.theme === "dark" ? "filled_black" : "outline",
+            size: "large",
+            text: "continue_with",
+            shape: "pill",
+            logo_alignment: "left",
+            width: Math.min(320, Math.max(220, buttonContainer.clientWidth || 280))
+          });
+        }
+      } catch (error) {
+        if (!cancelled) setAuthError(getAuthErrorMessage(error, "Google sign-in is unavailable. Please try again."));
+      }
+    };
+
+    mountGoogleButton();
+    return () => {
+      cancelled = true;
+      if (googleButtonRef.current) googleButtonRef.current.replaceChildren();
+    };
+  }, [authModalOpen, authMode, settings.theme]);
 
   useEffect(() => {
     const report = (error, type) => {
@@ -480,38 +560,6 @@ export default function App() {
     }
   }
 
-
-  async function signInWithGoogle() {
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    if (!clientId) { setAuthError("Google sign-in is not configured. Add VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID."); return; }
-    setGoogleBusy(true); setAuthError("");
-    try {
-      if (!window.google?.accounts?.id) await new Promise((resolve, reject) => {
-        const existing = document.querySelector("[data-google-identity]");
-        if (existing) { existing.addEventListener("load", resolve, { once: true }); existing.addEventListener("error", reject, { once: true }); return; }
-        const script = document.createElement("script");
-        script.src = "https://accounts.google.com/gsi/client"; script.async = true; script.defer = true;
-        script.dataset.googleIdentity = "true"; script.onload = resolve; script.onerror = () => reject(new Error("Unable to load Google sign-in."));
-        document.head.appendChild(script);
-      });
-      if (!window.google?.accounts?.id) throw new Error("Google sign-in could not be initialized.");
-      window.google.accounts.id.initialize({ client_id: clientId, callback: async ({ credential }) => {
-        try {
-          const response = await fetch("/api/auth", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ action: "google-login", credential }) });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(data.error || "Google sign-in failed.");
-          setAuthUser(data.user); setAuthStatus("ready"); setAuthModalOpen(false); setAuthError("");
-        } catch (error) { setAuthError(getAuthErrorMessage(error)); }
-        finally { setGoogleBusy(false); }
-      }});
-      window.google.accounts.id.prompt(notification => {
-        if (notification?.isNotDisplayed?.() || notification?.isSkippedMoment?.()) {
-          setGoogleBusy(false);
-          setAuthError("Google sign-in could not be displayed. Try again or use email and password.");
-        }
-      });
-    } catch (error) { setAuthError(getAuthErrorMessage(error, "Google sign-in is unavailable. Please try again.")); setGoogleBusy(false); }
-  }
 
   async function startProCheckout() {
     setProPaymentMessage("");
@@ -3316,7 +3364,7 @@ export default function App() {
               {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
               <button className="auth-submit" type="submit" disabled={authBusy || authStatus === "unavailable"}>{authBusy ? <><span className="auth-button-spinner" /> Please wait...</> : authMode === "register" ? "Create your account" : authMode === "forgot" ? "Send reset link" : authMode === "reset" ? "Update password" : "Sign in to NoteMap"} <span>→</span></button>
             </form>
-            {authMode === "login" && <div className="auth-extra-actions"><button type="button" onClick={() => { setAuthMode("forgot"); setAuthError(""); setAuthNotice(""); }}>Forgot password?</button><span>or</span><button type="button" disabled={googleBusy} onClick={signInWithGoogle}>{googleBusy ? "Connecting…" : "Continue with Google"}</button></div>}
+            {authMode === "login" && <div className="auth-extra-actions"><button type="button" onClick={() => { setAuthMode("forgot"); setAuthError(""); setAuthNotice(""); }}>Forgot password?</button><span>or</span><div ref={googleButtonRef} className="google-signin-button" aria-label="Continue with Google" /></div>}
             {["forgot", "reset"].includes(authMode) && <button type="button" className="auth-back-login" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}>Back to sign in</button>}
             {authStatus === "unavailable" && <div className="auth-setup-note"><strong>Account service is temporarily unavailable</strong><p>NoteMap AI could not verify your session. Check the database connection and authentication service configuration in Vercel, then retry. If the problem continues, inspect the latest <code>/api/auth</code> function logs.</p></div>}
             <p className="auth-terms">Your account session is protected with a secure, HttpOnly cookie.</p>
