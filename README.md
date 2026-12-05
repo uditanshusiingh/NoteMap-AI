@@ -60,6 +60,12 @@ NoteMap supports configurable provider priority and model preferences. Providers
 
 Supported integrations include Groq, Google Gemini, Cerebras, OpenRouter, DeepSeek, Mistral, Together AI, SambaNova, Fireworks, OpenAI, Anthropic, and xAI. Model availability depends on each provider account and its current API offering.
 
+### Cloud YouTube transcription worker
+
+Authenticated YouTube transcription jobs can be dispatched to a one-job GitHub Actions runner. YouTube captions are attempted first; CPU-based faster-whisper is used only when accessible captions are unavailable. Keep the existing Railway worker available as a fallback during rollout.
+
+See **[GitHub Actions Media Worker Setup](docs/GITHUB_ACTIONS_MEDIA_WORKER.md)** for required GitHub and Vercel secrets, rollout, limits, and verification.
+
 ### Optional local long-media processing (Windows)
 For longer audio/video files, NoteMap includes an optional workflow that processes media on the user's own computer:
 - Audio files up to 30 MB.
