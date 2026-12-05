@@ -1,39 +1,49 @@
 # NoteMap AI cloud media worker
 
-This is a long-running Render background worker. It polls the MongoDB-backed `MediaJob` queue and processes public YouTube transcription jobs outside Vercel Functions and users' laptops.
+This worker supports two execution modes:
 
-## What it does
+- **GitHub Actions one-shot mode:** processes one specific MongoDB media job passed with `python worker.py --job-id <uuid>`, then exits. The workflow is in `.github/workflows/youtube-transcription.yml`.
+- **Railway polling mode:** starts the existing long-running queue poller with `python worker.py`. Keep this online as a fallback during the GitHub Actions rollout.
 
-1. Claims one queued job atomically using MongoDB, so two replicas cannot own the same active job.
-2. Checks the shared seven-day public-transcript cache.
-3. Tries YouTube subtitle tracks first (English/Hindi).
-4. If captions are unavailable, extracts an accessible audio stream and transcribes it with faster-whisper on cloud CPU.
-5. Writes progress, transcript, and terminal status to the job document. The API only returns a job to its authenticated owner.
-6. Retries interrupted/failed jobs up to three attempts. User active-job slots are released once on completion/final failure.
+## Processing flow
 
-The worker processes one job at a time per replica. Add Render worker instances to increase throughput; each replica claims jobs independently. Free users can have one active media job; active Pro users can have two. API creation is also rate-limited by IP and account. Daily Free transcription quota is enforced by the API.
+1. Claim a queued job atomically from MongoDB. In one-shot mode, the claim is restricted to the requested job UUID.
+2. Check the shared seven-day public-transcript cache.
+3. Try YouTube subtitle tracks first (English/Hindi).
+4. If captions are unavailable, extract an accessible audio stream and transcribe it with faster-whisper on CPU.
+5. Write progress, transcript, and terminal status to the job document. The API returns a job only to its authenticated owner.
+6. Retry transient failures up to three attempts and release the user's active-job slot once on completion or terminal failure.
 
-## Render deployment
+MongoDB atomic claims prevent a Railway replica and a GitHub Actions run from owning the same job simultaneously.
 
-Create a Render **Background Worker** from this repository. The included `render.yaml` Blueprint configures the Dockerfile at `cloud-media-worker/Dockerfile`.
+## GitHub Actions setup
 
-Required environment variables:
-- `MONGODB_URI` — same Atlas cluster used by NoteMap AI, with read/write access to the app database.
-- `MONGODB_DB_NAME` — optional; omit when the URI already includes the database name.
+Follow **[GitHub Actions Media Worker Setup](../docs/GITHUB_ACTIONS_MEDIA_WORKER.md)**. In short:
 
-Optional:
-- `NOTEMAP_WHISPER_MODEL=base` — CPU-friendly default; `small` improves accuracy but needs more compute.
+- GitHub Actions repository secret: `MONGODB_URI`.
+- Optional GitHub Actions repository secret: `MONGODB_DB_NAME`.
+- Vercel Production environment variable: `NOTEMAP_GITHUB_ACTIONS_TOKEN`, a fine-grained token restricted to this repository with Actions read/write permission.
+- Optional Vercel variables: `NOTEMAP_GITHUB_REPOSITORY`, `NOTEMAP_GITHUB_WORKFLOW`, and `NOTEMAP_GITHUB_REF`.
+
+Never commit MongoDB connection strings or GitHub tokens.
+
+## Railway fallback
+
+The long-running Railway service can continue using the same Dockerfile and environment variables:
+
+- `MONGODB_URI`
+- `MONGODB_DB_NAME` (optional)
+- `NOTEMAP_WHISPER_MODEL=base`
 - `NOTEMAP_MEDIA_POLL_SECONDS=3`
-- `NOTEMAP_MEDIA_LOCK_MINUTES=60` — stale-job lease; minimum 30 minutes.
+- `NOTEMAP_MEDIA_LOCK_MINUTES=60`
 
-Deploy as a **worker service**, not a public web service. No public port or worker API secret is required. Restrict the MongoDB database user to the NoteMap database and configure Atlas network access for Render's outbound IP ranges where practical. Never commit the MongoDB URI.
+Do not stop Railway until GitHub Actions has completed repeated real transcription tests, including a no-caption video that exercises the Whisper fallback.
 
 ## Operational notes
 
-- Vercel handles AI note generation through the existing `/api/generate` endpoint; this worker handles only the long-running YouTube extraction/transcription fallback.
-- The browser polls `/api/media-jobs`; every read is scoped by the verified session's user ID.
-- Job documents expire after seven days. Public transcript cache entries expire after seven days.
-- Caption extraction is preferred. Audio fallback works only when YouTube exposes an accessible stream; the worker does not use cookies, access private videos, bypass DRM, or defeat access restrictions.
-- CPU Whisper fallback consumes cloud CPU and may incur Render usage charges. Start with one replica and monitor resource usage.
-- Uploaded audio/video OCR still uses the existing local worker in this rollout; this cloud queue covers the automatic YouTube fallback.
-- A fresh Railway deployment and environment setup are required before the cloud fallback can process jobs. Until then, the API fails closed with a clear unavailable status; it never routes work to the visitor's computer.
+- The worker processes one job at a time per execution.
+- Free users can have one active media job; active Pro users can have two. API creation is rate-limited and daily Free transcription quota is enforced by the API.
+- Job documents and shared public transcript cache entries expire after seven days.
+- CPU Whisper fallback can be slow, especially on long videos. Captions are preferred.
+- The worker does not use cookies, access private videos, bypass DRM, or circumvent YouTube restrictions.
+- Uploaded audio/video OCR continues to use the existing local media workflow; this cloud queue covers automatic YouTube extraction/transcription only.
