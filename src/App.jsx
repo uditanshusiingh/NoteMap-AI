@@ -657,7 +657,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem("notemap-settings");
       const parsed = saved ? JSON.parse(saved) : {};
-      return ["english", "hindi", "hinglish"].includes(parsed.language) ? parsed.language : "hinglish";
+      return ["english", "hindi", "hinglish"].includes(parsed.defaultLanguage) ? parsed.defaultLanguage : "hinglish";
     } catch {
       return "hinglish";
     }
@@ -1989,10 +1989,10 @@ export default function App() {
       let buffer = "";
       let finalData = null;
       const processSseEvent = (rawEvent) => {
-        const normalized = rawEvent.replace(/\\r/g, "");
-        const lines = normalized.split("\\n");
+        const normalized = rawEvent.replace(/\r/g, "");
+        const lines = normalized.split("\n");
         const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
-        const data = lines.filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\\n");
+        const data = lines.filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\n");
         if (!eventName || !data) return;
         let payload;
         try { payload = JSON.parse(data); } catch { return; }
@@ -2011,7 +2011,7 @@ export default function App() {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const events = buffer.replace(/\\r\\n/g, "\\n").split("\\n\\n");
+        const events = buffer.replace(/\r\n/g, "\n").split("\n\n");
         buffer = events.pop() || "";
         for (const rawEvent of events) processSseEvent(rawEvent);
       }
