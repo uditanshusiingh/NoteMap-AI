@@ -1,0 +1,71 @@
+name: YouTube Transcription Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: MongoDB media job UUID to process
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notemap-media-${{ inputs.job_id }}
+  cancel-in-progress: false
+
+jobs:
+  transcribe:
+    name: Process one YouTube job
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      JOB_ID: ${{ inputs.job_id }}
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      MONGODB_DB_NAME: ${{ secrets.MONGODB_DB_NAME }}
+      NOTEMAP_WHISPER_MODEL: base
+      NOTEMAP_MEDIA_LOCK_MINUTES: "60"
+    steps:
+      - name: Check required secrets
+        shell: bash
+        run: |
+          if [[ -z "${MONGODB_URI}" ]]; then
+            echo "::error::The MONGODB_URI repository secret is not configured."
+            exit 1
+          fi
+          if [[ ! "${JOB_ID}" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "::error::Invalid media job UUID."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: cloud-media-worker/requirements.txt
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+
+      - name: Restore Whisper model cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: notemap-whisper-base-${{ runner.os }}-v1
+          restore-keys: |
+            notemap-whisper-base-${{ runner.os }}-
+
+      - name: Install worker dependencies
+        working-directory: cloud-media-worker
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Process queued job
+        working-directory: cloud-media-worker
+        run: python -u worker.py --job-id "$JOB_ID"
