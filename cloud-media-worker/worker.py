@@ -1,3 +1,4 @@
+import argparse
 import html
 import os
 import re
@@ -61,7 +62,7 @@ def release_user_slot(job):
         )
 
 
-def claim_job():
+def claim_job(job_id=None):
     current = now()
     stale = current - timedelta(minutes=LOCK_MINUTES)
     exhausted = jobs.find({"status": "processing", "lockedAt": {"$lt": stale},
@@ -74,14 +75,17 @@ def claim_job():
                       "lockedAt": None, "workerId": "", "updatedAt": current}}
         )
         release_user_slot(expired)
+    query = {
+        "attempts": {"$lt": MAX_ATTEMPTS},
+        "$or": [
+            {"status": "queued"},
+            {"status": "processing", "lockedAt": {"$lt": stale}}
+        ]
+    }
+    if job_id:
+        query["jobId"] = job_id
     return jobs.find_one_and_update(
-        {
-            "attempts": {"$lt": MAX_ATTEMPTS},
-            "$or": [
-                {"status": "queued"},
-                {"status": "processing", "lockedAt": {"$lt": stale}}
-            ]
-        },
+        query,
         {"$set": {"status": "processing", "stage": "Starting cloud transcription",
                   "workerId": WORKER_ID, "lockedAt": current, "updatedAt": current},
          "$inc": {"attempts": 1}},
@@ -261,16 +265,43 @@ def process(job):
         print("[media-worker] Job failed:", job.get("jobId"), message)
 
 
-def main():
+def heartbeat():
+    worker_status.update_one(
+        {"_id": "youtube-transcription"},
+        {"$set": {"lastSeenAt": now(), "workerId": WORKER_ID}},
+        upsert=True
+    )
+
+
+def main(job_id=None):
     print("[media-worker] Started", WORKER_ID, "model", MODEL_NAME, "database", database.name)
+    if job_id:
+        # GitHub Actions mode: process only the requested queue item, then exit.
+        heartbeat()
+        for _ in range(MAX_ATTEMPTS):
+            job = claim_job(job_id)
+            if not job:
+                current = jobs.find_one({"jobId": job_id}, {"status": 1})
+                status = current.get("status") if current else "missing"
+                print("[media-worker] One-shot job not claimed; current status:", status)
+                # A Railway replica may have won the atomic claim race.
+                return 0 if status in {"completed", "failed", "processing", "missing"} else 1
+            print("[media-worker] Claimed", job.get("jobId"), "attempt", job.get("attempts"))
+            process(job)
+            current = jobs.find_one({"_id": job["_id"]}, {"status": 1})
+            status = current.get("status") if current else "missing"
+            if status == "completed":
+                return 0
+            if status == "failed":
+                return 1
+            if status != "queued":
+                return 0
+        return 1
+
     last_heartbeat = 0.0
     while True:
         if time.monotonic() - last_heartbeat >= 10:
-            worker_status.update_one(
-                {"_id": "youtube-transcription"},
-                {"$set": {"lastSeenAt": now(), "workerId": WORKER_ID}},
-                upsert=True
-            )
+            heartbeat()
             last_heartbeat = time.monotonic()
         job = claim_job()
         if not job:
@@ -281,4 +312,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="NoteMap AI YouTube transcription worker")
+    parser.add_argument("--job-id", help="Process one specific queued job and exit")
+    arguments = parser.parse_args()
+    if arguments.job_id and not re.fullmatch(r"[0-9a-f-]{36}", arguments.job_id, re.IGNORECASE):
+        parser.error("--job-id must be a valid UUID")
+    raise SystemExit(main(arguments.job_id))
