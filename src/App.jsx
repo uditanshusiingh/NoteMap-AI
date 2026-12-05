@@ -352,7 +352,20 @@ function splitQuestionAnswerSections(markdown) {
   }));
 }
 
-export default function App() {
+export default function getAuthErrorMessage(error, fallback = "Authentication service is temporarily unavailable. Please try again.") {
+  if (typeof error === "string" && error.trim()) return error;
+  if (error instanceof Error && typeof error.message === "string" && error.message.trim()) return error.message;
+  if (error && typeof error === "object") {
+    for (const key of ["message", "error", "details", "reason"]) {
+      const value = error[key];
+      if (typeof value === "string" && value.trim()) return value;
+      if (value && typeof value === "object" && typeof value.message === "string" && value.message.trim()) return value.message;
+    }
+  }
+  return fallback;
+}
+
+function App() {
   const [authStatus, setAuthStatus] = useState("checking");
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState("");
@@ -413,7 +426,7 @@ export default function App() {
       })
       .catch((error) => {
         if (active) {
-          setAuthError(error.message || "Authentication service is unavailable.");
+          setAuthError(getAuthErrorMessage(error, "Could not verify your account session. Check your connection and try again."));
           setAuthStatus("unavailable");
         }
       });
@@ -454,7 +467,7 @@ export default function App() {
       }
       if (authMode === "register") setSettings((previous) => ({ ...previous, profileName: data.user?.name || previous.profileName }));
     } catch (error) {
-      setAuthError(error.message || "Something went wrong. Please try again.");
+      setAuthError(getAuthErrorMessage(error, "Sign-in failed. Please check your details and try again."));
     } finally {
       setAuthBusy(false);
     }
@@ -481,7 +494,7 @@ export default function App() {
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || "Google sign-in failed.");
           setAuthUser(data.user); setAuthStatus("ready"); setAuthModalOpen(false); setAuthError("");
-        } catch (error) { setAuthError(error.message); }
+        } catch (error) { setAuthError(getAuthErrorMessage(error)); }
         finally { setGoogleBusy(false); }
       }});
       window.google.accounts.id.prompt(notification => {
@@ -490,7 +503,7 @@ export default function App() {
           setAuthError("Google sign-in could not be displayed. Try again or use email and password.");
         }
       });
-    } catch (error) { setAuthError(error.message || "Google sign-in is unavailable."); setGoogleBusy(false); }
+    } catch (error) { setAuthError(getAuthErrorMessage(error, "Google sign-in is unavailable. Please try again.")); setGoogleBusy(false); }
   }
 
   async function startProCheckout() {
@@ -3298,7 +3311,7 @@ export default function App() {
             </form>
             {authMode === "login" && <div className="auth-extra-actions"><button type="button" onClick={() => { setAuthMode("forgot"); setAuthError(""); setAuthNotice(""); }}>Forgot password?</button><span>or</span><button type="button" disabled={googleBusy} onClick={signInWithGoogle}>{googleBusy ? "Connecting…" : "Continue with Google"}</button></div>}
             {["forgot", "reset"].includes(authMode) && <button type="button" className="auth-back-login" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}>Back to sign in</button>}
-            {authStatus === "unavailable" && <div className="auth-setup-note"><strong>Account service needs configuration</strong><p>Set <code>MONGODB_URI</code> and <code>AUTH_JWT_SECRET</code> in your Vercel environment variables, then redeploy.</p></div>}
+            {authStatus === "unavailable" && <div className="auth-setup-note"><strong>Account service is temporarily unavailable</strong><p>NoteMap AI could not verify your session. Check the database connection and authentication service configuration in Vercel, then retry. If the problem continues, inspect the latest <code>/api/auth</code> function logs.</p></div>}
             <p className="auth-terms">Your account session is protected with a secure, HttpOnly cookie.</p>
           </section>
         </section>
