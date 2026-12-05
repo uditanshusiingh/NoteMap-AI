@@ -7095,3 +7095,34 @@ table { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .main-area, .nav-link, .note-card { transition-duration: .01ms !important; }
 }
+
+
+/* Auth pages: allow the complete sign-in / sign-up content to scroll on short screens. */
+.auth-screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-items: start;
+  padding-top: max(24px, env(safe-area-inset-top));
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+.auth-layout {
+  margin-block: auto;
+}
+@media (max-width: 760px) {
+  .auth-screen {
+    display: block;
+    padding: max(18px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+  }
+  .auth-layout {
+    width: 100%;
+    margin: 0 auto;
+  }
+  .auth-panel {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+}
