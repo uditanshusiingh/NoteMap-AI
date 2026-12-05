@@ -7138,3 +7138,28 @@ table { max-width: 100%; }
   width: 0;
   height: 0;
 }
+
+
+/* Auth scrollbar: hide both the page container and document scrollbar without disabling scrolling. */
+html:has(.auth-screen),
+body:has(.auth-screen) {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html:has(.auth-screen)::-webkit-scrollbar,
+body:has(.auth-screen)::-webkit-scrollbar,
+.auth-screen::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.auth-screen {
+  height: 100vh;
+  height: 100svh;
+  min-height: 100svh;
+  max-height: 100svh;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
