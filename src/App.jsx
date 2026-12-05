@@ -653,6 +653,16 @@ export default function App() {
   const [diagramRepairCount, setDiagramRepairCount] = useState(0);
 
   // Question paper solver
+  const [questionLanguage, setQuestionLanguage] = useState(() => {
+    try {
+      const saved = localStorage.getItem("notemap-settings");
+      const parsed = saved ? JSON.parse(saved) : {};
+      return ["english", "hindi", "hinglish"].includes(parsed.defaultLanguage) ? parsed.defaultLanguage : "hinglish";
+    } catch {
+      return "hinglish";
+    }
+  });
+
   const [questionText, setQuestionText] = useState("");
   const [questionSubject, setQuestionSubject] = useState("");
   const [questionMarks, setQuestionMarks] = useState("5");
@@ -1956,7 +1966,7 @@ export default function App() {
           questions,
           marksPerAnswer: Number(questionMarks),
           detectQuestionMarks: questionDetectMarks,
-          language,
+          language: questionLanguage,
           subject: questionSubject.trim()
         })
       });
@@ -1978,42 +1988,38 @@ export default function App() {
       const decoder = new TextDecoder();
       let buffer = "";
       let finalData = null;
+      const processSseEvent = (rawEvent) => {
+        const normalized = rawEvent.replace(/\r/g, "");
+        const lines = normalized.split("\n");
+        const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
+        const data = lines.filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\n");
+        if (!eventName || !data) return;
+        let payload;
+        try { payload = JSON.parse(data); } catch { return; }
+        if (eventName === "start") {
+          setQuestionProgress({ current: 0, total: payload.totalBatches, status: "processing" });
+        } else if (eventName === "progress") {
+          setQuestionProgress({ current: payload.currentBatch, total: payload.totalBatches, status: payload.status });
+        } else if (eventName === "complete") {
+          finalData = payload;
+        } else if (eventName === "failure") {
+          throw new Error(payload.error || "A question batch failed.");
+        }
+      };
 
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split("\n\n");
+        const events = buffer.replace(/\r\n/g, "\n").split("\n\n");
         buffer = events.pop() || "";
-
-        for (const rawEvent of events) {
-          const lines = rawEvent.split("\n");
-          const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
-          const dataLine = lines.find((line) => line.startsWith("data:"))?.slice(5).trim();
-          if (!eventName || !dataLine) continue;
-          let payload;
-          try { payload = JSON.parse(dataLine); } catch { continue; }
-
-          if (eventName === "start") {
-            setQuestionProgress({ current: 0, total: payload.totalBatches, status: "processing" });
-            setQuestionStatus(`Starting ${payload.totalBatches} answer batch(es)...`);
-          } else if (eventName === "progress") {
-            setQuestionProgress({ current: payload.currentBatch, total: payload.totalBatches, status: payload.status });
-            setQuestionStatus(
-              payload.status === "completed"
-                ? `Completed batch ${payload.currentBatch} of ${payload.totalBatches}`
-                : `Generating batch ${payload.currentBatch} of ${payload.totalBatches}...`
-            );
-          } else if (eventName === "complete") {
-            finalData = payload;
-          } else if (eventName === "failure") {
-            throw new Error(payload.error || "A question batch failed.");
-          }
-        }
+        for (const rawEvent of events) processSseEvent(rawEvent);
       }
 
+      buffer += decoder.decode();
+      if (buffer.trim()) processSseEvent(buffer);
       if (!finalData?.answers) {
-        throw new Error("Generation ended before all answer batches were completed.");
+        throw new Error("The answer stream closed before the completed result arrived. Please retry; if this repeats, split the question paper into smaller parts.");
       }
       setQuestionAnswers(finalData.answers);
       setQuestionStatus("");
@@ -4952,29 +4958,6 @@ export default function App() {
                 <span className="question-language"><FiCheckCircle /> Output language: <strong>{language === "hinglish" ? "Hinglish" : language === "hindi" ? "Hindi" : "English"}</strong></span>
               </div>
 
-              {questionBusy && (
-                <div className="question-progress" role="status" aria-live="polite">
-                  <div className="question-progress-heading">
-                    <span><span className="spinner-border spinner-border-sm" /> {questionStatus}</span>
-                    {questionProgress && <strong>{Math.round((questionProgress.current / questionProgress.total) * 100)}%</strong>}
-                  </div>
-                  {questionProgress && (
-                    <>
-                      <div className="question-progress-track" role="progressbar" aria-label="Question answer generation progress" aria-valuemin={0} aria-valuemax={questionProgress.total} aria-valuenow={questionProgress.current}>
-                        <div className="question-progress-fill" style={{ width: `${(questionProgress.current / questionProgress.total) * 100}%` }} />
-                      </div>
-                      <div className="question-progress-meta">{questionProgress.current} of {questionProgress.total} batches completed</div>
-                    </>
-                  )}
-                </div>
-              )}
-              {questionBusy && (
-                <div className="answer-loading-preview" aria-hidden="true">
-                  <div className="skeleton-line skeleton-line-short" />
-                  <div className="skeleton-line" />
-                  <div className="skeleton-line skeleton-line-medium" />
-                </div>
-              )}
               {questionError && <div className="error-message" role="alert">{questionError}</div>}
               {!questionBusy && questionStatus && !questionError && <div className="generation-status success-status"><FiCheckCircle /> {questionStatus}</div>}
             </div>
