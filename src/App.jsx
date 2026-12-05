@@ -460,9 +460,9 @@ export default function App() {
             theme: settings.theme === "dark" ? "filled_black" : "outline",
             size: "large",
             text: "continue_with",
-            shape: "pill",
+            shape: "rect",
             logo_alignment: "left",
-            width: Math.min(320, Math.max(220, buttonContainer.clientWidth || 280))
+            width: Math.min(400, Math.max(200, buttonContainer.clientWidth || 320))
           });
         }
       } catch (error) {
