@@ -102,10 +102,17 @@ function MermaidDiagram({ chart, onRenderError }) {
     .replace(/\\{1,2}t/gi, "  ")
     .replace(/\r\n?/g, "\n")
     .replace(/\u00a0/g, " ")
+    // AI sometimes appends Markdown sections directly to the final Mermaid statement.
+    .replace(/\s*---+\s*#{1,6}\s+.*$/s, "")
+    .replace(/\n\s*#{1,6}\s+.*$/s, "")
     .trim()
     .split("\n")
     .map((line) => line.replace(/[ \\t]+$/, ""))
     .filter(Boolean)
+    // Separate accidentally concatenated flowchart statements.
+    .flatMap((line) => line.replace(/\]\s+(?=[A-Za-z][\\w-]*\s*(?:\\[|-->|---))/g, "]\\n").split("\n"))
+    // Drop a dangling final edge left behind when an appended Markdown heading was cut off.
+    .filter((line, index, lines) => !(index === lines.length - 1 && /^[A-Za-z][\\w-]*\\s*(?:-->|---|-.->|==>|~~~)\\s*$/.test(line.trim())))
     .map((line) => line.replace(/\b([A-Za-z][\w-]*)\[([^\]\n]*[():&][^\]\n]*)\]/g, (_, id, label) => id + '["' + label.replace(/"/g, "'") + '"]'))
     .join("\n");
 
