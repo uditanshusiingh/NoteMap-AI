@@ -475,7 +475,7 @@ export default function App() {
       cancelled = true;
       if (googleButtonRef.current) googleButtonRef.current.replaceChildren();
     };
-  }, [authModalOpen, authMode, settings.theme]);
+  }, [authModalOpen, authMode]);
 
   useEffect(() => {
     const report = (error, type) => {
