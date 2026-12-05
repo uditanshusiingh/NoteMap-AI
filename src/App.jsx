@@ -352,7 +352,7 @@ function splitQuestionAnswerSections(markdown) {
   }));
 }
 
-export default function getAuthErrorMessage(error, fallback = "Authentication service is temporarily unavailable. Please try again.") {
+function getAuthErrorMessage(error, fallback = "Authentication service is temporarily unavailable. Please try again.") {
   if (typeof error === "string" && error.trim()) return error;
   if (error instanceof Error && typeof error.message === "string" && error.message.trim()) return error.message;
   if (error && typeof error === "object") {
@@ -365,7 +365,7 @@ export default function getAuthErrorMessage(error, fallback = "Authentication se
   return fallback;
 }
 
-function App() {
+export default function App() {
   const [authStatus, setAuthStatus] = useState("checking");
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState("");
