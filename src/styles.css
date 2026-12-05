@@ -7126,3 +7126,15 @@ table { max-width: 100%; }
     margin: 0 auto;
   }
 }
+
+
+/* Hide the auth-page scrollbar visually while keeping touch, wheel and keyboard scrolling. */
+.auth-screen {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.auth-screen::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
