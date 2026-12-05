@@ -17,7 +17,7 @@ import transcribe from "../lib/api-handlers/transcribe.js";
 import mediaJobs from "../lib/api-handlers/media-jobs.js";
 import workspace from "../lib/api-handlers/workspace.js";
 
-export const config = { api: { bodyParser: false }, maxDuration: 60 };
+export const config = { api: { bodyParser: false }, maxDuration: 300 };
 
 const handlers = {
   "analyze-frames": analyzeFrames,
