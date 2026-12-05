@@ -6952,3 +6952,146 @@ select:focus-visible,
 .dark-theme .pro-payment-history article{border-color:#354158}
 .dark-theme .pro-payment-history article button{background:#302d50;border-color:#514a85;color:#d5ceff}
 @media(max-width:600px){.pro-payment-history article{align-items:flex-start;flex-direction:column}}
+
+
+/* =========================================================
+   RESPONSIVE LAYOUT — unified small-screen and sidebar rules
+   ========================================================= */
+html, body, #root { min-width: 320px; width: 100%; }
+body { overflow-x: hidden; }
+.app-shell, .main-area, .page-content { min-width: 0; max-width: 100%; }
+.main-area { width: calc(100% - 268px); }
+.page-content { width: 100%; }
+img, video, canvas, iframe, svg { max-width: 100%; }
+button, input, select, textarea { max-width: 100%; }
+input, select, textarea { min-width: 0; }
+pre, code, .markdown-output, .note-preview-content { overflow-wrap: anywhere; }
+table { max-width: 100%; }
+.topbar, .top-actions, .welcome-row, .section-heading, .result-toolbar,
+.generator-bottom, .settings-row-card, .learning-panel-heading {
+  min-width: 0;
+}
+.topbar { flex-wrap: nowrap; }
+.top-actions { min-width: 0; }
+.page-content > *, .page-content section, .page-content article { min-width: 0; }
+.notes-grid, .collection-grid, .learning-stat-grid, .learning-node-grid,
+.learning-template-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.sidebar { overscroll-behavior: contain; }
+.sidebar-backdrop { cursor: pointer; }
+.mobile-menu { display: none; }
+
+@media (max-width: 1024px) {
+  .main-area { width: 100% !important; margin-left: 0 !important; }
+  .sidebar {
+    display: flex !important;
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: min(310px, 88vw) !important;
+    height: 100dvh;
+    max-height: 100vh;
+    padding: 20px 16px 16px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    transform: translateX(-110%);
+    transition: transform .25s ease;
+    z-index: 1001 !important;
+    background: var(--surface, #fff);
+    box-shadow: 18px 0 48px rgba(10, 14, 30, .22);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .sidebar.sidebar-open {
+    transform: translateX(0) !important;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .sidebar-collapse-toggle { display: none !important; }
+  .mobile-close { display: grid !important; }
+  .mobile-menu {
+    display: grid !important;
+    place-items: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    margin: 0 8px 0 0;
+    border: 1px solid var(--border-color, #e5e7ef);
+    border-radius: 10px;
+    background: var(--surface, #fff);
+    color: var(--text-primary, #555b70);
+    cursor: pointer;
+  }
+  .sidebar-backdrop {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1000 !important;
+    background: rgba(9, 13, 28, .58) !important;
+    backdrop-filter: blur(3px);
+  }
+  .topbar { width: 100%; padding-inline: clamp(12px, 3vw, 22px); }
+  .page-content { padding: clamp(18px, 3vw, 28px) clamp(14px, 3vw, 24px); }
+  .hero-art { right: -25px; opacity: .45; }
+  .generator-bottom { flex-wrap: wrap; }
+  .footer { flex-wrap: wrap; gap: 12px; }
+  .app-shell.sidebar-collapsed .sidebar { transform: translateX(-110%); }
+}
+@media (max-width: 760px) {
+  .topbar { height: 62px; gap: 7px; padding-inline: 12px; }
+  .top-actions { gap: 7px; }
+  .breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .search-box { flex: 0 0 36px; width: 36px; }
+  .page-content { padding: 20px 14px 16px; }
+  .welcome-row { align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .welcome-row > div { min-width: 0; }
+  .welcome-row h1 { font-size: clamp(22px, 6vw, 28px); line-height: 1.2; overflow-wrap: anywhere; }
+  .welcome-row p { max-width: 100%; }
+  .hero-card { min-height: 220px; height: auto; padding: 22px 18px; }
+  .hero-card h2 { font-size: clamp(22px, 6vw, 27px); }
+  .hero-card p { max-width: 100%; }
+  .hero-art { right: -170px; opacity: .18; pointer-events: none; }
+  .hero-points { flex-wrap: wrap; gap: 8px 12px; }
+  .generator-card, .result-card, .learning-panel, .learning-search-results { padding: 16px; }
+  .section-heading, .result-toolbar { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .generator-bottom { align-items: stretch; flex-direction: column; }
+  .generator-actions { width: 100%; }
+  .generate-button { width: 100%; justify-content: center; }
+  .notes-grid, .collection-grid, .learning-stat-grid, .learning-node-grid,
+  .learning-template-grid { grid-template-columns: minmax(0, 1fr); }
+  .settings-options { grid-template-columns: minmax(0, 1fr); }
+  .settings-row-card { align-items: flex-start; }
+  .note-reader-layout { grid-template-columns: minmax(0, 1fr); }
+  .note-reader-toc { position: static; max-height: none; }
+  .note-reader-actions, .learning-hub-actions { flex-wrap: wrap; }
+  .note-preview-modal, .note-edit-modal, .guest-pdf-modal, .command-palette {
+    width: min(100% - 20px, 760px);
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow: auto;
+  }
+  .footer { align-items: flex-start; }
+}
+@media (max-width: 480px) {
+  .topbar { padding-inline: 9px; }
+  .top-actions { gap: 4px; }
+  .top-actions > * { flex-shrink: 0; }
+  .page-content { padding-inline: 11px; }
+  .hero-card { padding: 19px 15px; }
+  .generator-card, .result-card, .learning-panel, .learning-search-results { padding: 13px; }
+  .url-input { min-width: 0; }
+  .input-hint { display: none; }
+  .mode-switch { width: 100%; }
+  .mode-switch button { flex: 1 1 auto; }
+  .collection-create { flex-direction: column; }
+  .collection-create button { width: 100%; }
+  .settings-card { padding: 14px; }
+  .settings-row-card { gap: 10px; }
+  .note-reader-toolbar { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .note-reader-actions { width: 100%; }
+  .note-reader-actions button { flex: 1 1 auto; }
+  .learning-panel-heading { align-items: flex-start; flex-wrap: wrap; }
+  .learning-inline-form { flex-direction: column; }
+  .learning-inline-form input, .learning-inline-form select { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .main-area, .nav-link, .note-card { transition-duration: .01ms !important; }
+}
