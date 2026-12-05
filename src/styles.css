@@ -7163,3 +7163,67 @@ body:has(.auth-screen)::-webkit-scrollbar,
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
+
+
+/* Professional Google sign-in layout */
+.auth-extra-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 18px;
+}
+.auth-extra-actions .auth-forgot-link {
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent, #725ce5);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.auth-extra-actions .auth-forgot-link:hover { text-decoration: underline; }
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  color: var(--text-muted, #858ba0);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-color, #e5e7ef);
+}
+.auth-divider span { flex: 0 0 auto; color: inherit; }
+.google-signin-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.google-signin-button iframe {
+  display: block;
+  max-width: 100% !important;
+}
+.auth-screen.dark-theme .auth-divider::before,
+.auth-screen.dark-theme .auth-divider::after { background: #344258; }
+@media (max-width: 520px) {
+  .auth-extra-actions { gap: 12px; margin-top: 16px; }
+  .google-signin-button { min-height: 42px; }
+}
