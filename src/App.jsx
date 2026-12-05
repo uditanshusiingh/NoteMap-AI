@@ -1902,19 +1902,31 @@ export default function App() {
           setQuestionStatus(`Extracting text from PDF page ${pageNumber} of ${pdf.numPages}...`);
           const page = await pdf.getPage(pageNumber);
           const content = await page.getTextContent();
-          const pageText = content.items
-            .map((item) => (typeof item.str === "string" ? item.str : ""))
-            .filter(Boolean)
-            .join(" ");
+          // Rebuild visual lines from PDF.js coordinates so numbered questions
+          // remain separate instead of being flattened into one long paragraph.
+          const textItems = content.items
+            .filter((item) => typeof item.str === "string" && item.str.trim())
+            .map((item) => ({ text: item.str.trim(), x: Number(item.transform?.[4] || 0), y: Number(item.transform?.[5] || 0) }))
+            .sort((left, right) => Math.abs(right.y - left.y) > 2.5 ? right.y - left.y : left.x - right.x);
+          const visualLines = [];
+          for (const item of textItems) {
+            let line = visualLines.find((entry) => Math.abs(entry.y - item.y) <= 2.5);
+            if (!line) {
+              line = { y: item.y, items: [] };
+              visualLines.push(line);
+            }
+            line.items.push(item);
+          }
+          const pageText = visualLines
+            .sort((left, right) => right.y - left.y)
+            .map((line) => line.items.sort((left, right) => left.x - right.x).map((item) => item.text).join(" "))
+            .join("\n");
           pageTexts.push(`--- Page ${pageNumber} ---\n${pageText}`);
         }
 
         extractedText = pageTexts.join("\n\n").trim();
         if (!extractedText) {
           throw new Error("No selectable text was found. This may be a scanned/image-only PDF; OCR is not supported yet.");
-        }
-        if (extractedText.length > 30000) {
-          throw new Error("Extracted PDF text exceeds 30,000 characters. Please split the PDF into smaller parts.");
         }
       } else {
         extractedText = (await file.text()).trim();
