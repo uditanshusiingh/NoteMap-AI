@@ -11,7 +11,7 @@ test("extracts every numbered question without merging adjacent questions", () =
 });
 
 test("groups all questions into bounded batches without dropping any", () => {
-  const input = Array.from({ length: 25 }, (_, i) => `${i + 1}. Explain concept ${i + 1}.`).join("\\n");
+  const input = Array.from({ length: 25 }, (_, i) => String(i + 1) + ". Explain concept " + (i + 1) + ".").join("\n");
   const batches = buildQuestionBatches(input, { maxQuestions: 3 });
   assert.equal(batches.reduce((sum, batch) => sum + batch.questions.length, 0), 25);
   assert.equal(batches.length, 9);
