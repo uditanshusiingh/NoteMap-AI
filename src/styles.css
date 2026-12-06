@@ -7457,3 +7457,29 @@ body::-webkit-scrollbar,
   height: 0 !important;
   background: transparent !important;
 }
+
+
+/* Individual PDF unlock — aligned with the NoteMap AI premium study-reader UI. */
+.pdf-paywall-backdrop{z-index:1200;padding:18px;overflow:auto}
+.pdf-paywall-modal{width:min(980px,calc(100vw - 28px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e2e6f0;border-radius:22px;background:#f3f5fa;box-shadow:0 28px 100px #10152b45}
+.pdf-paywall-toolbar{height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;background:#fff;border-bottom:1px solid #e7eaf1;flex:none}
+.pdf-paywall-brand{display:flex;align-items:center;gap:10px;color:#252b40;font-size:14px;font-weight:800}
+.pdf-paywall-brand svg{color:#16ad83;font-size:22px}
+.pdf-paywall-page{position:relative;min-height:420px;overflow:auto;padding:24px;display:grid;place-items:center;background:#e9edf5}
+.pdf-paywall-page iframe{width:100%;height:min(72vh,850px);border:0;background:#fff;filter:blur(5px);opacity:.72;pointer-events:none}
+.pdf-paywall-lock-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 40px));padding:38px 34px;display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid #e1e7ee;border-radius:25px;background:#fff;box-shadow:0 22px 70px #14213a25}
+.pdf-paywall-lock-icon{width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#f2f5fa;font-size:27px}
+.pdf-paywall-lock-card h2{margin:18px 0 12px;color:#172033;font-size:clamp(22px,4vw,32px);font-weight:850}
+.pdf-paywall-used{padding:9px 16px;border:1px solid #e5e9ee;border-radius:30px;background:#f7f9fb;color:#657386;font-size:13px;font-weight:750}
+.pdf-paywall-lock-card p{max-width:490px;margin:20px 0;color:#687384;font-size:15px;line-height:1.65}
+.pdf-paywall-buy{width:min(100%,340px);min-height:56px;border:0;border-radius:40px;background:linear-gradient(100deg,#13ad83,#0bb98d);box-shadow:0 12px 26px #0eae842b;color:#fff;font-size:16px;font-weight:850;cursor:pointer}
+.pdf-paywall-buy:disabled{opacity:.65;cursor:wait}
+.pdf-paywall-lock-card small{margin-top:14px;color:#8993a2;font-size:11px}
+.pdf-paywall-message{margin:12px 0 0!important;color:#b45309!important;font-size:13px!important}
+.dark-theme .pdf-paywall-modal,.dark-theme .pdf-paywall-page{background:#151e30;border-color:#354158}
+.dark-theme .pdf-paywall-toolbar,.dark-theme .pdf-paywall-lock-card{background:#202b40;border-color:#3a465d}
+.dark-theme .pdf-paywall-brand,.dark-theme .pdf-paywall-lock-card h2{color:#f1f4fa}
+.dark-theme .pdf-paywall-used{background:#29364c;border-color:#43516a;color:#c2cada}
+.dark-theme .pdf-paywall-lock-card p{color:#b4bfd0}
+.dark-theme .pdf-paywall-lock-icon{background:#2b3850}
+@media(max-width:650px){.pdf-paywall-backdrop{padding:8px}.pdf-paywall-modal{width:100%;max-height:calc(100dvh - 16px);border-radius:16px}.pdf-paywall-toolbar{height:58px;padding:0 13px}.pdf-paywall-page{min-height:calc(100dvh - 90px);padding:10px}.pdf-paywall-page iframe{height:calc(100dvh - 130px)}.pdf-paywall-lock-card{width:calc(100% - 24px);padding:28px 18px;border-radius:20px}.pdf-paywall-lock-card p{font-size:13px}.pdf-paywall-buy{min-height:52px;font-size:15px}}
