@@ -8,8 +8,8 @@ This worker supports two execution modes:
 ## Processing flow
 
 1. Claim a queued job atomically from MongoDB. In one-shot mode, the claim is restricted to the requested job UUID.
-2. Check the shared seven-day public-transcript cache.
-3. Try YouTube subtitle tracks first (English/Hindi).
+2. Check the shared seven-day YouTube public-transcript cache (other platforms are not cached).
+3. Try caption/subtitle tracks first using yt-dlp extractors for supported public platforms, including YouTube, Vimeo and Instagram when the media is publicly accessible.
 4. If captions are unavailable, extract an accessible audio stream and transcribe it with faster-whisper on CPU.
 5. Write progress, transcript, and terminal status to the job document. The API returns a job only to its authenticated owner.
 6. Retry transient failures up to three attempts and release the user's active-job slot once on completion or terminal failure.
@@ -45,5 +45,5 @@ Do not stop Railway until GitHub Actions has completed repeated real transcripti
 - Free users can have one active media job; active Pro users can have two. API creation is rate-limited and daily Free transcription quota is enforced by the API.
 - Job documents and shared public transcript cache entries expire after seven days.
 - CPU Whisper fallback can be slow, especially on long videos. Captions are preferred.
-- The worker does not use cookies, access private videos, bypass DRM, or circumvent YouTube restrictions.
+- The worker does not use cookies, access private videos, bypass DRM, or circumvent platform restrictions. Instagram/Vimeo and other yt-dlp-supported public links work only when their captions or media streams are accessible without login. Private posts, geo/age restrictions, DRM, signed-link expiry, and platform changes may prevent extraction.
 - Uploaded audio/video OCR continues to use the existing local media workflow; this cloud queue covers automatic YouTube extraction/transcription only.
