@@ -380,6 +380,7 @@ export default function App() {
   const [pdfPaywallOpen, setPdfPaywallOpen] = useState(false);
   const [pdfPaywallHash, setPdfPaywallHash] = useState("");
   const [pdfPaywallTitle, setPdfPaywallTitle] = useState("");
+  const [pdfPaywallFilename, setPdfPaywallFilename] = useState("notemap-study-notes.pdf");
   const [pdfPaywallBlob, setPdfPaywallBlob] = useState(null);
   const [pdfPaywallPreviewUrl, setPdfPaywallPreviewUrl] = useState("");
   const [pdfPaywallBusy, setPdfPaywallBusy] = useState(false);
@@ -3068,7 +3069,7 @@ export default function App() {
 
       if (authUser) {
         const fullPdfBlob = pdf.output("blob");
-        const digest = await crypto.subtle.digest("SHA-256", await fullPdfBlob.arrayBuffer());
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(title || "Your Study Notes") + "\n" + markdownContent));
         const pdfHash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
         const accessResponse = await fetch("/api/pdf-access", {
           method: "POST",
@@ -3094,6 +3095,7 @@ export default function App() {
           setPdfPaywallBlob(fullPdfBlob);
           setPdfPaywallHash(pdfHash);
           setPdfPaywallTitle(title || "Your Study Notes");
+          setPdfPaywallFilename(options.filename);
           setPdfPaywallMessage("");
           setPdfPaywallOpen(true);
         }
@@ -5691,7 +5693,7 @@ export default function App() {
                       if (!orderResponse.ok) throw new Error(order.error || "Could not start PDF checkout.");
                       if (order.alreadyUnlocked) {
                         const objectUrl = URL.createObjectURL(pdfPaywallBlob);
-                        const anchor = document.createElement("a"); anchor.href = objectUrl; anchor.download = "notemap-study-notes.pdf"; document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+                        const anchor = document.createElement("a"); anchor.href = objectUrl; anchor.download = pdfPaywallFilename; document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
                         setPdfPaywallOpen(false); return;
                       }
                       if (!window.Razorpay) {
