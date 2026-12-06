@@ -24,6 +24,7 @@ jobs:
       JOB_ID: ${{ inputs.job_id }}
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       MONGODB_DB_NAME: ${{ secrets.MONGODB_DB_NAME }}
+      YOUTUBE_COOKIES_BASE64: ${{ secrets.YOUTUBE_COOKIES_BASE64 }}
       NOTEMAP_WHISPER_MODEL: base
       NOTEMAP_MEDIA_LOCK_MINUTES: "60"
     steps:
