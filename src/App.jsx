@@ -462,7 +462,7 @@ export default function App() {
             text: "continue_with",
             shape: "rectangular",
             logo_alignment: "left",
-            width: Math.min(400, Math.max(200, buttonContainer.clientWidth || 320))
+            width: 400
           });
         }
       } catch (error) {
