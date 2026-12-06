@@ -21,6 +21,7 @@ MongoDB atomic claims prevent a Railway replica and a GitHub Actions run from ow
 Follow **[GitHub Actions Media Worker Setup](../docs/GITHUB_ACTIONS_MEDIA_WORKER.md)**. In short:
 
 - GitHub Actions repository secret: `MONGODB_URI`.
+- Optional GitHub Actions repository secret: `YOUTUBE_COOKIES_BASE64` (base64-encoded Netscape-format `cookies.txt`) to help yt-dlp when YouTube challenges the worker IP. The worker writes it to a permission-restricted temporary file and deletes it when the job exits.
 - Optional GitHub Actions repository secret: `MONGODB_DB_NAME`.
 - Vercel Production environment variable: `NOTEMAP_GITHUB_ACTIONS_TOKEN`, a fine-grained token restricted to this repository with Actions read/write permission.
 - Optional Vercel variables: `NOTEMAP_GITHUB_REPOSITORY`, `NOTEMAP_GITHUB_WORKFLOW`, and `NOTEMAP_GITHUB_REF`.
@@ -33,6 +34,7 @@ The long-running Railway service can continue using the same Dockerfile and envi
 
 - `MONGODB_URI`
 - `MONGODB_DB_NAME` (optional)
+- `YOUTUBE_COOKIES_BASE64` (optional; same base64-encoded Netscape cookie export)
 - `NOTEMAP_WHISPER_MODEL=base`
 - `NOTEMAP_MEDIA_POLL_SECONDS=3`
 - `NOTEMAP_MEDIA_LOCK_MINUTES=60`
@@ -45,5 +47,5 @@ Do not stop Railway until GitHub Actions has completed repeated real transcripti
 - Free users can have one active media job; active Pro users can have two. API creation is rate-limited and daily Free transcription quota is enforced by the API.
 - Job documents and shared public transcript cache entries expire after seven days.
 - CPU Whisper fallback can be slow, especially on long videos. Captions are preferred.
-- The worker does not use cookies, access private videos, bypass DRM, or circumvent platform restrictions. Instagram/Vimeo and other yt-dlp-supported public links work only when their captions or media streams are accessible without login. Private posts, geo/age restrictions, DRM, signed-link expiry, and platform changes may prevent extraction.
+- YouTube cookies are optional and are used only when explicitly configured as a deployment secret. They may expire or be revoked; rotate the secret when extraction starts failing again. Never commit cookies, paste them into chat, or expose them to the browser. Cookies do not bypass DRM or grant access to content the account is not authorized to view. Instagram/Vimeo and other yt-dlp-supported links work only when their captions or media streams are accessible under the platform's rules. Private posts, geo/age restrictions, DRM, signed-link expiry, and platform changes may prevent extraction.
 - Uploaded audio/video OCR continues to use the existing local media workflow; this cloud queue covers automatic YouTube extraction/transcription only.
