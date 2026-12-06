@@ -7227,3 +7227,24 @@ body:has(.auth-screen)::-webkit-scrollbar,
   .auth-extra-actions { gap: 12px; margin-top: 16px; }
   .google-signin-button { min-height: 42px; }
 }
+
+
+/* Google Identity Services: keep the branded button clean and consistent
+   with the primary sign-in action in both app themes. */
+.google-signin-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  overflow: hidden;
+}
+.google-signin-button iframe {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+@media (max-width: 520px) {
+  .google-signin-button { min-height: 42px; }
+}
