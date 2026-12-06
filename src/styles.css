@@ -7437,3 +7437,23 @@ body:has(.auth-screen)::-webkit-scrollbar,
     flex-basis: 100% !important;
   }
 }
+
+
+/* Global scrollbar cleanup: hide scrollbar chrome everywhere while
+   preserving native scrolling, touch, wheel and keyboard navigation. */
+html,
+body,
+#root,
+#root * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar,
+#root *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
