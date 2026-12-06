@@ -7282,3 +7282,36 @@ body:has(.auth-screen)::-webkit-scrollbar,
 .auth-screen.dark-theme .auth-decoration-two {
   background: radial-gradient(circle, rgba(91,139,208,.24) 0%, rgba(91,139,208,.08) 40%, transparent 72%);
 }
+
+
+/* Keep the Google Identity Services button on its own full-width row.
+   The GIS iframe is sized from its container when renderButton() runs. */
+.auth-extra-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+.auth-extra-actions .auth-forgot-link {
+  align-self: flex-end;
+  margin-left: auto;
+}
+.auth-extra-actions .auth-divider,
+.auth-extra-actions .google-signin-button {
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: 100%;
+}
+.auth-extra-actions .google-signin-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+}
+.auth-extra-actions .google-signin-button iframe {
+  display: block;
+  max-width: 100% !important;
+}
