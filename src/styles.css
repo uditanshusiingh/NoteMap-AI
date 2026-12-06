@@ -7248,3 +7248,37 @@ body:has(.auth-screen)::-webkit-scrollbar,
 @media (max-width: 520px) {
   .google-signin-button { min-height: 42px; }
 }
+
+
+/* Final layout polish: keep the workspace full-width when the desktop
+   sidebar is collapsed, and soften the auth-screen corner glows. */
+@media (min-width: 1025px) {
+  .app-shell.sidebar-collapsed .main-area {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+  }
+  .app-shell:not(.sidebar-collapsed) .main-area {
+    width: calc(100% - 264px);
+    margin-left: 264px;
+  }
+}
+.auth-screen .auth-decoration {
+  filter: blur(2px);
+  opacity: .3;
+}
+.auth-screen .auth-decoration-one {
+  background: radial-gradient(circle, rgba(178,169,255,.48) 0%, rgba(178,169,255,.16) 36%, transparent 72%);
+}
+.auth-screen .auth-decoration-two {
+  background: radial-gradient(circle, rgba(169,190,255,.34) 0%, rgba(169,190,255,.12) 38%, transparent 72%);
+}
+.auth-screen.dark-theme .auth-decoration {
+  opacity: .24;
+}
+.auth-screen.dark-theme .auth-decoration-one {
+  background: radial-gradient(circle, rgba(126,111,255,.34) 0%, rgba(126,111,255,.12) 38%, transparent 72%);
+}
+.auth-screen.dark-theme .auth-decoration-two {
+  background: radial-gradient(circle, rgba(91,139,208,.24) 0%, rgba(91,139,208,.08) 40%, transparent 72%);
+}
