@@ -7350,3 +7350,36 @@ body:has(.auth-screen)::-webkit-scrollbar,
     width: 100% !important;
   }
 }
+
+
+/* Final Google sign-in button sizing: match the auth form's full width.
+   Google Identity Services caps its rendered iframe at 400px, so gently
+   scale the branded control to the available desktop row without clipping. */
+.auth-extra-actions .google-signin-button {
+  width: 100% !important;
+  min-height: 60px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: visible !important;
+}
+.auth-extra-actions .google-signin-button iframe {
+  display: block !important;
+  width: 400px !important;
+  max-width: none !important;
+  height: 50px !important;
+  flex: 0 0 400px !important;
+  transform: scale(1.1, 1.18);
+  transform-origin: center center;
+}
+@media (max-width: 520px) {
+  .auth-extra-actions .google-signin-button {
+    min-height: 52px !important;
+  }
+  .auth-extra-actions .google-signin-button iframe {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 100% !important;
+    transform: none;
+  }
+}
