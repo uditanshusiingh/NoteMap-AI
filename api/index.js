@@ -11,6 +11,9 @@ import health from "../lib/api-handlers/health.js";
 import learning from "../lib/api-handlers/learning.js";
 import proRefundRequest from "../lib/api-handlers/pro-refund-request.js";
 import pro from "../lib/api-handlers/pro.js";
+import pdfAccess from "../lib/api-handlers/pdf-access.js";
+import pdfCheckout from "../lib/api-handlers/pdf-checkout.js";
+import pdfVerify from "../lib/api-handlers/pdf-verify.js";
 import razorpayWebhook from "../lib/api-handlers/razorpay-webhook.js";
 import studyAssistant from "../lib/api-handlers/study-assistant.js";
 import transcribe from "../lib/api-handlers/transcribe.js";
@@ -34,6 +37,9 @@ const handlers = {
   "media-jobs": mediaJobs,
   "pro-refund-request": proRefundRequest,
   pro,
+  "pdf-access": pdfAccess,
+  "pdf-checkout": pdfCheckout,
+  "pdf-verify": pdfVerify,
   "razorpay-webhook": razorpayWebhook,
   "study-assistant": studyAssistant,
   transcribe,
