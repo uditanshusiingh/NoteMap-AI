@@ -680,7 +680,6 @@ export default function App() {
     setAuthNotice("You have been signed out.");
   }
   const [url, setUrl] = useState("");
-  const [noteSubject, setNoteSubject] = useState("");
   const [difficulty, setDifficulty] = useState("intermediate");
   const [outputStructure, setOutputStructure] = useState("balanced");
   const [transcript, setTranscript] = useState("");
@@ -1688,7 +1687,6 @@ export default function App() {
         body: JSON.stringify({
           url: url.trim(),
           transcript: transcript.trim(),
-          subject: noteSubject.trim(),
           difficulty,
           outputStructure,
           mode,
@@ -1733,7 +1731,6 @@ export default function App() {
           body: JSON.stringify({
             url: url.trim(),
             transcript: extractedTranscript,
-            subject: noteSubject.trim(),
             difficulty,
             outputStructure,
             mode,
@@ -1771,11 +1768,7 @@ export default function App() {
               "YouTube Lecture"
             }`
           : "My Generated Study Notes",
-        subject: noteSubject.trim() || (mode === "interview"
-          ? "Interview Preparation"
-          : mode === "revision"
-          ? "Quick Revision"
-          : "Detailed Study Notes"),
+        subject: "Video Notes",
         date: "Just now",
         tag:
           mode === "interview"
@@ -3892,20 +3885,6 @@ export default function App() {
                 <span className="input-hint"><FiCheckCircle /> YouTube link</span>
               </div>
               <p className="youtube-field-help" id="youtube-video-url-help">Paste a video link from YouTube and press Enter to generate notes, or use the Generate notes button. We’ll turn its content into structured study notes.</p>
-
-              <div className="generator-subject-field">
-                <label className="field-label" htmlFor="note-subject">SUBJECT / TOPIC <span>OPTIONAL</span></label>
-                <input
-                  id="note-subject"
-                  type="text"
-                  value={noteSubject}
-                  onChange={(event) => setNoteSubject(event.target.value)}
-                  placeholder="e.g. Operating Systems, React Hooks, DBMS..."
-                  maxLength={100}
-                  disabled={busy}
-                />
-                <small>AI notes ko is subject ke relevant concepts par focus karne mein help milegi.</small>
-              </div>
 
               <div className="transcript-toggle">
                 <button
