@@ -32,6 +32,10 @@ jobs:
           node --check lib/api-handlers/auth.js
           node --check lib/api-handlers/workspace.js
           node --check lib/api-handlers/pro-refund-request.js
+          node --check lib/api-handlers/pdf-access.js
+          node --check lib/api-handlers/pdf-checkout.js
+          node --check lib/api-handlers/pdf-verify.js
+          node --check lib/models.js
           node --check lib/api-handlers/client-error.js
           node --check lib/api-handlers/razorpay-webhook.js
           node --check lib/razorpay.js
@@ -54,7 +58,7 @@ jobs:
         run: |
           python -m py_compile local-media-worker/main.py cloud-media-worker/worker.py
           python -m unittest discover -s local-media-worker -p 'test_*.py'
-      - name: Run unit tests
-        run: npm test
       - name: Build production frontend
         run: npm run build
+      - name: Run unit tests
+        run: npm test
