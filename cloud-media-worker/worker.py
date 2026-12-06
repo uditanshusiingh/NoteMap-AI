@@ -2,6 +2,8 @@ import argparse
 import html
 import os
 import re
+import socket
+import ipaddress
 import subprocess
 import tempfile
 import time
@@ -97,19 +99,31 @@ def claim_job(job_id=None):
 def get_video_id(value):
     parsed = urlparse(str(value or "").strip())
     host = (parsed.hostname or "").lower()
-    if parsed.scheme != "https" or parsed.username or parsed.password or parsed.port:
+    if host not in {"youtu.be", "youtube.com", "www.youtube.com", "m.youtube.com"}:
         return None
     if host == "youtu.be":
         video_id = parsed.path.strip("/").split("/")[0]
-    elif host in {"youtube.com", "www.youtube.com", "m.youtube.com"}:
-        if parsed.path == "/watch":
-            video_id = parse_qs(parsed.query).get("v", [""])[0]
-        else:
-            parts = [part for part in parsed.path.split("/") if part]
-            video_id = parts[1] if len(parts) > 1 and parts[0] in {"shorts", "embed", "live"} else ""
+    elif parsed.path == "/watch":
+        video_id = parse_qs(parsed.query).get("v", [""])[0]
     else:
-        return None
+        parts = [part for part in parsed.path.split("/") if part]
+        video_id = parts[1] if len(parts) > 1 and parts[0] in {"shorts", "embed", "live"} else ""
     return video_id if re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id) else None
+
+
+def validate_public_video_url(value):
+    parsed = urlparse(str(value or "").strip())
+    host = (parsed.hostname or "").rstrip(".").lower()
+    if (parsed.scheme != "https" or not host or parsed.username or parsed.password
+            or parsed.port or len(value) > 4096 or host == "localhost"
+            or "." not in host or host.endswith((".local", ".internal"))):
+        raise ValueError("Enter a public HTTPS video URL. Private or local URLs are not supported.")
+    try:
+        addresses = {item[4][0] for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
+        if not addresses or any(not ipaddress.ip_address(address).is_global for address in addresses):
+            raise ValueError("This video host does not resolve to a public internet address.")
+    except socket.gaierror as exc:
+        raise ValueError("The video host could not be resolved.") from exc
 
 
 def parse_subtitles(path):
@@ -140,17 +154,17 @@ def get_whisper():
 
 
 def extract_transcript(video_url, job):
+    validate_public_video_url(video_url)
     video_id = get_video_id(video_url)
-    if not video_id:
-        raise ValueError("Only public HTTPS YouTube video URLs are supported.")
-    cached = cache.find_one({"videoId": video_id, "expiresAt": {"$gt": now()}})
-    if cached and len(cached.get("transcript", "")) >= 80:
-        set_progress(job, "Using cached public transcript", 95)
-        return cached["transcript"], "shared public-caption cache"
+    if video_id:
+        cached = cache.find_one({"videoId": video_id, "expiresAt": {"$gt": now()}})
+        if cached and len(cached.get("transcript", "")) >= 80:
+            set_progress(job, "Using cached public transcript", 95)
+            return cached["transcript"], "shared public-caption cache"
 
     with tempfile.TemporaryDirectory(prefix="notemap-cloud-") as temporary:
         folder = Path(temporary)
-        set_progress(job, "Checking YouTube captions", 5)
+        set_progress(job, "Checking available video captions", 5)
         options = {
             "skip_download": True, "writesubtitles": True, "writeautomaticsub": True,
             "subtitleslangs": ["en.*", "hi.*", "en", "hi"], "subtitlesformat": "vtt/best",
@@ -169,7 +183,7 @@ def extract_transcript(video_url, job):
             transcript = parse_subtitles(subtitle)
             if len(transcript) >= 80:
                 break
-        source = "YouTube captions"
+        source = "video-platform captions"
 
         if len(transcript) < 80:
             set_progress(job, "Captions unavailable; extracting accessible audio", 12)
@@ -224,13 +238,14 @@ def extract_transcript(video_url, job):
         raise RuntimeError("No usable captions or speech transcript could be extracted.")
     if len(transcript) > MAX_TRANSCRIPT_CHARS:
         raise RuntimeError("Transcript exceeds the 90,000-character notes limit. Try a shorter video.")
-    cache.update_one(
-        {"videoId": video_id},
-        {"$set": {"transcript": transcript, "source": source,
-                  "expiresAt": now() + timedelta(days=7), "updatedAt": now()},
-         "$setOnInsert": {"videoId": video_id, "createdAt": now()}},
-        upsert=True
-    )
+    if video_id:
+        cache.update_one(
+            {"videoId": video_id},
+            {"$set": {"transcript": transcript, "source": source,
+                      "expiresAt": now() + timedelta(days=7), "updatedAt": now()},
+             "$setOnInsert": {"videoId": video_id, "createdAt": now()}},
+            upsert=True
+        )
     return transcript, source
 
 
