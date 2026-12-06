@@ -7383,3 +7383,57 @@ body:has(.auth-screen)::-webkit-scrollbar,
     transform: none;
   }
 }
+
+
+/* Auth layout: keep every form control and the Google button on one
+   shared 400px content rail. Do not scale the cross-origin GIS iframe. */
+.auth-panel .auth-form-heading,
+.auth-panel .auth-tabs,
+.auth-panel .auth-form,
+.auth-panel .auth-extra-actions {
+  width: 400px !important;
+  max-width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+.auth-panel .auth-extra-actions {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+}
+.auth-panel .auth-extra-actions .auth-divider {
+  width: 100% !important;
+  flex: none !important;
+}
+.auth-panel .auth-extra-actions .google-signin-button {
+  width: 100% !important;
+  min-height: 48px !important;
+  height: 48px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  border-radius: 9px !important;
+}
+.auth-panel .auth-extra-actions .google-signin-button iframe {
+  width: 400px !important;
+  max-width: 100% !important;
+  height: 48px !important;
+  flex: 0 1 400px !important;
+  transform: none !important;
+  border-radius: 9px !important;
+}
+@media (max-width: 520px) {
+  .auth-panel .auth-form-heading,
+  .auth-panel .auth-tabs,
+  .auth-panel .auth-form,
+  .auth-panel .auth-extra-actions {
+    width: 100% !important;
+  }
+  .auth-panel .auth-extra-actions .google-signin-button iframe {
+    width: 100% !important;
+    flex-basis: 100% !important;
+  }
+}
