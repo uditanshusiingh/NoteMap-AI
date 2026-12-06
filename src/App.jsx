@@ -377,6 +377,13 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState("");
   const [pdfPreviewTitle, setPdfPreviewTitle] = useState("");
+  const [pdfPaywallOpen, setPdfPaywallOpen] = useState(false);
+  const [pdfPaywallHash, setPdfPaywallHash] = useState("");
+  const [pdfPaywallTitle, setPdfPaywallTitle] = useState("");
+  const [pdfPaywallBlob, setPdfPaywallBlob] = useState(null);
+  const [pdfPaywallPreviewUrl, setPdfPaywallPreviewUrl] = useState("");
+  const [pdfPaywallBusy, setPdfPaywallBusy] = useState(false);
+  const [pdfPaywallMessage, setPdfPaywallMessage] = useState("");
   const [authUser, setAuthUser] = useState(null);
   const [workspaceSyncStatus, setWorkspaceSyncStatus] = useState("idle");
   const [workspaceSyncRetry, setWorkspaceSyncRetry] = useState(0);
@@ -3060,9 +3067,38 @@ export default function App() {
       }
 
       if (authUser) {
-        await worker.save();
+        const fullPdfBlob = pdf.output("blob");
+        const digest = await crypto.subtle.digest("SHA-256", await fullPdfBlob.arrayBuffer());
+        const pdfHash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+        const accessResponse = await fetch("/api/pdf-access", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ pdfHash })
+        });
+        const access = await accessResponse.json().catch(() => ({}));
+        if (!accessResponse.ok) throw new Error(access.error || "Could not verify PDF access.");
+        if (access.allowed) {
+          const objectUrl = URL.createObjectURL(fullPdfBlob);
+          const anchor = document.createElement("a");
+          anchor.href = objectUrl;
+          anchor.download = options.filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        } else {
+          for (let page = totalPages; page > 1; page -= 1) pdf.deletePage(page);
+          const previewUrl = URL.createObjectURL(pdf.output("blob"));
+          setPdfPaywallPreviewUrl((previous) => { if (previous) URL.revokeObjectURL(previous); return previewUrl; });
+          setPdfPaywallBlob(fullPdfBlob);
+          setPdfPaywallHash(pdfHash);
+          setPdfPaywallTitle(title || "Your Study Notes");
+          setPdfPaywallMessage("");
+          setPdfPaywallOpen(true);
+        }
       } else {
-        // The guest render surface is clipped before PDF creation; never create a multi-page guest PDF.
+        // Guest preview remains limited to the first page until the user creates an account.
         if (totalPages !== 1) throw new Error("Guest preview exceeded the one-page limit.");
         const previewUrl = URL.createObjectURL(pdf.output("blob"));
         setPdfPreviewUrl((previous) => {
@@ -5627,6 +5663,70 @@ export default function App() {
               <div className="note-preview-footer">
                 <span>{previewNote.date || "Recently added"}</span>
                 <button type="button" onClick={() => setPreviewNote(null)}>Close reader</button>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {pdfPaywallOpen && (
+          <div className="note-preview-backdrop pdf-paywall-backdrop" role="presentation">
+            <section className="pdf-paywall-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-paywall-title">
+              <div className="pdf-paywall-toolbar">
+                <span className="pdf-paywall-brand"><FiFileText /> NoteMap AI · PDF Reader</span>
+                <button type="button" className="note-preview-close" onClick={() => { setPdfPaywallOpen(false); if (pdfPaywallPreviewUrl) URL.revokeObjectURL(pdfPaywallPreviewUrl); setPdfPaywallPreviewUrl(""); setPdfPaywallBlob(null); }} aria-label="Close PDF unlock">×</button>
+              </div>
+              <div className="pdf-paywall-page">
+                {pdfPaywallPreviewUrl && <iframe src={pdfPaywallPreviewUrl + "#page=1&toolbar=0"} title="First page PDF preview" />}
+                <div className="pdf-paywall-lock-card">
+                  <span className="pdf-paywall-lock-icon">🔒</span>
+                  <h2 id="pdf-paywall-title">Unlock this PDF</h2>
+                  <span className="pdf-paywall-used">Your lifetime free PDF has been used</span>
+                  <p>Unlock <strong>{pdfPaywallTitle}</strong> with a one-time payment of ₹5. This purchase gives you permanent access to this PDF on your account.</p>
+                  <button type="button" className="pdf-paywall-buy" disabled={pdfPaywallBusy} onClick={async () => {
+                    if (pdfPaywallBusy) return;
+                    setPdfPaywallBusy(true); setPdfPaywallMessage("");
+                    try {
+                      const orderResponse = await fetch("/api/pdf-checkout", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ pdfHash: pdfPaywallHash }) });
+                      const order = await orderResponse.json().catch(() => ({}));
+                      if (!orderResponse.ok) throw new Error(order.error || "Could not start PDF checkout.");
+                      if (order.alreadyUnlocked) {
+                        const objectUrl = URL.createObjectURL(pdfPaywallBlob);
+                        const anchor = document.createElement("a"); anchor.href = objectUrl; anchor.download = "notemap-study-notes.pdf"; document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+                        setPdfPaywallOpen(false); return;
+                      }
+                      if (!window.Razorpay) {
+                        await new Promise((resolve, reject) => {
+                          let script = document.querySelector("[data-razorpay-checkout]");
+                          if (script) { if (window.Razorpay) return resolve(); script.addEventListener("load", resolve, { once: true }); script.addEventListener("error", reject, { once: true }); return; }
+                          script = document.createElement("script"); script.src = "https://checkout.razorpay.com/v1/checkout.js"; script.async = true; script.dataset.razorpayCheckout = "true"; script.onload = resolve; script.onerror = reject; document.body.appendChild(script);
+                        });
+                      }
+                      if (!window.Razorpay) throw new Error("Secure checkout is unavailable. Please try again.");
+                      const checkout = new window.Razorpay({
+                        key: order.keyId, amount: order.amount, currency: order.currency, name: order.name, description: order.description, order_id: order.orderId, prefill: order.prefill, theme: { color: "#7657e8" },
+                        handler: async (payment) => {
+                          try {
+                            const verifyResponse = await fetch("/api/pdf-verify", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(payment) });
+                            const verified = await verifyResponse.json().catch(() => ({}));
+                            if (!verifyResponse.ok || !verified.activated) throw new Error(verified.error || "Payment verification is pending.");
+                            const objectUrl = URL.createObjectURL(pdfPaywallBlob);
+                            const anchor = document.createElement("a"); anchor.href = objectUrl; anchor.download = "notemap-study-notes.pdf"; document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+                            setPdfPaywallOpen(false); setPdfPaywallMessage("Payment verified. This PDF is now permanently unlocked.");
+                            if (pdfPaywallPreviewUrl) URL.revokeObjectURL(pdfPaywallPreviewUrl); setPdfPaywallPreviewUrl(""); setPdfPaywallBlob(null);
+                          } catch (error) { setPdfPaywallMessage(error.message || "Payment verification failed."); }
+                          finally { setPdfPaywallBusy(false); }
+                        },
+                        modal: { ondismiss: () => setPdfPaywallBusy(false) }
+                      });
+                      checkout.on("payment.failed", (event) => { setPdfPaywallMessage(event?.error?.description || "Payment was not completed. Your PDF remains locked."); setPdfPaywallBusy(false); });
+                      checkout.open();
+                    } catch (error) { setPdfPaywallMessage(error.message || "Unable to open checkout."); setPdfPaywallBusy(false); }
+                  }}>
+                    {pdfPaywallBusy ? "Processing..." : "✦ Unlock this PDF · ₹5"}
+                  </button>
+                  {pdfPaywallMessage && <p className="pdf-paywall-message" role="status">{pdfPaywallMessage}</p>}
+                  <small>Secure one-time payment via Razorpay · No recurring charge</small>
+                </div>
               </div>
             </section>
           </div>
