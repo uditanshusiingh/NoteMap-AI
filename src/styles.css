@@ -7315,3 +7315,38 @@ body:has(.auth-screen)::-webkit-scrollbar,
   display: block;
   max-width: 100% !important;
 }
+
+
+/* Google Identity Services has a 400px maximum button width.
+   Center the fixed-width branded iframe instead of stretching its inner content. */
+.auth-extra-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+.auth-extra-actions .auth-forgot-link {
+  align-self: flex-end;
+}
+.auth-extra-actions .auth-divider {
+  width: 100%;
+  flex: none;
+}
+.auth-extra-actions .google-signin-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  overflow: visible;
+}
+.auth-extra-actions .google-signin-button iframe {
+  width: 400px !important;
+  max-width: 100% !important;
+  flex: 0 1 400px;
+}
+@media (max-width: 440px) {
+  .auth-extra-actions .google-signin-button iframe {
+    width: 100% !important;
+  }
+}
