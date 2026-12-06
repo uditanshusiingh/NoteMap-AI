@@ -457,10 +457,10 @@ export default function App() {
           buttonContainer.replaceChildren();
           window.google.accounts.id.renderButton(buttonContainer, {
             type: "standard",
-            theme: settings.theme === "dark" ? "filled_black" : "outline",
+            theme: "outline",
             size: "large",
             text: "continue_with",
-            shape: "rect",
+            shape: "rectangular",
             logo_alignment: "left",
             width: Math.min(400, Math.max(200, buttonContainer.clientWidth || 320))
           });
