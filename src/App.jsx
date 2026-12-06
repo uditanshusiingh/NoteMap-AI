@@ -1655,16 +1655,18 @@ export default function App() {
     setGenerationStatus("");
 
     if (!url.trim() && !transcript.trim()) {
-      setError("Paste a YouTube link or add a transcript to continue.");
+      setError("Paste a public video link or add a transcript to continue.");
       return;
     }
 
-    if (
-      url.trim() &&
-      !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(url.trim())
-    ) {
-      setError("Please enter a valid YouTube URL.");
-      return;
+    if (url.trim()) {
+      try {
+        const parsed = new URL(url.trim());
+        if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) throw new Error();
+      } catch {
+        setError("Please enter a valid public HTTPS video link.");
+        return;
+      }
     }
 
     const controller = new AbortController();
@@ -1678,6 +1680,14 @@ export default function App() {
     // Keep the generation area free of technical status text.
 
     try {
+      let extractedForRequest = transcript.trim();
+      const isYouTubeUrl = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(url.trim());
+      if (url.trim() && !isYouTubeUrl && !extractedForRequest) {
+        setGenerationStatus("Preparing video transcription...");
+        extractedForRequest = await extractYouTubeWithLocalWorker(url.trim());
+        setTranscript(extractedForRequest);
+        setGenerationStatus("Transcript ready. Generating your notes...");
+      }
       let response = await fetch("/api/generate", {
         method: "POST",
         headers: {
@@ -1686,7 +1696,7 @@ export default function App() {
         signal: controller.signal,
         body: JSON.stringify({
           url: url.trim(),
-          transcript: transcript.trim(),
+          transcript: extractedForRequest,
           difficulty,
           outputStructure,
           mode,
@@ -3848,7 +3858,7 @@ export default function App() {
 
               <div className="youtube-field-heading">
                 <label className="field-label" htmlFor="youtube-video-url">
-                  YOUTUBE VIDEO LINK <span className="youtube-required-note">PASTE A LINK TO GET STARTED</span>
+                  VIDEO LINK <span className="youtube-required-note">PASTE A PUBLIC VIDEO LINK</span>
                 </label>
                 <span className="youtube-field-step">01</span>
               </div>
@@ -3876,15 +3886,15 @@ export default function App() {
                       if (!busy) generate();
                     }
                   }}
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  aria-label="YouTube video URL"
+                  placeholder="Paste YouTube, Instagram, Vimeo or video URL..."
+                  aria-label="Video URL"
                   aria-describedby="youtube-video-url-help"
                   disabled={busy}
                 />
 
-                <span className="input-hint"><FiCheckCircle /> YouTube link</span>
+                <span className="input-hint"><FiCheckCircle /> Video link</span>
               </div>
-              <p className="youtube-field-help" id="youtube-video-url-help">Paste a video link from YouTube and press Enter to generate notes, or use the Generate notes button. We’ll turn its content into structured study notes.</p>
+              <p className="youtube-field-help" id="youtube-video-url-help">Paste a public video link from YouTube, Instagram, Vimeo or another supported platform. We’ll extract available captions or transcribe accessible audio into study notes.</p>
 
               <div className="transcript-toggle">
                 <button
