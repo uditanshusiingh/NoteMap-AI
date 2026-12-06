@@ -1,4 +1,6 @@
 import argparse
+import base64
+import binascii
 import html
 import os
 import re
@@ -153,6 +155,24 @@ def get_whisper():
     return model
 
 
+def load_youtube_cookies(folder):
+    """Load an optional Netscape-format cookie export from a deployment secret."""
+    encoded = os.getenv("YOUTUBE_COOKIES_BASE64", "").strip()
+    if not encoded:
+        return None
+    try:
+        cookie_bytes = base64.b64decode(encoded, validate=True)
+        cookie_text = cookie_bytes.decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError) as exc:
+        raise RuntimeError("YOUTUBE_COOKIES_BASE64 is invalid. Re-export YouTube cookies in Netscape format and store the base64-encoded file as a deployment secret.") from exc
+    if "youtube.com" not in cookie_text.lower() or not cookie_text.lstrip().startswith("#"):
+        raise RuntimeError("YOUTUBE_COOKIES_BASE64 must contain a Netscape-format YouTube cookies.txt export.")
+    cookie_path = folder / "youtube-cookies.txt"
+    cookie_path.write_bytes(cookie_bytes)
+    cookie_path.chmod(0o600)
+    return str(cookie_path)
+
+
 def extract_transcript(video_url, job):
     validate_public_video_url(video_url)
     video_id = get_video_id(video_url)
@@ -164,6 +184,7 @@ def extract_transcript(video_url, job):
 
     with tempfile.TemporaryDirectory(prefix="notemap-cloud-") as temporary:
         folder = Path(temporary)
+        cookie_file = load_youtube_cookies(folder) if video_id else None
         set_progress(job, "Checking available video captions", 5)
         options = {
             "skip_download": True, "writesubtitles": True, "writeautomaticsub": True,
@@ -172,6 +193,8 @@ def extract_transcript(video_url, job):
             "quiet": True, "no_warnings": True, "socket_timeout": 20,
             "retries": 1, "extractor_retries": 1
         }
+        if cookie_file:
+            options["cookiefile"] = cookie_file
         try:
             with YoutubeDL(options) as downloader:
                 downloader.download([video_url])
@@ -204,6 +227,8 @@ def extract_transcript(video_url, job):
                 "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3",
                                     "preferredquality": "64"}]
             }
+            if cookie_file:
+                audio_options["cookiefile"] = cookie_file
             with YoutubeDL(audio_options) as downloader:
                 downloader.extract_info(video_url, download=True)
             audio_files = sorted(folder.glob("audio*.mp3"))
